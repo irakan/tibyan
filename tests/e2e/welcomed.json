@@ -1,0 +1,4 @@
+{
+  "cookies": [],
+  "origins": [{ "origin": "http://localhost:4174", "localStorage": [{ "name": "tibyan:welcomed", "value": "1" }] }]
+}

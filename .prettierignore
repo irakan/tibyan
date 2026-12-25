@@ -1,0 +1,10 @@
+node_modules
+build
+.svelte-kit
+content
+static
+pnpm-lock.yaml
+test-results
+playwright-report
+docs
+*.md

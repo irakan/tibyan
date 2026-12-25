@@ -1,0 +1,36 @@
+# Netlify: how to build, and the routing it needs beyond build/_headers (docs/hosting.md).
+# The rules are here and not in a _redirects file on purpose: Cloudflare reads _redirects too, and runs its
+# rules before its files, so the catch-all below would hide every file there.
+
+[build]
+  command = "pnpm build"
+  publish = "build"
+
+# Netlify runs a rule only where no file answers the path (a rule without "!" never shadows a file), so these
+# make a data file or asset that does not exist a real 404, never the reader shell with a 200...
+[[redirects]]
+  from = "/content/*"
+  to = "/404.html"
+  status = 404
+
+[[redirects]]
+  from = "/_app/*"
+  to = "/404.html"
+  status = 404
+
+[[redirects]]
+  from = "/fonts/*"
+  to = "/404.html"
+  status = 404
+
+[[redirects]]
+  from = "/icons/*"
+  to = "/404.html"
+  status = 404
+
+# ...and every other path that is not a file a page the app renders: the reader's URLs (/2, /2/255, /2/intro)
+# are drawn in the browser from the reader shell, as tests/serve.ts serves them
+[[redirects]]
+  from = "/*"
+  to = "/200.html"
+  status = 200

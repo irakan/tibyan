@@ -1,0 +1,14 @@
+node_modules/
+.svelte-kit/
+/build/
+/build-test/
+/dist/
+/coverage/
+test-results/
+playwright-report/
+.env
+.env.*
+*.log
+.DS_Store
+.wrangler/
+/gate.jsonl

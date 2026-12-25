@@ -1,0 +1,26 @@
+name: خطأ في الشرح (A mistake in an explanation)
+description: جملة في الشرح لا يدل عليها نص الكتاب، أو فيها خطأ، أو تُفهم على غير وجهها.
+title: '[خطأ] سورة … الآية …'
+labels: ['content']
+body:
+  - type: input
+    id: verse
+    attributes:
+      label: الآية
+      description: مثال «البقرة ٢٥٥»، أو رابط الصفحة.
+    validations:
+      required: true
+  - type: textarea
+    id: sentence
+    attributes:
+      label: الجملة
+      description: انسخ الجملة كما هي في التطبيق.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: ما الخطأ؟
+      description: ولماذا تراه خطأً، ويُستحسن ذكر الكتاب والصفحة.
+    validations:
+      required: true

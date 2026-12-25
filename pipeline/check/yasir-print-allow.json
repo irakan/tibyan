@@ -1,0 +1,237 @@
+[
+  {
+    "seg": "2:26",
+    "kind": "extra",
+    "page": 72,
+    "text": "هداية من الله لهم به",
+    "why": "the OCR misreads «هداية من الله لهم به» on the page (checked on the image: «وذلك هداية من الله لهم به ﴿وما يضل به إلا الفاسقين﴾»)"
+  },
+  {
+    "seg": "2:122",
+    "kind": "missing",
+    "page": 158,
+    "text": "والحيده عن مو",
+    "why": "the OCR garbles the line «عليه دائمًا إلى يوم الدين» into fragments of the line above (checked on the image)"
+  },
+  {
+    "seg": "2:165",
+    "kind": "extra",
+    "page": 190,
+    "text": "وتقطعت بهم الاسباب",
+    "why": "al-Yasir prints the first half of Salama's bracket «[ورأوا العذاب وتقطعت بهم الأسباب]» inside the verse, without its brackets; cutting the second half would leave the bracket open"
+  },
+  {
+    "seg": "2:185",
+    "kind": "missing",
+    "page": 204,
+    "text": "ادب ب 2م",
+    "why": "OCR noise: the OCR's line 15 is no printed line (checked on the image: «…في الإفطار» runs straight on to «بشرط القضاء»)"
+  },
+  {
+    "seg": "2:187",
+    "kind": "extra",
+    "page": 208,
+    "text": "لا يؤذن",
+    "why": "the OCR reads «لَا يُؤَذِّنُ» in the vocalised hadith as «ا يود» (checked on the image)"
+  },
+  {
+    "seg": "2:189",
+    "kind": "extra",
+    "page": 211,
+    "text": "جعل الله",
+    "why": "the OCR reads the honorific glyph as «كلة» and runs «الأهلة مواقيت» together (checked on the image: «قال رسول الله ﷺ: (جعل الله الأهلة مواقيت…)»)"
+  },
+  {
+    "seg": "2:197",
+    "kind": "missing",
+    "page": 220,
+    "text": "رحمهم الل",
+    "why": "the OCR cuts «رحمهم الله» to «رحمهم الل», so the honorific is not recognised (checked on the image)"
+  },
+  {
+    "seg": "2:94",
+    "kind": "extra",
+    "page": 129,
+    "text": "في دعواكم، فتمنوا الآن",
+    "why": "the OCR leaves out the printed line «النَّاسِ فتمنوا الموت إن كنتم صادقين﴾؛ أي: إن كنتم صادقين في دعواكم، فتمنوا الآن» (checked on the image)"
+  },
+  { "seg": "2:190", "kind": "extra", "page": 212, "text": "صحيح مسلم", "why": "the OCR reads «في «صحيح مسلم»» as «فى اصح »+» (checked on the image)" },
+  {
+    "seg": "2:219",
+    "kind": "extra",
+    "page": 237,
+    "text": "وفي الحديث أيضا",
+    "why": "the OCR leaves out the printed line «السفلى، وابدأ بمن تعول) [١٠٣٤]، وفي الحديث أيضًا: (ابن آدم، إنك إن تبذل الفضل خير» (checked on the image)"
+  },
+  {
+    "seg": "2:222",
+    "kind": "missing",
+    "page": 244,
+    "text": "وعن عايشه في قوله",
+    "why": "the OCR leaves out the hadith's last line «ولد في ذلك لم يضره الشيطان أبدًا)» on p. 243 (checked on the image), so the check matches «في ذلك» in 2:225's text on p. 244"
+  },
+  {
+    "seg": "2:258",
+    "kind": "extra",
+    "page": 283,
+    "text": "فأت بها من المغرب",
+    "why": "the OCR leaves out the printed line «فَأْتِ بِهَا مِنَ الْمَغْرِبِ﴾؛ أي: إذا كنت كما تدعي من أنك تحيي وتميت، فالذي يحيي ويميت» (checked on the image)"
+  },
+  {
+    "seg": "2:282",
+    "kind": "extra",
+    "page": 300,
+    "text": "فليسلف في كيل معلوم",
+    "why": "the OCR leaves out the printed line «فَلْيُسْلِفْ فِي كَيْلٍ مَعْلُومٍ، وَوَزْنٍ مَعْلُومٍ، إِلَى أَجَلٍ مَعْلُومٍ» (checked on the image)"
+  },
+  {
+    "seg": "2:282",
+    "kind": "extra",
+    "page": 301,
+    "text": "نقصان العقل وتمكث الليالي",
+    "why": "the OCR leaves out the printed line «نُقْصَانُ الْعَقْلِ، وَتَمْكُثُ اللَّيَالِي لَا تُصَلِّي، وَتُفْطِرُ فِي رَمَضَانَ، فَهَذَا نُقْصَانُ الدين» (checked on the image)"
+  },
+  {
+    "seg": "2:234",
+    "kind": "extra",
+    "page": 259,
+    "text": "هي أربعة أشهر وعشر",
+    "why": "the OCR leaves out the printed line «أَرْبَعَةُ أَشْهُرٍ وَعَشْرًا، وَقَدْ كَانَتْ إِحْدَاكُنَّ فِي الْجَاهِلِيَّةِ تَمْكُثُ سَنَةً) قالت زينب بنت أم سلمة:» (checked on the image)"
+  },
+  {
+    "seg": "2:120",
+    "kind": "missing",
+    "page": 158,
+    "text": "لام اعم لدت",
+    "why": "the OCR's reading of the hadith printed in a bold vocalised font («وَالَّذِي نَفْسِي بِيَدِهِ لَا يَسْمَعُ بِي أَحَدٌ…», checked on the image)"
+  },
+  {
+    "seg": "2:21",
+    "kind": "extra",
+    "page": 66,
+    "text": "ثم",
+    "why": "the OCR reads «ثُمَّ» in the bold vocalised hadith as «+» (checked on the image: «مَا شَاءَ اللهُ، ثُمَّ شَاءَ»)"
+  },
+  {
+    "seg": "2:83",
+    "kind": "extra",
+    "page": 120,
+    "text": "ثم",
+    "why": "the OCR reads «ثُمَّ» in the bold vocalised hadith as «ُّ» (checked on the image: «أَبَاكَ، ثُمَّ أدناك أَدْنَاك»)"
+  },
+  {
+    "seg": "2:285",
+    "kind": "extra",
+    "page": 307,
+    "text": "امتي",
+    "why": "the OCR reads «أُمَّتِي» in the bold vocalised hadith as «-» (checked on the image: «إِنَّ اللهَ وَضَعَ عَنْ أُمَّتِي الْخَطَأَ»)"
+  },
+  {
+    "seg": "2:272",
+    "kind": "extra",
+    "page": 293,
+    "text": "الحافا",
+    "why": "the OCR leaves out the hadith's last line, the one word «إِلْحَافًا)» (checked on the image)"
+  },
+  {
+    "seg": "2:126",
+    "kind": "extra",
+    "page": 169,
+    "text": "ولجعلت",
+    "why": "the OCR runs «وَلَجَعَلْتُ بَابَهَا» together and garbles it («ََجَمَتُبَابهَا»; checked on the image: «وَلَجَعَلْتُ بَابَهَا بِالْأَرْضِ»)"
+  },
+  {
+    "seg": "2:267",
+    "kind": "missing",
+    "page": 289,
+    "text": "الاسناد",
+    "why": "the second OCR reads a «الإسناد» the page does not have (checked on the image: «وقال الحاكم: صحيح على شرط مسلم، ولم يخرجاه.»)"
+  },
+  {
+    "seg": "1:1",
+    "kind": "extra",
+    "page": 40,
+    "text": "سمعت أبا تميمة يحدث",
+    "why": "the OCR has no word of the boxed heading «فصل في فضلها» or of the line under it, «عن عاصم قال: سمعت أبا تميمة يحدّث عن رديف النبي ﷺ قال: عثر بالنبي ﷺ، فقلت:» (checked on the image)"
+  },
+  { "seg": "2:48", "kind": "extra", "page": 93, "text": "الآخر شيئا", "why": "the OCR lost the short last line «الآخر شيئًا.» (checked on the image)" },
+  { "seg": "2:75", "kind": "extra", "page": 115, "text": "الصاعقة فيها", "why": "the OCR lost the short last line «الصاعقة فيها.» (checked on the image)" },
+  {
+    "seg": "2:80",
+    "kind": "extra",
+    "page": 119,
+    "text": "الأيام التي عبدنا فيها العجل",
+    "why": "the OCR lost the line «تمسنا النار إلا أيامًا معدودة﴾؛ يعني: الأيام التي عبدنا فيها العجل.» (checked on the image)"
+  },
+  {
+    "seg": "2:93",
+    "kind": "extra",
+    "page": 128,
+    "text": "تغلغل حب عثمة",
+    "why": "both OCRs lost the two bold lines of al-Nabigha's poem «تغلغل حب عثمة في فؤادي…» (checked on the image)"
+  },
+  {
+    "seg": "2:99",
+    "kind": "extra",
+    "page": 136,
+    "text": "لنبيهم صالح",
+    "why": "the OCR lost the line «إبراهيم الخليل عليه السلام، لنبيهم صالح: ﴿إنما أنت من المسحرين﴾ [الشعراء: ١٥٣]؛ أي: المسحورين» (checked on the image)"
+  },
+  {
+    "seg": "2:99",
+    "kind": "extra",
+    "page": 141,
+    "text": "ليس بالكذاب",
+    "why": "the OCR lost the line «المسلمين، كما جاء في الحديث: (ليس بالكذاب من ينمي خيرًا) [البخاري نحوه/ ٢٥٤٦ ومسلم/ ٢٦٠٥]» (checked on the image)"
+  },
+  {
+    "seg": "2:114",
+    "kind": "extra",
+    "page": 152,
+    "text": "إنما المشركون نجس",
+    "why": "the OCR lost the verse line «تعالى: ﴿يا أيها الذين آمنوا إنما المشركون نجس فلا يقربوا المسجد الحرام بعد عامهم هذا﴾» (checked on the image)"
+  },
+  {
+    "seg": "2:126",
+    "kind": "extra",
+    "page": 169,
+    "text": "ذكر بناء قريش الكعبة",
+    "why": "the OCR lost the bold heading «ذكر بناء قريش الكعبة بعد إبراهيم الخليل عليه السلام بمدد طويلة» (checked on the image)"
+  },
+  {
+    "seg": "2:180",
+    "kind": "extra",
+    "page": 199,
+    "text": "بل منهي عنه للحديث المتقدم",
+    "why": "the OCR lost the line «بالإجماع، بل منهي عنه للحديث المتقدم: (إن الله قد أعطى كل ذي حق حقه فلا وصية» (checked on the image)"
+  },
+  {
+    "seg": "2:219",
+    "kind": "extra",
+    "page": 236,
+    "text": "لا تقربوا الصلاة وأنتم سكارى",
+    "why": "the OCR lost the line «في النساء: ﴿يا أيها الذين آمنوا لا تقربوا الصلاة وأنتم سكارى﴾ [النساء: ٤٣]، فكان منادي» (checked on the image)"
+  },
+  {
+    "seg": "2:219",
+    "kind": "extra",
+    "page": 236,
+    "text": "حتى نزل التصريح بتحريمها",
+    "why": "the OCR lost the line «عليه: اللهم بين لنا في الخمر بيانًا شافيًا، حتى نزل التصريح بتحريمها في سورة المائدة:» (checked on the image)"
+  },
+  { "seg": "2:222", "kind": "extra", "page": 243, "text": "عنه نظر", "why": "the OCR lost the short last line «عنه نظر.» (checked on the image)" },
+  {
+    "seg": "2:226",
+    "kind": "extra",
+    "page": 246,
+    "text": "تطاول هذا الليل",
+    "why": "both OCRs lost the two bold lines of the poem «تطاول هذا الليل واسود جانبه…» (checked on the image)"
+  },
+  {
+    "seg": "2:282",
+    "kind": "extra",
+    "page": 300,
+    "text": "استسلفت فلانا ألف دينار",
+    "why": "the OCR lost the line «بها البحر، ثم قال: اللهم إنك قد علمت أني استسلفت فلانًا ألف دينار، فسألني كفيلًا فقلت:» (checked on the image)"
+  }
+]

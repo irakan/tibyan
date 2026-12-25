@@ -1,0 +1,48 @@
+<!doctype html>
+<!--
+  The body of a host's real 404, for a data file, asset or other file that does not exist (docs/hosting.md). Pages
+  never get it: every page path gets the app, which says itself when a surah or verse does not exist.
+-->
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="robots" content="noindex" />
+    <title>هذه الصفحة غير موجودة · تِبْيَان</title>
+    <style>
+      body {
+        margin: 0;
+        min-block-size: 100dvh;
+        display: grid;
+        place-content: center;
+        padding: 1.5rem;
+        text-align: center;
+        font: 1.125rem/1.7 system-ui, sans-serif;
+        background: light-dark(#f5f5f5, #161616);
+        color: light-dark(#1e1e1e, #d4d4d4);
+      }
+      main {
+        display: grid;
+        gap: 0.75rem;
+      }
+      h1 {
+        margin: 0;
+        font-size: 1.375rem;
+      }
+      p {
+        margin: 0;
+      }
+      a {
+        color: inherit;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>هذه الصفحة غير موجودة</h1>
+      <p>قد يكون الرابط ناقصًا.</p>
+      <p><a href="/">الرئيسية</a></p>
+    </main>
+  </body>
+</html>

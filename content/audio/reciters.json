@@ -1,0 +1,86 @@
+[
+  {
+    "id": 8,
+    "name": "محمد صديق المنشاوي",
+    "nameEn": "Mohamed Siddiq al-Minshawi",
+    "style": "Mujawwad",
+    "wordTimings": true
+  },
+  {
+    "id": 2,
+    "name": "عبد الباسط عبد الصمد",
+    "nameEn": "AbdulBaset AbdulSamad",
+    "style": "Murattal",
+    "wordTimings": true
+  },
+  {
+    "id": 1,
+    "name": "عبد الباسط عبد الصمد",
+    "nameEn": "AbdulBaset AbdulSamad",
+    "style": "Mujawwad",
+    "wordTimings": true
+  },
+  {
+    "id": 4,
+    "name": "أبو بكر الشاطرى",
+    "nameEn": "Abu Bakr al-Shatri",
+    "style": null,
+    "wordTimings": true
+  },
+  {
+    "id": 5,
+    "name": "هاني الرفاعي",
+    "nameEn": "Hani ar-Rifai",
+    "style": null,
+    "wordTimings": true
+  },
+  {
+    "id": 12,
+    "name": "محمود خليل الحصري",
+    "nameEn": "Mahmoud Khalil Al-Husary",
+    "style": "Muallim",
+    "wordTimings": true
+  },
+  {
+    "id": 6,
+    "name": "محمود خليل الحصري",
+    "nameEn": "Mahmoud Khalil Al-Husary",
+    "style": null,
+    "wordTimings": true
+  },
+  {
+    "id": 7,
+    "name": "مشاري راشد العفاسي",
+    "nameEn": "Mishari Rashid al-`Afasy",
+    "style": null,
+    "wordTimings": true
+  },
+  {
+    "id": 10,
+    "name": "سعود الشريم",
+    "nameEn": "Sa`ud ash-Shuraym",
+    "style": null,
+    "wordTimings": true
+  },
+  {
+    "id": 11,
+    "name": "محمد الطبلاوي",
+    "nameEn": "Mohamed al-Tablawi",
+    "style": null,
+    "wordTimings": false
+  },
+  {
+    "id": 3,
+    "name": "عبدالرحمن السديس",
+    "nameEn": "Abdur-Rahman as-Sudais",
+    "style": null,
+    "wordTimings": true
+  },
+  {
+    "id": 9,
+    "name": "محمد صديق المنشاوي",
+    "nameEn": "Mohamed Siddiq al-Minshawi",
+    "style": "Murattal",
+    "wordTimings": true
+  }
+]

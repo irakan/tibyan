@@ -1,0 +1,163 @@
+// The knowledge layer's card rules (cards.ts; spec §2.2, §3.8, §3.10, §4.4, §4.6): for each, a case that must fail and one
+// that must pass, then the cards as content/ holds them.
+import { describe, expect, it } from 'vitest';
+import { cardIssues, checkCards, type CardsContext, type CardsInput } from './cards.ts';
+import { LAYER_ERRORS } from './rules.ts';
+import type { Person, Sentence, VerseContent } from '../../src/lib/content/schema.ts';
+
+const SEG = 'tabari:2:67';
+const segs: Record<string, string> = {
+  [SEG]: 'وهذه قصة البقرة التي أمر الله بني إسرائيل بذبحها، ليظهر لهم القاتل.',
+  'tabari:2:102': 'وأما بابل فإنها بلد معروف بالعراق، وكان فيه السحر.',
+};
+const ctx: CardsContext = {
+  segment: (id) => (segs[id] ? { text: segs[id]! } : null),
+  verseWords: (key) => ({ '2:67': 20, '2:102': 70, '2:198': 30 })[key] ?? null,
+  rules: { segText: (id) => segs[id] ?? null },
+};
+const person = (extra: Partial<Person> = {}): Person => ({
+  id: 'x',
+  name: 'فلان',
+  full: 'فلان',
+  aliases: ['فلان'],
+  kind: 'story',
+  card: 'فلان: رجل ذكره المفسرون.',
+  source: 'الطبري، جامع البيان (tabari:2:259): «نص»',
+  ...extra,
+});
+const verse = (key: string, points: VerseContent['points'] = []) => ({ key, points, lessons: [], eloquence: [] });
+const verses = (...keys: string[]) => new Map(keys.map((k) => [k, verse(k)]));
+const s = (text: string, quote = 'قصة البقرة التي أمر الله بني إسرائيل بذبحها', seg = SEG): Sentence => ({ text, cites: [{ seg, quote }] });
+const group = (text: string) => ({ id: 'yahud', name: 'اليهود', aliases: ['اليهود'], card: [s(text)] });
+const run = (input: Partial<CardsInput>) => checkCards({ people: [], verses: verses(), ...input }, ctx);
+
+describe('card-yasir, card-unnamed (person cards)', () => {
+  it('fails a source citing ibn-kathir: without al-Yasir’s name, and passes it named or another book', async () => {
+    const r = await run({
+      people: [
+        person({ id: 'a', source: 'وابن كثير عند البقرة ١٣٠ (ibn-kathir:2:130): «يعقوب بن إسحاق»' }),
+        person({ id: 'b', source: '«اليسير في اختصار تفسير ابن كثير»، البقرة ٢٥٨ (ibn-kathir:2:258): «ملك بابل»' }),
+        person({ id: 'c' }),
+      ],
+    });
+    expect(r.map((i) => [i.rule, i.where, i.level])).toEqual([['card-yasir', 'people:a.source', 'error']]);
+  });
+  it('fails a card for someone the Quran left unnamed that does not say so', async () => {
+    const r = await run({
+      people: [
+        person({ id: 'armiya', identifies: ['2:259'], card: 'أورميا بن حلقيا: قال وهب إنه الرجل الذي مرّ على القرية.' }),
+        person({ id: 'uzayr', identifies: ['2:259'], card: 'عزير: قال كثير من المفسرين إنه الرجل الذي مرّ على القرية، والقرآن لم يسمِّ ذلك الرجل.' }),
+      ],
+    });
+    expect(r.map((i) => [i.rule, i.where])).toEqual([['card-unnamed', 'people:armiya.card']]);
+  });
+  it('makes a switched card rule an error', async () => {
+    const was = LAYER_ERRORS['card-yasir'];
+    LAYER_ERRORS['card-yasir'] = true;
+    try {
+      expect((await run({ people: [person({ source: '(ibn-kathir:2:130)' })] })).map((i) => i.level)).toEqual(['error']);
+    } finally {
+      LAYER_ERRORS['card-yasir'] = was;
+    }
+  });
+});
+
+describe('card-cites, story-file (stories)', () => {
+  const story = { id: 'cow', title: 'قصة البقرة', from: '2:67', to: '2:68', people: [] as string[] };
+  it('passes a story over finished verses whose intro quotes its segment', async () => {
+    expect(await run({ verses: verses('2:67', '2:68'), stories: [{ ...story, intro: [s('أمر الله بني إسرائيل أن يذبحوا بقرة.')] }] })).toEqual([]);
+  });
+  it('fails a quote not in its segment, an unknown segment, a range over unfinished verses, a person with no card', async () => {
+    const r = await run({
+      verses: verses('2:67'),
+      stories: [
+        {
+          ...story,
+          people: ['musa'],
+          intro: [s('أمر الله بني إسرائيل أن يذبحوا بقرة.', 'قصة الحوت الذي ابتلع يونس عليه السلام'), s('وذبحوها.', 'قصة البقرة التي أمر الله', 'tabari:9:9')],
+        },
+      ],
+    });
+    expect(r.map((i) => [i.rule, i.where])).toEqual([
+      ['story-file', 'stories:cow.from'],
+      ['story-file', 'stories:cow.people'],
+      ['card-cites', 'stories:cow.intro[0].cites[0]'],
+      ['card-cites', 'stories:cow.intro[1].cites[0]'],
+    ]);
+  });
+  it('holds the intro to the verse rules: a report from the books of the Jews and Christians without its verdict', async () => {
+    const r = await run({
+      verses: verses('2:67', '2:68'),
+      stories: [{ ...story, intro: [s('ونقل وهب بن منبه عن بعض علماء بني إسرائيل أن البقرة كانت لرجل بارّ بأمه.')] }],
+    });
+    expect(r.filter((i) => i.rule === 'story-file').map((i) => [i.where, i.message.slice(0, 12)])).toEqual([['stories:cow.intro[0]', '[isr-phrase]']]);
+  });
+});
+
+describe('place-file, place-dispute (places)', () => {
+  const babil = { id: 'babil', name: 'بابل', aliases: ['بابل'], card: [s('بابل بلد معروف بالعراق.', 'فإنها بلد معروف بالعراق', 'tabari:2:102')] };
+  const where = verse('2:102', [
+    {
+      q: 'أين كانت ⟦2:102:30⟧؟',
+      kind: 'disagreement',
+      sentences: [],
+      views: [
+        { label: 'بالعراق', holders: [], sentences: [] },
+        { label: 'جبل دماوند', holders: [], sentences: [] },
+      ],
+    },
+  ]);
+  it('warns on a place whose verse gives two views on where it is, with no `disputed`, and passes it pointed to', async () => {
+    const vs = new Map([['2:102', where]]);
+    expect((await run({ verses: vs, places: [{ ...babil, named: [{ key: '2:102', words: [30, 30] }] }] })).map((i) => [i.rule, i.level])).toEqual([
+      ['place-dispute', 'warning'],
+    ]);
+    expect(await run({ verses: vs, places: [{ ...babil, named: [{ key: '2:102', words: [30, 30] }], disputed: { key: '2:102', point: 'p0' } }] })).toEqual([]);
+  });
+  it('fails a place named at an unfinished verse or outside its words, or disputed at no point', async () => {
+    const r = await run({
+      verses: new Map([['2:102', where]]),
+      places: [
+        {
+          ...babil,
+          named: [
+            { key: '2:103', words: [1, 1] },
+            { key: '2:102', words: [30, 99] },
+          ],
+          disputed: { key: '2:102', point: 'p4' },
+        },
+      ],
+    });
+    expect(r.map((i) => [i.rule, i.where])).toEqual([
+      ['place-file', 'places:babil.named[0]'],
+      ['place-file', 'places:babil.named[1].words'],
+      ['place-file', 'places:babil.disputed'],
+    ]);
+  });
+});
+
+describe('community-scope (groups)', () => {
+  it('warns on a card sentence about the group today, never on a quote', async () => {
+    expect((await run({ communities: [group('واليهود اليوم على ما وصفهم الله.')] })).map((i) => [i.rule, i.level])).toEqual([['community-scope', 'warning']]);
+    expect(await run({ communities: [group('وقال الطبري: «وهذه قصة البقرة اليوم».')] })).toEqual([]);
+    expect(await run({ communities: [group('ووصفهم الله بالعناد في هذه الآيات.')] })).toEqual([]);
+  });
+});
+
+describe('the cards as content/ holds them', () => {
+  it('passes every card (A1 named al-Yasir in the 16 sources spec §1 listed; A7 wrote the groups and places)', async () => {
+    expect((await cardIssues()).filter((i) => i.level === 'error')).toEqual([]);
+  });
+  // place-dispute is a warning to review (§3.10): these points have two or more views and name the place, but none is
+  // about where the place is, so a `disputed` link («اختلف العلماء في موضعها») would mislead. Reviewed in A7.
+  it('warns only on the place points A7 reviewed', async () => {
+    const warned = (await cardIssues()).filter((i) => i.level === 'warning').map((i) => `${i.where} ${/ at (\d+:\d+) /.exec(i.message)?.[1]}`);
+    expect(warned).toEqual([
+      'places:makka.disputed 2:126', // was Makkah a sanctuary before Ibrahim's prayer
+      'places:masjid-haram.disputed 2:144', // which part of it the qibla is
+      'places:masjid-haram.disputed 2:196', // where the pilgrim who is kept from finishing slaughters
+      'places:masjid-haram.disputed 2:217', // what «والمسجد الحرام» is joined to in the sentence
+      'places:safa.disputed 2:158', // the ruling on walking between al-Safa and al-Marwa
+    ]);
+  });
+}, 30_000);

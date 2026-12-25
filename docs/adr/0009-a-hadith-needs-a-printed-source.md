@@ -1,0 +1,3 @@
+# A hadith is told only with a collection or grade that our books print
+
+A hadith of the Prophet ﷺ appears in an explanation only with a collection or grade that one of our books prints (al-Yasir's committee, «المحرر في أسباب نزول القرآن», or the book's own attribution to al-Bukhari or Muslim); otherwise it stays in the books' texts. Only graders who are of Ahl al-Sunna in creed are named, and a report through a narrator the critics abandoned makes no one a view's holder. This drops some sound hadiths that our books quote without a source; the alternative, grading them ourselves, is not an app's place.

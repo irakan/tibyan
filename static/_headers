@@ -1,0 +1,27 @@
+# Response headers for static hosts that read this file (Cloudflare, Netlify); tests/serve.ts applies it too, and
+# the VPS configurations in hosting/ repeat it.
+# docs/hosting.md says what each host does with it.
+# The policy matches the <meta> one in every page (vite.config.ts), which also allows the pages' own inline scripts
+# by hash: a resource must pass both. This header adds what a <meta> cannot: frame-ancestors.
+# Every rule that matches a path applies, and Cloudflare joins the values of a header set by two rules with a comma:
+# so no path may match two rules that both set Cache-Control.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; media-src https://download.quranicaudio.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()
+  Cross-Origin-Opener-Policy: same-origin
+
+# hashed file names: a changed file gets a new name, so a copy can be kept for good
+/_app/immutable/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# the service worker and the web app manifest decide when an installed app updates: always asked for again
+# (the pages, the data and the page fonts are revalidated too, by the hosts' default; the app's own content
+# manifest says which of the stored copies changed)
+/service-worker.js
+  Cache-Control: no-cache
+
+/manifest.webmanifest
+  Cache-Control: no-cache

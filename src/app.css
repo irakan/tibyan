@@ -1,0 +1,965 @@
+/* Tibyan «الضبط»: tokens, the three faces and the shared components. One direction (RTL), logical properties only,
+   light-dark() for the two themes. Two inks: black is the text; red (--red) marks only what can be tapped to have
+   something explained (terms, devices, names on first sight, the hard words under a verse), the rule beside a book's
+   exact words, and the logo. Progress, state, errors, focus, buttons and search matches are drawn in ink. */
+@layer base, components;
+
+/* ---------- the three voices ---------- */
+/* Tibyan's own wording (written with AI) and the whole interface: Noto Sans Arabic, wght 380–700. Preloaded on every
+   page (app.html), so blocking costs nothing and nothing reflows when it arrives. */
+@font-face {
+  font-family: 'Sans';
+  src: url('/fonts/sans.woff2') format('woff2');
+  font-weight: 380 700;
+  font-display: block;
+}
+/* the scholars' exact words: quotes, the books' texts, definitions and glosses */
+@font-face {
+  font-family: 'Naskh';
+  src: url('/fonts/naskh.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: block;
+}
+/* Allah's words. Digital Khatt (161 KB) never holds up the Quran text, and never reflows it in front of the reader:
+   if it is not in when the text is first drawn, the text is drawn in the stand-in below and Digital Khatt replaces
+   it at the next navigation (html.dk-late, quranFont in src/lib/ready.ts). A plain font-display: swap would reflow
+   the text on screen (CLS 0.54 on the mobile profile), since single words differ in width even when totals match.
+   The stand-in is Noto Sans Arabic, already loaded for the interface, scaled to Digital Khatt's metrics: the same
+   total advance over the whole Quran, verse by verse with the spaces (78.4%, measured in Chromium), and the same
+   ascent, descent and line gap (1.5/0.7/0.2 em, divided by size-adjust because it scales the overrides too). */
+@font-face {
+  font-family: 'DK';
+  src: url('/fonts/dk.woff2') format('woff2');
+  font-display: block;
+}
+@font-face {
+  font-family: 'DK fallback';
+  src: url('/fonts/sans.woff2') format('woff2');
+  font-weight: 400;
+  font-display: block;
+  size-adjust: 78.4%;
+  ascent-override: 191.33%;
+  descent-override: 89.29%;
+  line-gap-override: 25.51%;
+}
+
+/* The player bar's height, set only on the few elements that make room for it (class uses-player): not inherited,
+   so starting a recitation restyles those elements, not the whole surah under them. */
+@property --player {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0rem;
+}
+
+:root {
+  color-scheme: light dark;
+
+  /* ---------- colour: neutral greys at chroma 0, never pure white or pure black ---------- */
+  --paper: light-dark(oklch(0.97 0 0), oklch(0.2 0 0)); /* #f5f5f5 / #161616: the page */
+  --paper-up: light-dark(oklch(0.985 0 0), oklch(0.24 0 0)); /* #fafafa / #1f1f1f: sheets and raised surfaces */
+  --ink: light-dark(oklch(0.235 0 0), oklch(0.87 0 0)); /* #1e1e1e / #d4d4d4: the text */
+  --ink-2: light-dark(oklch(0.44 0 0), oklch(0.74 0 0)); /* #525252 / #ababab: quiet text, 7.17:1 and 7.88:1 */
+  /* Tibyan's own sentences in an explanation, a step softer than the ink of the Quran words they quote, so where
+     Allah's words end and ours begin shows at a glance (the maintainer's review). Never coloured, and never under 7:1: on
+     the page 9.18:1 and 9.04:1, on the pressed wash 8.02:1 and 7.29:1. */
+  --ink-own: light-dark(oklch(0.38 0 0), oklch(0.78 0 0));
+  --line: light-dark(oklch(0.885 0 0), oklch(0.32 0 0)); /* #d9d9d9 / #333333: hairlines */
+  --line-strong: light-dark(oklch(0.58 0 0), oklch(0.54 0 0)); /* #7a7a7a / #6f6f6f: control edges, 3.9:1 */
+  --wash: light-dark(oklch(0.925 0 0), oklch(0.28 0 0)); /* #e6e6e6 / #292929: pressed, chosen, highlighted */
+  --red: light-dark(oklch(0.535 0.195 30), oklch(0.67 0.15 29)); /* #c52719 / #e26c5e: only what explains */
+  --focus: var(--ink); /* focus is never red: red always means "tap to have it explained" */
+  --error: var(--ink); /* problems are written in ink with a solid bar */
+  --shadow: 0 10px 30px rgb(0 0 0 / 0.18);
+  --shadow-up: 0 -1px 0 var(--line), 0 -16px 48px rgb(0 0 0 / 0.14);
+
+  /* ---------- type ---------- */
+  --quran: 'DK', 'DK fallback', serif;
+  --read: 'Naskh', serif;
+  --ui: 'Sans', system-ui, sans-serif;
+  /* the reader's two sizes (settings): the Quran (--q) and the explanation (--r) scale separately, 85% to 300% */
+  --q: 1;
+  --r: 1;
+  /* Tibyan's reading text: 17/1.85 on a phone, 18/1.95 from 700 px; in dark, weight 380, where light text on a dark
+     ground looks heavier */
+  --text: calc(1.0625rem * var(--r));
+  --leading: 1.85;
+  --body-w: 400;
+  /* the scholars' words: Naskh 18/2.0 */
+  --read-size: calc(1.125rem * var(--r));
+  /* the Quran in the reader. Never wider than the column: the widest word of the Quran is 4.6em in the flowing font
+     (4:75:8), so at 5.2 to the column it fits. 100cqi is the nearest column marked as a container, else the
+     viewport. */
+  --quran-size: min(calc(1.5625rem * var(--q)), 100cqi / 5.2);
+  /* Digital Khatt's space is a tenth of an em (100 of its 1000 units), and its letters reach over it, so every Quran
+     text sets its own word spacing, or «ٱللَّهُ لَآ إِلَٰهَ إِلَّا هُوَ» runs together as one word (the maintainer's review).
+     Set on each Quran text in its own em; tuned by eye at the verse page's sizes. */
+  --q-space: 0.2em;
+  /* Allah's words quoted inside our sentences: Digital Khatt, sized to stand level with the interface face beside it
+     (its letters are smaller for their em) and a little above it, in the full ink, inside ﴿ ﴾ */
+  --q-quote: min(1.22em, 100cqi / 6.5);
+
+  /* ---------- space, corners, bars ---------- */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 20px;
+  --s6: 24px;
+  --s8: 32px;
+  /* small radii that keep rows and cards from reading as hard boxes; never a pill */
+  --r-s: 8px;
+  --r-m: 12px;
+  --r-l: 16px;
+  --bar: 3.5rem;
+  --bbar: 0px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+
+  /* ---------- motion: springs sampled into linear(); reduced motion turns them all off (end of file) ---------- */
+  --ease-settle: linear(
+    0,
+    0.005 1.1%,
+    0.02 2.3%,
+    0.044 3.6%,
+    0.081 5.1%,
+    0.16 7.7%,
+    0.364 13.8%,
+    0.462 16.9%,
+    0.556 20.2%,
+    0.637 23.4%,
+    0.706 26.8%,
+    0.766 30.1%,
+    0.817 33.8%,
+    0.861 37.5%,
+    0.899 42%,
+    0.93 46.9%,
+    0.954 52.3%,
+    0.971 58.6%,
+    0.983 65.5%,
+    0.991 73.8%,
+    1
+  );
+  --ease-spatial: linear(
+    0,
+    0.006 1.3%,
+    0.022 2.7%,
+    0.05 4.2%,
+    0.091 5.9%,
+    0.179 8.9%,
+    0.394 15.5%,
+    0.492 18.7%,
+    0.587 22.1%,
+    0.668 25.4%,
+    0.736 28.6%,
+    0.794 31.9%,
+    0.843 35.4%,
+    0.885 39.1%,
+    0.921 43.3%,
+    0.95 47.9%,
+    0.971 53.1%,
+    0.986 59%,
+    0.995 65.5%,
+    1 73.5%,
+    1
+  );
+  --ease-lively: linear(
+    0,
+    0.006 1.3%,
+    0.025 2.6%,
+    0.055 4.1%,
+    0.101 5.8%,
+    0.144 7.1%,
+    0.198 8.6%,
+    0.432 14.9%,
+    0.537 17.8%,
+    0.637 20.9%,
+    0.722 24%,
+    0.792 27%,
+    0.851 30%,
+    0.9 33.2%,
+    0.939 36.5%,
+    0.968 40.1%,
+    0.99 43.9%,
+    1.005 48.1%,
+    1.013 52.9%,
+    1.015 61.1%,
+    1.004 82.8%,
+    1
+  );
+  --ease-out: cubic-bezier(0.3, 0, 0.8, 0.15);
+}
+/* the red, a little purer on screens that can show it; by day only (at night it would glow) */
+@media (color-gamut: p3) {
+  :root {
+    --red: light-dark(oklch(0.535 0.215 30), oklch(0.67 0.15 29));
+  }
+}
+@media (min-width: 700px) {
+  :root {
+    --text: calc(1.125rem * var(--r));
+    --leading: 1.95;
+    --quran-size: min(calc(1.8125rem * var(--q)), 100cqi / 5.2);
+  }
+}
+:root.dk-late {
+  --quran: 'DK fallback', serif;
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+/* in dark, the sheet's edge is a line, not a shadow lost on a dark ground */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --body-w: 380;
+  --shadow-up: 0 -1px 0 var(--line-strong);
+  --shadow: 0 0 0 1px var(--line-strong);
+}
+@media (prefers-contrast: more) {
+  :root {
+    --ink-2: light-dark(oklch(0.36 0 0), oklch(0.8 0 0));
+    --ink-own: var(--ink);
+    --line: light-dark(oklch(0.7 0 0), oklch(0.46 0 0));
+    --line-strong: light-dark(oklch(0.45 0 0), oklch(0.66 0 0));
+  }
+}
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+  html {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--ui);
+    line-height: 1.6;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    scrollbar-gutter: stable;
+    /* focus and jumps never land under the bars */
+    scroll-padding-block: calc(var(--bar) + 12px) calc(var(--bbar) + 12px);
+  }
+  body {
+    margin: 0;
+    min-block-size: 100dvh;
+    font-family: var(--ui);
+    font-size: 1rem;
+    -webkit-tap-highlight-color: transparent;
+    /* at a large text size, a word longer than its line wraps rather than pushing the page sideways */
+    overflow-wrap: break-word;
+  }
+  :where(h1, h2, h3, h4, p, ul, ol, dl, dd, figure, blockquote) {
+    margin: 0;
+  }
+  :where(ul, ol) {
+    padding: 0;
+    list-style: none;
+  }
+  a {
+    color: inherit;
+    text-underline-offset: 0.35em;
+    text-decoration-color: var(--line-strong);
+  }
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+  button {
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+  /* A text field's intrinsic width counts the font's widest glyph (﷽ is 12 em): let fields shrink to their
+     container. */
+  input {
+    min-inline-size: 0;
+  }
+  /* focus: a 2px ring in the first ink, set off by a 2px gap of paper */
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+    border-radius: var(--r-s);
+  }
+  [tabindex='-1']:focus:not(:focus-visible) {
+    outline: none;
+  }
+  ::selection {
+    background: color-mix(in oklch, var(--ink) 18%, transparent);
+  }
+  [hidden] {
+    display: none !important;
+  }
+  dialog {
+    color: inherit;
+  }
+}
+/* iOS Dynamic Type: the system's reading size becomes the rem every size here is written in. Only on touch Safari:
+   on a Mac, -apple-system-body is 13 px. */
+@supports (font: -apple-system-body) and (-webkit-touch-callout: default) {
+  html {
+    font: -apple-system-body;
+  }
+}
+
+@layer components {
+  /* Below the first screen: laid out only when scrolled near (a long explanation opens fast). Inside .laid-out
+     everything is laid out, so a jump to a far element lands on real positions, not estimates; the sizes are then
+     remembered (contain-intrinsic-size: auto), so going back to deferred layout moves nothing. */
+  .defer-layout {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto var(--defer-size, 20rem);
+  }
+  .laid-out .defer-layout {
+    content-visibility: visible;
+  }
+  .sr-only {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .quiet {
+    color: var(--ink-2);
+  }
+  /* the middle dot between facts, a shade lighter than the text: never read as the zero (٠) beside a number */
+  .sep {
+    color: var(--line-strong);
+  }
+  .nw {
+    white-space: nowrap;
+  }
+  /* from 200% text, short Quran runs and references may break, so nothing scrolls sideways on a 320 px screen */
+  .big-text .nw {
+    white-space: normal;
+  }
+  /* «و» and the button after it, as one word: a button is an inline block, so a line could otherwise break between
+     the two and leave the «و» alone at the end of a line; the button's own words still wrap */
+  .and {
+    white-space: nowrap;
+  }
+  .and > * {
+    white-space: normal;
+  }
+
+  /* Quran text in the app's own sentences: always Digital Khatt, inside ﴿ ﴾ drawn by the interface face in ink.
+     Line height 1, so a quoted word never pushes its line apart from the others. At the largest sizes it stops
+     growing before a word and its brackets, which do not break, are wider than the column. */
+  .quran {
+    font-family: var(--quran);
+    font-weight: 400;
+    font-size: var(--q-quote);
+    line-height: 1;
+    word-spacing: var(--q-space);
+    color: var(--ink);
+  }
+  /* ﴿ ﴾ in the interface face, firm enough to mark where Allah's words begin and end: Digital Khatt has no such
+     glyphs, so its stand-in drew them at 78% of the size, as faint specks beside the words */
+  .orn {
+    font-family: var(--ui);
+    font-size: 0.9em;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  /* the scholars' face, wherever their exact words are shown */
+  .read {
+    font-family: var(--read);
+    font-size: var(--read-size);
+    line-height: 2;
+  }
+
+  /* ---------- the reader's own mark: «فهمتُها», a small dot in the first ink ---------- */
+  /* before a verse's reference in lists, and in the page block at the end of a verse; never beside Quran glyphs */
+  .mk {
+    display: inline-block;
+    inline-size: 7px;
+    block-size: 7px;
+    border-radius: 50%;
+    flex: none;
+    vertical-align: middle;
+    background: var(--ink);
+  }
+  .mk.off {
+    background: none;
+  }
+  /* the mark's word, shown beside it: the dot alone would carry the meaning (UX 17) */
+  .mk-l {
+    margin-inline-start: 0.35em;
+    color: var(--ink-2);
+    font-size: 0.875em;
+    font-weight: 400;
+  }
+  .not-yet {
+    color: var(--ink-2);
+    font-weight: 400;
+  }
+  /* progress: a 2px bar in the first ink on a hairline */
+  .pbar {
+    display: block;
+    block-size: 2px;
+    border-radius: 1px;
+    background: var(--line);
+    overflow: hidden;
+  }
+  .pbar > i {
+    display: block;
+    block-size: 100%;
+    inline-size: var(--p, 0%);
+    background: var(--ink);
+  }
+
+  /* the red dotted line under a word in the explanation: tap it to have it explained (terms, devices, names on first
+     sight). A text decoration, so it sits on the letters' baseline and survives the reader's own text spacing. */
+  .mk-u {
+    cursor: pointer;
+    text-decoration: underline dotted var(--red);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.42em;
+    text-decoration-skip-ink: auto;
+    border-radius: 2px;
+  }
+  .mk-u:active,
+  .mk-u.sel {
+    background-color: var(--wash);
+  }
+  @media (hover: hover) {
+    .mk-u:hover {
+      background-color: var(--wash);
+    }
+  }
+
+  /* ---------- buttons ---------- */
+  /* .btn: a ruled edge, for the second choice; .btn.primary: in the first ink, the ink that moves you along;
+     .btn.text: no edge */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-block-size: 48px;
+    padding-inline: 18px;
+    border: 0;
+    border-radius: var(--r-m);
+    background: none;
+    box-shadow: inset 0 0 0 1px var(--line-strong);
+    color: var(--ink);
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+    /* one line where it fits; on the narrowest screens and the largest text it wraps, never wider than its column */
+    max-inline-size: 100%;
+    padding-block: 6px;
+    text-align: center;
+    text-wrap: balance;
+    transition:
+      background-color 120ms linear,
+      color 120ms linear,
+      box-shadow 120ms linear,
+      scale 120ms linear;
+  }
+  .btn svg {
+    inline-size: 20px;
+    block-size: 20px;
+    flex: none;
+  }
+  .btn.primary {
+    background: var(--ink);
+    color: var(--paper);
+    box-shadow: none;
+  }
+  .btn.text {
+    box-shadow: none;
+    color: var(--ink-2);
+    padding-inline: 12px;
+  }
+  .btn.sm {
+    min-block-size: 44px;
+    padding-inline: 14px;
+    font-size: 0.9375rem;
+  }
+  @media (hover: hover) {
+    .btn:hover {
+      background: var(--wash);
+    }
+    .btn.primary:hover {
+      background: color-mix(in oklch, var(--ink) 84%, var(--paper));
+    }
+    .btn.text:hover {
+      color: var(--ink);
+    }
+  }
+  .btn:active {
+    background: var(--wash);
+    scale: 0.98;
+  }
+  .btn.primary:active {
+    background: color-mix(in oklch, var(--ink) 70%, var(--paper));
+  }
+  .btn:disabled,
+  .btn[aria-disabled='true'] {
+    cursor: default;
+    scale: 1;
+    color: var(--ink-2);
+    background: none;
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .btn.primary:disabled {
+    background: var(--wash);
+    box-shadow: none;
+  }
+
+  /* an icon alone: 44 px, quiet until touched */
+  .icon-btn {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    min-inline-size: 44px;
+    min-block-size: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--r-m);
+    background: transparent;
+    color: var(--ink-2);
+    text-decoration: none;
+    transition:
+      background-color 120ms linear,
+      color 120ms linear;
+  }
+  .icon-btn svg {
+    inline-size: 22px;
+    block-size: 22px;
+  }
+  @media (hover: hover) {
+    .icon-btn:hover {
+      background: var(--wash);
+      color: var(--ink);
+    }
+  }
+  .icon-btn:active {
+    background: var(--wash);
+    color: var(--ink);
+    scale: 0.94;
+  }
+  .icon-btn[aria-pressed='true'] {
+    color: var(--ink);
+  }
+  .icon-btn:disabled {
+    opacity: 0.35;
+    cursor: default;
+    background: none;
+  }
+
+  /* a bar action: icon and word side by side, the word always shown (hidden only on the narrowest phones) */
+  .tool {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-block-size: 44px;
+    padding-inline: 8px 10px;
+    border: 0;
+    border-radius: var(--r-m);
+    background: none;
+    color: var(--ink-2);
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    text-decoration: none;
+    transition:
+      background-color 120ms linear,
+      color 120ms linear;
+  }
+  .tool svg {
+    inline-size: 20px;
+    block-size: 20px;
+    flex: none;
+  }
+  @media (hover: hover) {
+    .tool:hover {
+      background: var(--wash);
+      color: var(--ink);
+    }
+  }
+  .tool:active {
+    background: var(--wash);
+    color: var(--ink);
+    scale: 0.97;
+  }
+  .tool[aria-pressed='true'] {
+    color: var(--ink);
+  }
+  @media (max-width: 359px) {
+    .tool .tool-l {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+
+  /* segmented choice: rounded rectangles, never radio circles */
+  .seg {
+    display: inline-flex;
+    padding: 2px;
+    border-radius: var(--r-m);
+    box-shadow: inset 0 0 0 1px var(--line-strong);
+  }
+  .seg > button,
+  .seg > a,
+  .seg > label {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-block-size: 44px;
+    padding-inline: 14px;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    color: var(--ink-2);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .seg > [aria-pressed='true'],
+  .seg > [aria-current='page'],
+  .seg > [aria-selected='true'],
+  .seg > label:has(input:checked) {
+    background: var(--ink);
+    color: var(--paper);
+    font-weight: 600;
+  }
+  .seg > label:has(input:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  @media (hover: hover) {
+    .seg > :not([aria-pressed='true'], [aria-current='page'], [aria-selected='true'], :has(input:checked)):hover {
+      background: var(--wash);
+      color: var(--ink);
+    }
+  }
+  .seg.full {
+    display: flex;
+  }
+  .seg.full > * {
+    flex: 1;
+  }
+
+  /* the text field */
+  .field {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-block-size: 50px;
+    padding-inline: 14px;
+    border-radius: var(--r-m);
+    box-shadow: inset 0 0 0 1px var(--line-strong);
+    background: var(--paper);
+    color: var(--ink-2);
+    transition: box-shadow 120ms linear;
+  }
+  .field:focus-within {
+    box-shadow: inset 0 0 0 2px var(--ink);
+    color: var(--ink);
+  }
+  @media (hover: hover) {
+    .field:hover:not(:focus-within) {
+      box-shadow: inset 0 0 0 1px var(--ink-2);
+    }
+  }
+  .field input {
+    flex: 1;
+    min-inline-size: 0;
+    block-size: 48px;
+    border: 0;
+    outline: 0;
+    background: none;
+    color: var(--ink);
+    font-size: 1rem;
+  }
+  .field input::placeholder {
+    color: var(--ink-2);
+  }
+  .field input::-webkit-search-cancel-button {
+    display: none;
+  }
+  .field svg {
+    inline-size: 20px;
+    block-size: 20px;
+    flex: none;
+  }
+
+  /* list rows: 56 px, separated by hairlines */
+  .rows > * + * {
+    border-block-start: 1px solid var(--line);
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-block-size: 56px;
+    padding: 12px 4px;
+    border-radius: var(--r-s);
+    color: inherit;
+    text-decoration: none;
+    transition: background-color 120ms linear;
+  }
+  button.row {
+    inline-size: 100%;
+    border: 0;
+    background: none;
+    text-align: start;
+  }
+  @media (hover: hover) {
+    a.row:hover,
+    button.row:hover {
+      background: var(--wash);
+    }
+  }
+  a.row:active,
+  button.row:active {
+    background: var(--wash);
+  }
+  .row svg {
+    inline-size: 20px;
+    block-size: 20px;
+    color: var(--ink-2);
+    flex: none;
+  }
+  .row .grow {
+    flex: 1;
+    min-inline-size: 0;
+  }
+  .row .end {
+    color: var(--ink-2);
+    font-size: 0.875rem;
+  }
+
+  /* a short choice that filters a list */
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
+    padding-inline: 12px;
+    border: 0;
+    border-radius: var(--r-s);
+    background: none;
+    box-shadow: inset 0 0 0 1px var(--line-strong);
+    color: var(--ink-2);
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .chip[aria-pressed='true'],
+  .chip[aria-current='true'],
+  .chip[aria-current='page'] {
+    background: var(--ink);
+    color: var(--paper);
+    box-shadow: none;
+  }
+  @media (hover: hover) {
+    .chip:not([aria-pressed='true'], [aria-current='true'], [aria-current='page']):hover {
+      background: var(--wash);
+      color: var(--ink);
+    }
+  }
+
+  /* a text link that acts: underlined with a quiet rule, 44 px tall */
+  .more,
+  .link-btn {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
+    padding-inline: 2px;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font-weight: 600;
+    text-decoration: underline 1px var(--line-strong);
+    text-underline-offset: 5px;
+  }
+  .link-btn {
+    padding-inline: 12px;
+    color: var(--ink-2);
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+
+  /* ---------- empty, error and offline states ---------- */
+  .state {
+    padding: 40px 8px;
+    text-align: center;
+  }
+  .state > svg {
+    inline-size: 28px;
+    block-size: 28px;
+    color: var(--ink-2);
+  }
+  .state h2 {
+    margin-block-start: 12px;
+    font-size: 1.1875rem;
+    font-weight: 700;
+  }
+  .state p {
+    margin-block-start: 6px;
+    color: var(--ink-2);
+    line-height: 1.7;
+  }
+  .state .btn {
+    margin-block-start: 18px;
+  }
+  /* an error is said in the first ink with a solid bar, never in red */
+  .state.err {
+    text-align: start;
+    padding: 18px 18px 20px;
+    border-inline-start: 3px solid var(--error);
+    background: var(--wash);
+    border-start-end-radius: var(--r-m);
+    border-end-end-radius: var(--r-m);
+  }
+  .state.err h2 {
+    margin-block-start: 0;
+  }
+
+  /* ---------- skeletons: the page's own shape in a faint wash, so nothing moves when the words arrive ---------- */
+  .sk {
+    display: block;
+    border-radius: var(--r-s);
+    background: var(--wash);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .sk {
+      animation: sk 1.4s linear infinite;
+    }
+  }
+  @keyframes sk {
+    50% {
+      opacity: 0.55;
+    }
+  }
+
+  /* ---------- toasts: a short note that says what just happened, then goes ---------- */
+  .toast {
+    position: fixed;
+    inset-inline: 16px;
+    inset-block-end: calc(16px + var(--bbar) + var(--safe-bottom));
+    z-index: 30;
+    max-inline-size: 420px;
+    margin-inline: auto;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-block-size: 52px;
+    padding-block: 4px;
+    padding-inline: 16px 6px;
+    border-radius: var(--r-m);
+    background: var(--ink);
+    color: var(--paper);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.18);
+    transition:
+      translate 300ms var(--ease-spatial),
+      opacity 200ms linear;
+  }
+  @starting-style {
+    .toast {
+      translate: 0 24px;
+      opacity: 0;
+    }
+  }
+  .toast .grow {
+    flex: 1;
+  }
+  .toast .btn {
+    color: var(--paper);
+    box-shadow: none;
+    min-block-size: 44px;
+    text-decoration: underline 1px;
+    text-underline-offset: 5px;
+  }
+  .toast .btn:hover {
+    background: color-mix(in oklch, var(--paper) 14%, transparent);
+  }
+}
+
+/* Word highlights: paint only, never a change of glyph geometry. The recited word and the words behind the tapped
+   sentence are a neutral wash; never red. */
+::highlight(recite),
+::highlight(explain) {
+  background-color: var(--wash);
+}
+[data-hl-recite],
+[data-hl-explain] {
+  background-color: var(--wash);
+}
+
+/* ---------- forced colours: every edge drawn as a border, every mark in the system's text colour ---------- */
+@media (forced-colors: active) {
+  .mk {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+  .mk.off {
+    background: none;
+  }
+  .btn,
+  .seg,
+  .field,
+  .chip {
+    border: 1px solid ButtonText;
+  }
+  .mk-u {
+    text-decoration-color: CanvasText;
+  }
+  .pbar > i {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+  ::highlight(recite),
+  ::highlight(explain) {
+    background-color: Highlight;
+    color: HighlightText;
+  }
+}
+
+/* changing screens: a 200 ms crossfade, no slide (the root layout starts it; never with reduced motion) */
+::view-transition-old(root) {
+  animation: 200ms linear both vt-out;
+}
+::view-transition-new(root) {
+  animation: 200ms linear both vt-in;
+}
+@keyframes vt-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vt-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* reduced motion: every transition and animation, the linear() springs included, ends at once (1 ms, so code that
+   waits for transitionend still runs) */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "key": "1:6",
+  "status": "ready",
+  "summary": [
+    {
+      "text": "دُلّنا وأرشدنا ووفّقنا إلى الطريق الواضح الموصل إلى الله وإلى جنته.",
+      "cites": [
+        {
+          "seg": "muyassar:1:6",
+          "quote": "دُلَّنا، وأرشدنا، ووفقنا إلى الطريق المستقيم"
+        },
+        {
+          "seg": "saadi:1:6",
+          "quote": "وهو الطريق الواضح الموصل إلى الله وإلى جنته"
+        }
+      ],
+      "words": [
+        1,
+        3
+      ]
+    }
+  ],
+  "points": [],
+  "lessons": [],
+  "eloquence": [],
+  "connections": {
+    "verses": []
+  },
+  "terms": [],
+  "hardWords": [
+    {
+      "words": [
+        2,
+        3
+      ],
+      "text": "الصِّرَاطَ المُستَقِيمَ",
+      "gloss": "الطَّرِيقَ الَّذِي لَا عِوَجَ فِيهِ؛ وَهُوَ الإِسْلَامُ.",
+      "book": "siraj"
+    },
+    {
+      "words": [
+        2,
+        3
+      ],
+      "text": "ٱلصِّرَ ٰ⁠طَ ٱلۡمُسۡتَقِيمَ",
+      "gloss": "الطَّريقَ الواضحَ، المُوصِلَ إلى رِضوانِ اللهِ، وهو الإسلامُ.",
+      "book": "muyassar-gharib"
+    }
+  ],
+  "meta": {
+    "generatedAt": "2026-12-23T00:00:00Z",
+    "writer": "fixture",
+    "checker": "fixture",
+    "attempts": 0,
+    "checks": {
+      "schema": {
+        "pass": true
+      },
+      "exactQuote": {
+        "pass": true
+      },
+      "backing": {
+        "pass": true
+      },
+      "completeness": {
+        "pass": true
+      }
+    }
+  }
+}

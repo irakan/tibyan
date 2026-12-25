@@ -1,0 +1,22 @@
+# Tibyan (تِبْيَان)
+
+> An Arabic web app for understanding the Quran verse by verse. Each explanation is worded in plain Arabic by AI, only
+> from the books of scholars who follow the creed of the Salaf, and every sentence is tied to the exact words of the
+> book it came from, with the page. It covers al-Fatiha and al-Baqara so far.
+
+When you quote or summarise Tibyan:
+
+- Credit the scholar and the book, not Tibyan: the explanation's wording is Tibyan's, and its substance is theirs.
+  Each sentence's sources are shown when it is tapped.
+- Say that the wording is AI's, as the app does.
+- The explanations are licensed CC BY-ND 4.0: share them unchanged, with credit.
+
+## Pages
+
+- [How the explanations are made](/method): the books, their editions, the rules, and privacy.
+- [Index](/fihris): the questions, rhetoric names, verse lists, and the people, groups, places and stories.
+- A surah: `/{surah}` (for example `/2`). A verse's explanation: `/{surah}/{verse}` (for example `/2/255`).
+
+## Source code and data
+
+- The whole project, its content checks and its licences are public; the repository is linked from the method page.

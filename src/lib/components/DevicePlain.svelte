@@ -1,0 +1,30 @@
+<script lang="ts">
+  // What a rhetorical device is, in Tibyan's plain words (D75), with its example from al-Fatiha or al-Baqara. The
+  // example's Quran words load with their surah; until then (or offline) the sentence shows with the verse refs only.
+  import Rich from '../explain/Rich.svelte';
+  import { parseTokens } from '../content/tokens.ts';
+  import { loadSurah } from '../quran/data.ts';
+  import type { Device } from '../content/devices.ts';
+
+  let { device }: { device: Device } = $props();
+  const surahs = $derived([...new Set(parseTokens(device.plain).flatMap((t) => (t.kind === 'quran' ? [t.s] : [])))]);
+  const ready = $derived(Promise.all(surahs.map((s) => loadSurah(s))));
+</script>
+
+{#await ready}
+  <p class="plain" aria-busy="true"></p>
+{:then}
+  <p class="plain"><Rich text={device.plain} plain /></p>
+{:catch}
+  <p class="plain"><Rich text={device.plain} plain /></p>
+{/await}
+
+<style>
+  .plain {
+    margin-block-end: 0.75rem;
+    line-height: 1.9;
+  }
+  .plain:empty {
+    min-block-size: 3.8em;
+  }
+</style>

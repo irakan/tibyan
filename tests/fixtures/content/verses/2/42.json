@@ -1,0 +1,61 @@
+{
+  "key": "2:42",
+  "status": "originals",
+  "summary": [],
+  "points": [],
+  "lessons": [],
+  "eloquence": [],
+  "connections": {
+    "verses": []
+  },
+  "terms": [],
+  "hardWords": [
+    {
+      "words": [
+        1,
+        2
+      ],
+      "text": "وَلَا تَلْبِسُوا",
+      "gloss": "لَا تَخْلِطُوا.",
+      "book": "siraj"
+    },
+    {
+      "words": [
+        1,
+        2
+      ],
+      "text": "وَلَا تَلۡبِسُواْ",
+      "gloss": "ولا تَخْلِطُوا.",
+      "book": "muyassar-gharib"
+    },
+    {
+      "words": [
+        5,
+        6
+      ],
+      "text": "وَتَكۡتُمُواْ ٱلۡحَقَّ",
+      "gloss": "وتُخْفُوا صفةَ محمدٍ ﷺ في التوراةِ.",
+      "book": "muyassar-gharib"
+    }
+  ],
+  "meta": {
+    "generatedAt": "2026-12-24T00:00:00Z",
+    "writer": "fixture",
+    "checker": "fixture",
+    "attempts": 3,
+    "checks": {
+      "schema": {
+        "pass": true
+      },
+      "exactQuote": {
+        "pass": true
+      },
+      "backing": {
+        "pass": false
+      },
+      "completeness": {
+        "pass": true
+      }
+    }
+  }
+}

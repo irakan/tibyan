@@ -1,0 +1,12 @@
+// Cloudflare Workers with static assets: how to deploy build/ (docs/hosting.md). Build first (pnpm build), then
+// run wrangler deploy. Cloudflare serves the files of build/ itself, with build/_headers; a path with no file runs
+// the script, which answers a reader URL with the shell, and anything else with 404.html and a 404.
+{
+  "name": "tibyan",
+  "main": "hosting/cloudflare/worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./build",
+    "binding": "ASSETS",
+  },
+}

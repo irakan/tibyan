@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="text-scale" content="scale" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f5f5f5" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#161616" media="(prefers-color-scheme: dark)" />
+    <meta name="description" content="%tibyan.description%" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <link rel="preload" href="/fonts/sans.woff2" as="font" type="font/woff2" crossorigin />
+    <script>
+      // Theme and the two text sizes before the first paint (settings.svelte.ts owns the same key).
+      try {
+        // A first visit (the app not used yet) shows home's one-line note (src/lib/welcome/seen.ts). Set before the first
+        // paint, so the note is there from the start and never moves the page.
+        var ls = localStorage;
+        if (!ls.getItem('tibyan:welcomed') && !ls.getItem('tibyan:position') && !ls.getItem('tibyan:settings')) document.documentElement.dataset.first = '';
+        var s = JSON.parse(localStorage.getItem('tibyan:settings') || '{}');
+        var t = s.theme === 'light' || s.theme === 'dark' ? s.theme : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        var h = document.documentElement;
+        h.dataset.theme = t;
+        var r = s.scale >= 0.85 && s.scale <= 3 ? s.scale : 1;
+        var q = s.quranScale >= 0.85 && s.quranScale <= 3 ? s.quranScale : r;
+        h.style.setProperty('--r', r);
+        h.style.setProperty('--q', q);
+        if (r >= 2 || q >= 2) h.classList.add('big-text');
+        // On a reader URL, fetch what its first screen needs now, in parallel with the app's code: the reader's
+        // text and font (on a phone, only when the reader is what shows), a verse's explanation files, an intro's.
+        var m = location.pathname.match(/^\/(\d{1,3})(?:\/(\d{1,3}|intro))?\/?$/);
+        if (m) {
+          var add = function (href, as, type, priority) {
+            var l = document.createElement('link');
+            l.rel = 'preload';
+            l.href = href;
+            l.as = as || 'fetch';
+            if (type) l.type = type;
+            if (priority) l.fetchPriority = priority;
+            l.crossOrigin = 'anonymous';
+            document.head.appendChild(l);
+          };
+          var n = m[1];
+          // an explanation covers the reader at every width: the reader's text and font wait for it
+          var reader = !m[2];
+          // the font after the text: if it is late, the text paints in its stand-in (quranFont in src/lib/ready.ts)
+          if (reader && s.view !== 'page') add('/fonts/dk.woff2', 'font', 'font/woff2', 'low');
+          if ((reader && s.view !== 'page') || (m[2] && m[2] !== 'intro')) add('/content/quran/surah-' + n + '.json');
+          if (m[2] === 'intro') {
+            add('/content/surahs/' + n + '.json');
+            add('/content/sources/' + n + '/intro.json');
+          } else if (m[2]) {
+            // a verse page quotes the scholars (their face is Naskh) as soon as the explanation shows
+            add('/fonts/naskh.woff2', 'font', 'font/woff2', 'low');
+            add('/content/verses/' + n + '/' + m[2] + '.json');
+            add('/content/sources/' + n + '/' + m[2] + '.json');
+            add('/content/hardwords/' + n + '.json');
+          }
+        }
+      } catch (e) {}
+    </script>
+    %sveltekit.head%
+  </head>
+  <body data-sveltekit-preload-data="hover">
+    %tibyan.icons%
+    <div style="display: contents">%sveltekit.body%</div>
+  </body>
+</html>

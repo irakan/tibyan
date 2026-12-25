@@ -1,0 +1,239 @@
+// The knowledge layer's card files (D85): the person cards
+// (content/people.json) and, as their authoring packages land, the stories, groups and places (content/stories.json,
+// communities.json, places.json; none yet). Each rule the spec makes an error starts as a warning until its switch in
+// rules.ts LAYER_ERRORS is turned on:
+//   card-yasir       a person card whose source cites `ibn-kathir:` without naming «اليسير في اختصار تفسير ابن كثير» (D82)
+//   card-unnamed     a person card with `identifies` that does not say the Quran did not name him («لم يسمِّ»; K5)
+//   card-cites       a story intro, group or place sentence whose cite does not quote its segment exactly (K8)
+//   story-file       a story whose range runs outside the finished verses, names a person with no card, or whose title
+//                    or intro breaks a verse rule (isr-phrase and the rest of rules.ts)
+//   place-file       a place named at a verse that is not finished or at words outside it, or disputed at a point that
+//                    does not exist (not in the spec's table: the place card's own structure, as story-file is the story's)
+//   place-dispute    a place named at a verse whose point holds two or more views on where it is, with no `disputed`
+//                    (warning)
+//   community-scope  a group card sentence that speaks of today («اليوم», «في زماننا», «الآن»; warning)
+// Usage: node pipeline/check/cards.ts  → prints each issue; exit 1 if any is an error.
+import { readFile, readdir } from 'node:fs/promises';
+import path from 'node:path';
+import * as v from 'valibot';
+import { contentDir } from '../lib/paths.ts';
+import { checkRules, fold, LAYER_ERRORS, levelOf, type LayerRule, type RulesContext } from './rules.ts';
+import { quoteError } from './verse.ts';
+import {
+  Communities,
+  People,
+  Places,
+  Stories,
+  type Community,
+  type Person,
+  type Place,
+  type Sentence,
+  type Story,
+  type VerseContent,
+} from '../../src/lib/content/schema.ts';
+import { spanFree, type Spanned } from '../../src/lib/content/takhrij-text.ts';
+
+export type CardRule = 'card-yasir' | 'card-unnamed' | 'card-cites' | 'story-file' | 'place-file' | 'place-dispute' | 'community-scope';
+export const CARD_RULES: CardRule[] = ['card-yasir', 'card-unnamed', 'card-cites', 'story-file', 'place-file', 'place-dispute', 'community-scope'];
+const WARN_ONLY = new Set<CardRule>(['place-dispute', 'community-scope']);
+export type CardIssue = { rule: CardRule; level: 'error' | 'warning'; where: string; message: string; text: string };
+
+export type CardsInput = {
+  people: Person[];
+  stories?: Story[];
+  communities?: Community[];
+  places?: Place[];
+  /** the finished verses, by key */
+  verses: Map<string, Pick<VerseContent, 'key' | 'points' | 'lessons' | 'eloquence'>>;
+};
+export type CardsContext = {
+  /** a segment by id, or null when there is none */
+  segment: (id: string) => Promise<Spanned | null> | Spanned | null;
+  /** a verse's word count, or null when the verse is unknown */
+  verseWords: (key: string) => Promise<number | null> | number | null;
+  /** what the verse rules need, for a story's intro (rules.ts) */
+  rules: RulesContext;
+};
+
+const YASIR = 'اليسير في اختصار تفسير ابن كثير';
+const TODAY = /(?:^|[^\u0621-\u064a])(?:[وف]?اليوم|في زماننا|[وف]?الان)(?![\u0621-\u064a])/;
+const order = (key: string) => key.split(':').map(Number) as [number, number];
+const own = (text: string) =>
+  fold(text.replace(/⟦t:[a-z0-9-]+⟧|⟦\/t⟧/g, ''))
+    .replace(/«[^»]*»/g, ' ')
+    .replace(/⟦[^⟧]*⟧/g, ' ');
+const clip = (s: string, n = 160) => (s.length > n ? s.slice(0, n) + '…' : s);
+const pointOf = (c: Pick<VerseContent, 'points' | 'lessons' | 'eloquence'>, ref: string) => {
+  const m = /^([ple])(\d+)$/.exec(ref);
+  if (!m) return undefined;
+  return ({ p: c.points, l: c.lessons, e: c.eloquence } as const)[m[1] as 'p' | 'l' | 'e'][Number(m[2])];
+};
+
+/** Every card rule over the card files (pure, given its lookups). */
+export async function checkCards(input: CardsInput, ctx: CardsContext): Promise<CardIssue[]> {
+  const out: CardIssue[] = [];
+  const add = (rule: CardRule, where: string, message: string, text: string, warn = false) =>
+    out.push({ rule, level: warn || WARN_ONLY.has(rule) ? 'warning' : levelOf(rule as LayerRule), where, message, text: clip(text) });
+  const cited = async (where: string, sentences: Sentence[]) => {
+    for (const [j, s] of sentences.entries())
+      for (const [k, cite] of s.cites.entries()) {
+        const seg = await ctx.segment(cite.seg);
+        const wrong = seg ? quoteError(seg, cite.seg, cite.quote) : `unknown segment ${cite.seg}`;
+        if (wrong) add('card-cites', `${where}[${j}].cites[${k}]`, wrong, s.text);
+      }
+  };
+
+  // the person cards (§4.6, F11)
+  input.people.forEach((p) => {
+    if (p.source.includes('ibn-kathir:') && !p.source.includes(YASIR))
+      add('card-yasir', `people:${p.id}.source`, `cites ibn-kathir: as «ابن كثير»: name the book it quotes, «${YASIR}» (D82)`, p.source);
+    if (p.identifies?.length && !fold(p.card).includes('لم يسم'))
+      add(
+        'card-unnamed',
+        `people:${p.id}.card`,
+        'names someone the Quran left unnamed: say so («والقرآن لم يسمِّ ذلك الرجل») and whose identification it is',
+        p.card,
+      );
+  });
+  const cards = new Set(input.people.map((p) => p.id));
+
+  // the stories (§3.8)
+  for (const st of input.stories ?? []) {
+    const where = `stories:${st.id}`;
+    const [s, from] = order(st.from);
+    const [, to] = order(st.to);
+    const missing: string[] = [];
+    for (let a = from; a <= to; a++) if (!input.verses.has(`${s}:${a}`)) missing.push(`${s}:${a}`);
+    if (missing.length) add('story-file', `${where}.from`, `its range runs over verses not finished: ${missing.join(', ')}`, st.title);
+    for (const id of st.people) if (!cards.has(id)) add('story-file', `${where}.people`, `no person card «${id}»`, st.title);
+    await cited(`${where}.intro`, st.intro);
+    // the title and intro are the app's text like a verse's: every verse rule
+    const issues = await checkRules({ key: st.from, summary: [], points: [{ q: st.title, sentences: st.intro }] }, ctx.rules);
+    for (const i of issues) {
+      const at = i.where.replace(/^points\[0\]\.q/, 'title').replace(/^points\[0\]\.sentences/, 'intro');
+      add('story-file', `${where}.${at}`, `[${i.rule}] ${i.message}`, i.text, i.level === 'warning' && !(i.rule in LAYER_ERRORS));
+    }
+  }
+
+  // the groups (§4.4)
+  for (const g of input.communities ?? []) {
+    const where = `communities:${g.id}.card`;
+    await cited(where, g.card);
+    // a passage's quotes say whom its verses are about (the check of a card sentence's cites, over a stand-in sentence)
+    for (const [j, p] of (g.passages ?? []).entries())
+      await cited(`communities:${g.id}.passages[${j}]`, [{ text: `${p.from}–${p.to}`, cites: p.cites } as Sentence]);
+    g.card.forEach((s, j) => {
+      if (TODAY.test(` ${own(s.text)} `))
+        add('community-scope', `${where}[${j}]`, 'speaks of the group today: a card says how the Quran and our books speak of them at these verses', s.text);
+    });
+  }
+
+  // the places (§3.10)
+  for (const pl of input.places ?? []) {
+    const where = `places:${pl.id}`;
+    await cited(`${where}.card`, pl.card);
+    const names = [pl.name, ...pl.aliases].map((x) => own(x).trim()).filter(Boolean);
+    for (const [k, nm] of pl.named.entries()) {
+      const c = input.verses.get(nm.key);
+      const n = await ctx.verseWords(nm.key);
+      if (!c) add('place-file', `${where}.named[${k}]`, `named at ${nm.key}, which is not a finished verse`, pl.name);
+      else if (n != null && nm.words[1] > n) add('place-file', `${where}.named[${k}].words`, `words ${nm.words.join('-')} out of ${nm.key} (1–${n})`, pl.name);
+      if (!c || pl.disputed) continue;
+      const [ns, na] = order(nm.key);
+      const asksWhere = (q: string) => {
+        const f = ` ${own(q)} `;
+        if (/ [وف]?اين /.test(f) || names.some((x) => f.includes(` ${x} `))) return true;
+        // a heading quoting the place's own words in the verse
+        return [...q.matchAll(/⟦(\d+):(\d+):(\d+)(?:-(\d+))?⟧/g)].some(
+          (m) => Number(m[1]) === ns && Number(m[2]) === na && Number(m[3]) <= nm.words[1] && Number(m[4] ?? m[3]) >= nm.words[0],
+        );
+      };
+      const point = [...c.points, ...c.lessons, ...c.eloquence].find((p) => (p.views?.length ?? 0) >= 2 && asksWhere(p.q));
+      if (point)
+        add('place-dispute', `${where}.disputed`, `«${point.q}» at ${nm.key} gives ${point.views!.length} views: point to it with \`disputed\``, pl.name);
+    }
+    if (pl.disputed) {
+      const c = input.verses.get(pl.disputed.key);
+      if (!c || !pointOf(c, pl.disputed.point)) add('place-file', `${where}.disputed`, `no point ${pl.disputed.point} at ${pl.disputed.key}`, pl.name);
+    }
+  }
+  return out;
+}
+
+/** The card files as content/ holds them, checked; schema failures throw. */
+export async function cardIssues(dir = contentDir, rules?: Partial<RulesContext>): Promise<CardIssue[]> {
+  const optional = async <T>(file: string, schema: v.GenericSchema<unknown, T>): Promise<T | undefined> => {
+    let raw: string;
+    try {
+      raw = await readFile(path.join(dir, file), 'utf8');
+    } catch {
+      return undefined;
+    }
+    const r = v.safeParse(schema, JSON.parse(raw));
+    if (!r.success)
+      throw new Error(
+        `${file}: ${r.issues
+          .slice(0, 5)
+          .map((i) => `${v.getDotPath(i) ?? ''} ${i.message}`)
+          .join('; ')}`,
+      );
+    return r.output;
+  };
+  const people = (await optional('people.json', People)) ?? [];
+  const verses = new Map<string, VerseContent>();
+  for (const s of await readdir(path.join(dir, 'verses')))
+    for (const f of await readdir(path.join(dir, 'verses', s))) {
+      const c = JSON.parse(await readFile(path.join(dir, 'verses', s, f), 'utf8')) as VerseContent;
+      if (c.status === 'ready') verses.set(c.key, c);
+    }
+  const sources = new Map<string, (Spanned & { id: string })[] | null>();
+  const segment = async (id: string) => {
+    const m = /^[a-z-]+:(\d+):(\d+)$/.exec(id);
+    if (!m) return null;
+    const file = path.join(dir, 'sources', m[1]!, `${m[2]}.json`);
+    if (!sources.has(file))
+      sources.set(
+        file,
+        await readFile(file, 'utf8').then(
+          (x) => (JSON.parse(x) as { segments: (Spanned & { id: string })[] }).segments,
+          () => null,
+        ),
+      );
+    return sources.get(file)?.find((x) => x.id === id) ?? null;
+  };
+  const quran = new Map<string, { verses: { key: string; words: { end?: true }[] }[] }>();
+  const verseWords = async (key: string) => {
+    const s = key.split(':')[0]!;
+    if (!quran.has(s)) quran.set(s, JSON.parse(await readFile(path.join(dir, 'quran', `surah-${s}.json`), 'utf8')));
+    return (
+      quran
+        .get(s)!
+        .verses.find((x) => x.key === key)
+        ?.words.filter((w) => !w.end).length ?? null
+    );
+  };
+  const stories = await optional('stories.json', Stories);
+  return checkCards(
+    { people, stories, communities: await optional('communities.json', Communities), places: await optional('places.json', Places), verses },
+    {
+      segment,
+      verseWords,
+      rules: {
+        segText: async (id) => {
+          const seg = await segment(id);
+          return seg ? spanFree(seg).text : null;
+        },
+        people,
+        stories,
+        ...rules,
+      },
+    },
+  );
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const issues = await cardIssues();
+  for (const i of issues) console.log(`${i.level === 'error' ? 'ERROR' : 'warn '} ${i.where}: [${i.rule}] ${i.message}: «${i.text}»`);
+  console.log(`${issues.filter((i) => i.level === 'error').length} errors, ${issues.filter((i) => i.level === 'warning').length} warnings`);
+  process.exit(issues.some((i) => i.level === 'error') ? 1 : 0);
+}
