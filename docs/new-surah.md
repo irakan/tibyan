@@ -1,0 +1,64 @@
+# Writing the next surah
+
+How al-Fatiha and al-Baqara were made, step by step, so the work can go on from a fresh clone. Each step names its
+command; the rules themselves are in `pipeline/prompts/writer.md` and `checker.md`, and the content check enforces
+them.
+
+## Setup
+
+Node 26 and pnpm (`corepack enable`), then `pnpm install`. The pipeline keeps its working folders beside the
+checkout, not in it (`pipeline/lib/paths.ts`): `../sources` for the downloaded books and `../work` for checker
+verdicts and drafts. Set `TIBYAN_SOURCES` and `TIBYAN_WORK` to put them elsewhere. The al-Yasir step also needs
+Tesseract 5 with the Arabic `tessdata_best` model.
+
+## Steps for surah `S`
+
+1. **Get the books** (into `../sources`):
+   ```sh
+   node pipeline/fetch/tafsirapp.ts --surahs S tabari saadi muyassar mukhtasar ibn-uthaymeen adwaa-albayan ibn-katheer almuyassar-ghareeb
+   node pipeline/fetch/quranpedia.ts tafsir-book-3 tafsir-book-4 tafsir-book-32 tafsir-book-136 tafsir-book-27804 asbab-book-460 meanings
+   node pipeline/fetch/shamela.ts 544 69-1347
+   node pipeline/fetch/audio.ts S
+   ```
+   al-Yasir («اليسير في اختصار تفسير ابن كثير») comes from its PDF, rendered and read by OCR with
+   `pipeline/py/render_pages.py` and `pipeline/py/ocr_pages.sh`.
+2. **Cut the books into each verse's texts** (`content/sources/S/`):
+   ```sh
+   node pipeline/build/sources.ts S
+   node pipeline/build/ibn-kathir.ts 1 2 S
+   node pipeline/build/hardwords.ts S
+   node pipeline/build/samarrai.ts S     # only once al-Samarra'i's index for S exists
+   ```
+3. **Write**, a few verses per batch: an AI writer with `pipeline/prompts/batch/writer-batch.md` (fill in the
+   verses), which builds on `writer.md`, `plain.md` and `batch/common.md`. The surah's introduction uses
+   `pipeline/prompts/intro.md`.
+4. **Check by script** until every verse passes: `node pipeline/check/verse.ts S:1 S:2 …`.
+5. **Check by a second AI**, which did not write the text: `pipeline/prompts/batch/checker-batch.md`. It writes
+   `../work/checks/S/{a}.json`. The writer fixes what it finds, up to three rounds.
+6. **The passes** that gave surahs 1 and 2 their quality: plain Arabic, al-Samarra'i's wording points, the creed
+   and quote checks, a reader red team, and the knowledge layer (reasons for revelation, topics, who is meant,
+   lists, cards). Their briefs, as used for surahs 1 and 2, are in `pipeline/prompts/passes/`; the knowledge layer's
+   rules are in `docs/knowledge-layer.md`. Then `node pipeline/tools/people-check.ts`, `node pipeline/check/cards.ts`
+   and `node pipeline/check/definitions.ts`.
+7. **Finalize and commit** each verse: `pipeline/tools/commit-verses.sh "<subject>" S:1 S:2 …`. It refuses a verse
+   the second AI has not passed or the script check fails.
+8. **Release:** set `releasedSurahs` in `src/lib/config.ts`, then update the progress in the README (its test,
+   `tests/unit/readme.test.ts`, says what to write) and the places the browser tests and the app name the
+   released surahs. A push to `main` that passes every check publishes the site.
+
+Where a batch brief and `writer.md` disagree, `writer.md` wins: the batch briefs carry rulings made along the way.
+
+## Known gaps before surah 3 (Al Imran)
+
+These were built for surahs 1 and 2 only, and need work first:
+
+- **Ibn 'Uthaymin:** the editions used (Quranpedia 27804, Shamela 544) do not cover Al Imran. A new edition, and its
+  entry in `src/lib/content/books.ts` and `pipeline/build/sources.ts`, are needed.
+- **al-Yasir:** the OCR covers its pages to 320, and its hadith sources and print fixes
+  (`pipeline/build/yasir-takhrij.json`, `yasir-print.json`) were typed by hand from the page images up to page 307.
+  Al Imran needs the same for its pages. `pipeline/check/yasir-print.ts` and `pipeline/build/ibn-kathir.ts` also
+  assume surahs 1 and 2 in places.
+- **al-Samarra'i:** his passages were found by reading his books' scans; the index for Al Imran is to be made the
+  same way. Without it, skip `samarrai.ts`: it stops rather than drop his passages.
+- **The raw downloads are not in the repository** (they are large, and others own them). Everything in step 1
+  downloads again; only the hand-made files above cannot.

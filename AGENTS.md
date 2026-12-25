@@ -15,4 +15,5 @@ node pipeline/check/verse.ts 2:255     # the content check for one verse
 - **The project's words**, such as segment, cite, holder and wording point: `GLOSSARY.md`.
 - **Why things are the way they are**, and what a `D` number in a comment means: `docs/adr/README.md`.
 - **How the pieces fit:** `docs/architecture.md`.
+- **Writing the next surah,** from the books to the release: `docs/new-surah.md`.
 - **In a pull request,** say that an AI agent made the change, and which one.

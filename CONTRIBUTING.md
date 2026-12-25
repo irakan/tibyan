@@ -59,7 +59,8 @@ coding agents. AI help in contributions is welcome, on three conditions:
 3. **The content rules don't bend.** An AI-written sentence is held to the same rules as any other: every sentence is
    backed by the exact words of its book, and the content check must pass.
 
-AI agents working in this repository should read [AGENTS.md](AGENTS.md). The project's own words are defined in
+AI agents working in this repository should read [AGENTS.md](AGENTS.md). How a surah is written, from the
+books to the release, is in [docs/new-surah.md](docs/new-surah.md). The project's own words are defined in
 [GLOSSARY.md](GLOSSARY.md), and the reasons behind its main choices are in [docs/adr/](docs/adr/README.md).
 
 ## Licence of contributions

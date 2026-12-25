@@ -206,9 +206,11 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       .map((f) => Number(f.slice(0, -5)))
       .sort((x, y) => x - y);
     const indexed = new Set<number>();
-    try {
-      for (const f of await readdir(path.join(indexDir, String(s)))) if (/^\d+\.json$/.test(f)) indexed.add(Number(f.slice(0, -5)));
-    } catch {}
+    // no index (a fresh clone has none: it is the maintainers' manual work): stop, rather than drop his segments
+    const files = await readdir(path.join(indexDir, String(s))).catch(() => {
+      throw new Error(`no al-Samarra'i index for surah ${s} in ${indexDir}: building without it would drop his segments from content/sources/${s}`);
+    });
+    for (const f of files) if (/^\d+\.json$/.test(f)) indexed.add(Number(f.slice(0, -5)));
     for (const a of indexed) if (!ayat.includes(a)) throw new Error(`index ${s}/${a}.json has no content/sources file`);
     for (const a of ayat) {
       const key = `${s}:${a}`;
