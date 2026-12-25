@@ -206,6 +206,10 @@
 :root[data-theme='light'] {
   color-scheme: light;
 }
+/* chosen by hand: «only», so a browser that darkens websites by itself leaves the page as chosen (settings.svelte.ts) */
+:root[data-theme='light'][data-theme-chosen] {
+  color-scheme: only light;
+}
 /* in dark, the sheet's edge is a line, not a shadow lost on a dark ground */
 :root[data-theme='dark'] {
   color-scheme: dark;

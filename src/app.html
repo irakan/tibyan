@@ -23,6 +23,15 @@
         var t = s.theme === 'light' || s.theme === 'dark' ? s.theme : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
         var h = document.documentElement;
         h.dataset.theme = t;
+        // a theme chosen by hand is declared «only» that one, with the bar in its colour (applyScheme, settings.svelte.ts)
+        if (t === s.theme) {
+          h.setAttribute('data-theme-chosen', '');
+          document.querySelector('meta[name="color-scheme"]').setAttribute('content', 'only ' + t);
+          var bar = document.querySelector('meta[name="theme-color"][media*="' + t + '"]').getAttribute('content');
+          document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) {
+            m.setAttribute('content', bar);
+          });
+        }
         var r = s.scale >= 0.85 && s.scale <= 3 ? s.scale : 1;
         var q = s.quranScale >= 0.85 && s.quranScale <= 3 ? s.quranScale : r;
         h.style.setProperty('--r', r);

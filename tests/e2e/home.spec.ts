@@ -70,3 +70,32 @@ test('the theme switch on the bar says its state and changes the theme', async (
   await expect(night).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
+
+test('a theme chosen by hand is declared «only» that one, so a browser that darkens websites leaves it alone', async ({ page }) => {
+  const scheme = () => page.locator('meta[name="color-scheme"]');
+  const bars = () => page.locator('meta[name="theme-color"]').evaluateAll((ms) => ms.map((m) => m.getAttribute('content')));
+  const html = page.locator('html');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/');
+  // following the device: both schemes, each bar colour for its own
+  await expect(scheme()).toHaveAttribute('content', 'light dark');
+  expect(await bars()).toEqual(['#f5f5f5', '#161616']);
+  // the phone is dark, the reader turns dark mode off: «only light», the bar light
+  await page.getByRole('button', { name: 'الوضع الداكن' }).click();
+  await expect(html).toHaveAttribute('data-theme', 'light');
+  await expect(scheme()).toHaveAttribute('content', 'only light');
+  expect(await html.evaluate((h) => getComputedStyle(h).colorScheme)).toBe('light only'); // how the browser writes «only light»
+  expect(await bars()).toEqual(['#f5f5f5', '#f5f5f5']);
+  // the same from the first paint of the next visit (app.html)
+  await page.reload();
+  await expect(scheme()).toHaveAttribute('content', 'only light');
+  expect(await html.evaluate((h) => getComputedStyle(h).colorScheme)).toBe('light only'); // how the browser writes «only light»
+  expect(await bars()).toEqual(['#f5f5f5', '#f5f5f5']);
+  // back to following the device
+  await page.goto('/settings');
+  await page.locator('[aria-labelledby="s-theme"]').getByText('حسب الجهاز', { exact: true }).click();
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+  await expect(scheme()).toHaveAttribute('content', 'light dark');
+  await expect(html).not.toHaveAttribute('data-theme-chosen');
+  expect(await bars()).toEqual(['#f5f5f5', '#161616']);
+});

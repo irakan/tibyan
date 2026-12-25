@@ -1,5 +1,6 @@
 // Reader settings, kept in localStorage so they apply before the first paint (see the inline script in
 // app.html, which reads the same key). Progress and bookmarks live in IndexedDB (user/db.ts).
+import { themeColors } from '#lib/config.ts';
 
 export type Theme = 'system' | 'light' | 'dark';
 export type View = 'flow' | 'page';
@@ -77,10 +78,27 @@ export function resolvedTheme(theme: Theme): 'light' | 'dark' {
   return typeof matchMedia !== 'undefined' && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
+/**
+ * The page's colour scheme, and the browser bar's colour, for the theme shown. A theme chosen by hand is declared
+ * «only» that one: Android browsers that darken websites by themselves (Samsung Internet, Chrome's «darken websites»)
+ * leave a page alone that says «only light», and darken one that says «light». app.html does the same before the first
+ * paint.
+ */
+function applyScheme(theme: Theme, shown: 'light' | 'dark'): void {
+  const root = document.documentElement;
+  root.toggleAttribute('data-theme-chosen', theme !== 'system');
+  document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', theme === 'system' ? 'light dark' : `only ${shown}`);
+  for (const m of document.querySelectorAll('meta[name="theme-color"]')) {
+    const own = m.getAttribute('media')?.includes('dark') ? themeColors.dark : themeColors.light;
+    m.setAttribute('content', theme === 'system' ? own : themeColors[shown]);
+  }
+}
+
 /** Applies the settings to <html> and saves them. Called from an effect in the root layout. */
 export function applySettings(s: Settings): void {
   const root = document.documentElement;
   root.dataset.theme = resolvedTheme(s.theme);
+  applyScheme(s.theme, root.dataset.theme as 'light' | 'dark');
   root.style.setProperty('--r', String(s.scale));
   root.style.setProperty('--q', String(s.quranScale));
   // from 200 %, short runs that never break (references, quoted Quran words) may break, so nothing scrolls sideways
