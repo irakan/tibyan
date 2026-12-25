@@ -8,6 +8,7 @@
 <p align="center" dir="rtl">تطبيق عربي لفهم القرآن: يجمع ما قاله العلماء في كل آية من كتبهم، في شرح واحد بعربية سهلة.</p>
 <p align="center">An Arabic web app for understanding the Quran: it gathers what the scholars said about each verse, across their books, into one plain explanation.</p>
 <p align="center" dir="rtl"><b>افتح التطبيق · Open the app: <a href="https://tibyan.tibyan-app.workers.dev">tibyan.tibyan-app.workers.dev</a></b></p>
+<p align="center" dir="rtl"><b>المشروح حتى الآن: سورتان من ١١٤ سورة، أي ٢٩٣ آية من ٦٢٣٦ آية.</b><br>Explained so far: 2 of 114 surahs, 293 of 6,236 verses.</p>
 <p align="center"><a href="https://github.com/irakan/tibyan/actions/workflows/ci.yml"><img src="https://github.com/irakan/tibyan/actions/workflows/ci.yml/badge.svg" alt="CI"></a></p>
 
 <table align="center" dir="rtl">
@@ -40,6 +41,14 @@
 - **يعمل بلا إنترنت** بعد أول زيارة، ويُثبَّت على الهاتف كأي تطبيق. لا حسابات ولا إحصاءات، وكل ما تحفظه يبقى على
   جهازك.
 
+### ما شُرح حتى الآن
+
+| السورة | عدد آياتها | الحالة |
+| --- | --- | --- |
+| ١. الفاتحة | ٧ | مشروحة كلها |
+| ٢. البقرة | ٢٨٦ | مشروحة كلها |
+| من السورة ٣ إلى السورة ١١٤ | ٥٩٤٣ | لم تُشرح بعد |
+
 ### ما الفرق بين تبيان وبين أن تسأل الذكاء الاصطناعي بنفسك؟
 
 إذا سألت الذكاء الاصطناعي عن آية أجابك مما تعلّمه أو مما وجده في مواقع الإنترنت، ولا تعرف هل ما ينسبه إلى العالم موجود في كتابه فعلًا، ولا هل مصدره على منهج السلف. أما في تبيان فالعمل يُنجز قبل أن تقرأ:
@@ -49,10 +58,8 @@
 - **لا يضيف الذكاء الاصطناعي معنى من عنده:** يصوغ العبارة فقط، ويتحقق ذكاء اصطناعي آخر أن نص الكتاب يقول ما تقوله الجملة. وإذا اختلف العلماء ذُكرت أقوالهم كلها بأسماء أصحابها، ولا يختار الذكاء الاصطناعي بينها.
 - **الشرح ثابت:** يقرأ الجميع النص نفسه، فإذا أُبلغ عن خطأ فيه صُحّح مرة واحدة للجميع.
 
-**ما فيه الآن:** سورة الفاتحة وسورة البقرة كاملتين.
-
 المحتوى مفحوص آليًّا: كل جملة تُطابَق بنص كتابها حرفًا بحرف قبل أن تُقبل. ولم يراجعه عالمٌ مختص بعد، فإن رأيت خطأً
-فافتح [مسألة (Issue)](https://github.com/irakan/tibyan/issues/new?template=content-mistake.yml) في هذا المستودع.
+فأبلغ عنه في [نموذج الإبلاغ عن خطأ](https://github.com/irakan/tibyan/issues/new?template=content-mistake.yml) على GitHub.
 
 صيغت عبارة الشرح بالذكاء الاصطناعي من نصوص الكتب، وكُتبت شيفرة التطبيق بمساعدته أيضًا. والذي يضمن الأمانة هو الفحص
 لا الثقة بالذكاء الاصطناعي، وأدوات الفحص كلها في هذا المستودع، يشغّلها من شاء.
@@ -70,6 +77,14 @@
 - **Offline-first:** after the first visit it works without a connection, and it installs on a phone like an app. No
   accounts and no analytics; what you save stays on your device.
 
+### Explained so far
+
+| Surah | Verses | Status |
+| --- | --- | --- |
+| 1. al-Fatiha | 7 | all explained |
+| 2. al-Baqara | 286 | all explained |
+| Surahs 3 to 114 | 5,943 | not yet |
+
 ### How is this different from asking an AI yourself?
 
 Ask an AI about a verse and it answers from what it learned, or from web pages it found: you can't tell whether what it credits to a scholar is really in that scholar's book, or whether its source follows the creed of the Salaf. In Tibyan the work is done before you read:
@@ -78,8 +93,6 @@ Ask an AI about a verse and it answers from what it learned, or from web pages i
 - **You see the book's own words:** under every sentence, its book's exact words and the book's name, with the page for all but a few. A program has checked that every quoted text is in its book, letter for letter.
 - **The AI adds no meaning of its own:** it only words the explanation, and a second AI checks that the book's text says what the sentence says. Where the scholars differ, every view is given with the scholars who held it; the AI does not choose between them.
 - **One fixed explanation:** everyone reads the same text, so a mistake, once reported, is corrected once for everyone.
-
-**Covered so far:** al-Fatiha and al-Baqara, complete.
 
 Every sentence is checked automatically against the words of its book before it is accepted. The content has not yet
 been reviewed by a scholar.
