@@ -13,8 +13,10 @@ type Built = { points: unknown[]; lessons: unknown[]; eloquence: unknown[] };
 
 test('the questions drill down: surahs, then a surah’s verses with counts, then one verse’s questions by section', async ({ page }) => {
   await page.goto('/fihris');
-  await expect(page.getByText(/^أسئلة الشرح، وأسماء أساليب التعبير فيه، وقوائم بآياته وقصصه، في /)).toBeVisible();
-  await expect(page.getByText(/^عدد هذه الآيات: [٠-٩]+\.$/)).toBeVisible();
+  await expect(page.getByText('أسئلة الشرح، وأسماء أساليب التعبير فيه، وقوائم بآياته وقصصه.')).toBeVisible();
+  // it says which surahs it holds, so nobody looks for a story of another surah and wonders
+  await expect(page.getByText('تجد هنا ما في سورة الفاتحة وسورة البقرة فقط، لأنهما ما شُرح حتى الآن.', { exact: false })).toBeVisible();
+  await expect(page.getByText(/^عدد الآيات المشروحة: [٠-٩]+\.$/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'الأسئلة', pressed: true })).toBeVisible();
   // one row per surah with questions: nothing per question yet
   const baqara = page.locator('a.f-row', { hasText: 'سورة البقرة' });
@@ -90,6 +92,8 @@ test('the reason list: established and not established in two groups; a row open
   await expect(page).toHaveURL(/\/fihris\?by=list$/);
   await page.locator('a.f-row', { hasText: REASON_TAG }).click();
   await expect(page).toHaveURL(/\/fihris\?by=list&l=reason$/);
+  // inside a list the index's opening lines are gone: the list itself says which surahs it holds
+  await expect(page.getByText('تجد هنا ما في سورة الفاتحة وسورة البقرة فقط، لأنهما ما شُرح حتى الآن.', { exact: false })).toBeVisible();
   await expect(page.locator('details.f-group summary', { hasText: REASON_TAG })).toHaveCount(1);
   await expect(page.locator('details.f-group summary', { hasText: REASON_UNPROVEN_GROUP })).toHaveCount(1);
   const group = page.locator('details.f-group', { has: page.locator(`a[href^="/${v.s}/${v.a}?l=reason"]`) }).first();

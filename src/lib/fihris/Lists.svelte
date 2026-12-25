@@ -5,6 +5,7 @@
   // group (?l=call&g=0), so the verse page shows where it stands in them, with the verses before and after it.
   // Loaded with the tab: not first-load code of the index.
   import Icon from '../components/Icon.svelte';
+  import { coverage } from './coverage.ts';
   import { CARD_LISTS } from '../content/labels.ts';
   import type { List, ListCount, ListGroup, Row } from '../content/lists.ts';
   import { loadFihris } from '../quran/data.ts';
@@ -102,6 +103,8 @@
   {#if list}
     <h2 class="level" tabindex="-1" id="list-h" bind:this={heading}>{list.title}</h2>
     {#if list.sub}<p class="sub">{list.sub}</p>{/if}
+    <!-- inside a list the index's opening lines are not shown: say here too which surahs it holds -->
+    {#if coverage()}<p class="note">{coverage()}</p>{/if}
     {#if list.groups.length === 1 && !list.groups[0]!.title}
       {@render rows(list.groups[0]!, 0)}
     {:else}

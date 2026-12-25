@@ -12,6 +12,7 @@
   import AppBar from '#lib/components/AppBar.svelte';
   import Icon from '#lib/components/Icon.svelte';
   import { appName } from '#lib/config.ts';
+  import { coverage } from '#lib/fihris/coverage.ts';
   import {
     indexQuestions,
     searchQuestions,
@@ -288,9 +289,10 @@
     <h1>الفهرس</h1>
     <!-- the sentence never changes once drawn; the count arrives on a line of its own, kept open and short enough never
          to wrap, so nothing moves when it comes (added to the sentence, it could take a new line and push the page) -->
-    <p class="lead">أسئلة الشرح، وأسماء أساليب التعبير فيه، وقوائم بآياته وقصصه، في الآيات التي شُرحت حتى الآن.</p>
+    <p class="lead">أسئلة الشرح، وأسماء أساليب التعبير فيه، وقوائم بآياته وقصصه.</p>
+    {#if coverage()}<p class="lead">{coverage()}</p>{/if}
     <p class="lead lead-n">
-      {#if counts}عدد هذه الآيات: {ar(counts.verses)}.{/if}
+      {#if counts}عدد الآيات المشروحة: {ar(counts.verses)}.{/if}
     </p>
 
     <div class="seg full f-tabs" role="group" aria-label="طريقة التصفح">

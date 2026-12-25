@@ -46,6 +46,14 @@ Tesseract 5 with the Arabic `tessdata_best` model.
    `tests/unit/readme.test.ts`, says what to write) and the places the browser tests and the app name the
    released surahs. A push to `main` that passes every check publishes the site.
 
+## The index
+
+«الفهرس» is built from the finished verse files when the site is built, not from `releasedSurahs`: every finished
+verse on `main` appears in it and on its own page. Writing gives it the questions and the names of the rhetorical
+devices; the rest (reasons for revelation, topics, who is meant, the lists and the cards) comes only from the passes
+in step 6. So write a surah on its own branch, and merge it into `main` in one go, after step 6 and the release
+step: every push to `main` publishes the site.
+
 Where a batch brief and `writer.md` disagree, `writer.md` wins: the batch briefs carry rulings made along the way.
 
 ## Known gaps before surah 3 (Al Imran)
