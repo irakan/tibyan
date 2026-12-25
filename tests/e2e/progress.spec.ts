@@ -62,6 +62,8 @@ test('«امسح التقدّم» asks first, then unmarks every verse understoo
   await page.locator('.panel #done .understood').click();
   await expect(page.locator('.panel #done .understood')).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'أضف الآية إلى المفضّلة' }).click();
+  // saved on the device before the page changes (the button says so only after the save)
+  await expect(page.getByRole('button', { name: 'أضف الآية إلى المفضّلة' })).toHaveAttribute('aria-pressed', 'true');
   await page.goto('/settings');
   await expect(page.getByText('تقدّمك حتى الآن: آية واحدة من ٢٩٣ آية مشروحة.')).toBeVisible();
   await page.getByRole('button', { name: 'امسح التقدّم' }).click();
