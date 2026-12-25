@@ -598,6 +598,20 @@
   .tool[aria-pressed='true'] {
     color: var(--ink);
   }
+  /* the label kept for screen readers only: under 360 px for every tool, and where a tool gives way (home's bar) */
+  .tool.icon-only {
+    justify-content: center;
+    min-inline-size: 44px;
+    padding-inline: 0;
+  }
+  .tool.icon-only .tool-l {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
   @media (max-width: 359px) {
     .tool .tool-l {
       position: absolute;

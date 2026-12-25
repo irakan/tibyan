@@ -15,6 +15,11 @@
     <script>
       // Theme and the two text sizes before the first paint (settings.svelte.ts owns the same key).
       try {
+        // the browser's «can install» event may come before the app's code: kept for the install button (install.svelte.ts)
+        addEventListener('beforeinstallprompt', function (e) {
+          e.preventDefault();
+          window.tibyanInstall = e;
+        });
         // A first visit (the app not used yet) shows home's one-line note (src/lib/welcome/seen.ts). Set before the first
         // paint, so the note is there from the start and never moves the page.
         var ls = localStorage;

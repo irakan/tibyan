@@ -10,6 +10,7 @@
   import Icon from '#lib/components/Icon.svelte';
   import Sheet from '#lib/components/Sheet.svelte';
   import { SCALES, settings, SPEEDS, type Theme } from '#lib/settings.svelte.ts';
+  import { install, isApple, promptInstall } from '#lib/install.svelte.ts';
   import { ar, versesCount } from '#lib/text/arabic.ts';
   import { loadSurah } from '#lib/quran/data.ts';
   import { versesThrough } from '#lib/quran/surahs.ts';
@@ -24,6 +25,8 @@
   /** Offline use: the service worker installed (ready), installing (saving), or not, e.g. for lack of space. */
   let offline = $state<'ready' | 'saving' | 'not'>('saving');
   let full = $state(false);
+  /** iPhone or iPad: installing is Safari's, so Settings gives its steps (set on mount: the server knows no device) */
+  let apple = $state(false);
 
   let looks = 0;
   async function checkOffline(): Promise<void> {
@@ -60,6 +63,7 @@
   }
 
   onMount(() => {
+    apple = isApple();
     void loadUser();
     void player.loadReciters();
     void loadSurah(1).then((s) => (sample = s.verses[1] ?? null));
@@ -234,6 +238,20 @@
       <span class="grow">متابعة التلاوة<small>يتحرك النص وتُقلَّب الصفحات مع التلاوة</small></span>
       <input type="checkbox" bind:checked={settings.follow} />
     </label>
+  </section>
+
+  <section class="set" aria-labelledby="s-install">
+    <h2 id="s-install">التطبيق على هاتفك</h2>
+    {#if install.installed}
+      <p class="note">{appNamePlain} مثبّت على هذا الجهاز.</p>
+    {:else if install.event}
+      <p class="note">ثبّته على شاشتك الرئيسية ليُفتح كأي تطبيق، بملء الشاشة، ويعمل دون اتصال.</p>
+      <div class="btns"><button type="button" class="btn" onclick={promptInstall}>ثبّت التطبيق</button></div>
+    {:else if apple}
+      <p class="note">في Safari: اضغط زر المشاركة، ثم اختر «إضافة إلى الشاشة الرئيسية».</p>
+    {:else}
+      <p class="note">من قائمة المتصفح، اختر «تثبيت التطبيق» أو «الإضافة إلى الشاشة الرئيسية» إن وُجد فيها.</p>
+    {/if}
   </section>
 
   <section class="set" aria-labelledby="s-offline">

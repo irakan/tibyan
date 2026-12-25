@@ -20,10 +20,12 @@
   import { readerHref } from '#lib/reader/nav.ts';
   import { quranFont } from '#lib/ready.ts';
   import { resolvedTheme, settings } from '#lib/settings.svelte.ts';
+  import { install, promptInstall } from '#lib/install.svelte.ts';
   import { ar, verseRef, versesCount } from '#lib/text/arabic.ts';
   import { readPosition } from '#lib/user/position.ts';
   import { markWelcomed } from '#lib/welcome/seen.ts';
   import { bookmarks, done, doneBySurah, loadUser } from '#lib/user/progress.svelte.ts';
+  const installable = $derived(install.event !== null && !install.installed);
 
   type Tab = 'surahs' | 'juz' | 'pages';
   const TABS: [Tab, string][] = [
@@ -139,7 +141,13 @@
     <a class="home-mark" href="/" aria-label="{appNamePlain}، الرئيسية"><Logo mono label={null} /></a>
   {/snippet}
   {#snippet tools()}
-    <button type="button" class="tool" aria-pressed={isDark} onclick={() => (settings.theme = isDark ? 'light' : 'dark')}>
+    <!-- only where the browser can install the app, and gone once it is installed (install.svelte.ts). «تثبيت», Google
+         Play's word for its install button; while it is there the theme switch shows its icon alone, so the bar fits a
+         360 px phone -->
+    {#if installable}
+      <button type="button" class="tool" onclick={promptInstall}><Icon name="install" /><span class="tool-l">تثبيت</span></button>
+    {/if}
+    <button type="button" class={['tool', { 'icon-only': installable }]} aria-pressed={isDark} onclick={() => (settings.theme = isDark ? 'light' : 'dark')}>
       <Icon name="theme" /><span class="tool-l">الوضع الداكن</span>
     </button>
     <a class="tool" href="/settings"><Icon name="settings" /><span class="tool-l">الإعدادات</span></a>
