@@ -4,7 +4,7 @@ Tibyan builds to a folder of static files, `build/` (`pnpm build`). Any static h
 
 This repository holds a ready setup for three kinds of host: **Cloudflare** (where the official site is meant to live), **Netlify**, and **a VPS with nginx**. `hosting/check.sh` checks a running copy on any of them.
 
-Nothing has been deployed yet. Each host's part below is set up from its own documentation, which is linked at the end.
+The official site is on Cloudflare, at <https://tibyan.tibyan-app.workers.dev>, published from `main` by CI (below). Each host's part below is set up from its own documentation, which is linked at the end.
 
 ## What any host must do
 

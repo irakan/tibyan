@@ -3,6 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "license": "MIT",
+  "homepage": "https://tibyan.tibyan-app.workers.dev",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/irakan/tibyan.git"

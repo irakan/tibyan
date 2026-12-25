@@ -7,6 +7,7 @@
 
 <p align="center" dir="rtl">تطبيق عربي لفهم القرآن: يجمع ما قاله العلماء في كل آية من كتبهم، في شرح واحد بعربية سهلة.</p>
 <p align="center">An Arabic web app for understanding the Quran: it gathers what the scholars said about each verse, across their books, into one plain explanation.</p>
+<p align="center" dir="rtl"><b>افتح التطبيق · Open the app: <a href="https://tibyan.tibyan-app.workers.dev">tibyan.tibyan-app.workers.dev</a></b></p>
 <p align="center"><a href="https://github.com/irakan/tibyan/actions/workflows/ci.yml"><img src="https://github.com/irakan/tibyan/actions/workflows/ci.yml/badge.svg" alt="CI"></a></p>
 
 <table align="center" dir="rtl">
