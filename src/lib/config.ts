@@ -1,6 +1,8 @@
 // The app's name (D20): a working name that can change at any time, so it lives only here.
 export const appName = 'تِبْيَان';
 export const appNamePlain = 'تبيان';
+/** where the code, the content and the checks are published (the method page links to it) */
+export const repoUrl = 'https://github.com/irakan/tibyan';
 export const appTagline = 'فهم القرآن آيةً بعد آية، من كتب العلماء';
 /** the page description and the manifest's (app.html takes it through hooks.server.ts) */
 export const appDescription = 'يجمع ما قاله العلماء في كل آية من كتبهم في شرح واحد بعربية سهلة، صاغه الذكاء الاصطناعي، وتحت كل جملة نصّ الكتاب الذي أُخذت منه.';

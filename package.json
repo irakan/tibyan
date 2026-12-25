@@ -3,6 +3,13 @@
   "private": true,
   "version": "1.0.0",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/irakan/tibyan.git"
+  },
+  "bugs": {
+    "url": "https://github.com/irakan/tibyan/issues"
+  },
   "type": "module",
   "engines": {
     "node": ">=26"
@@ -12,7 +19,7 @@
     "dev": "vite dev",
     "build": "vite build",
     "preview": "vite preview",
-    "check": "svelte-check --tsconfig ./tsconfig.json",
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "lint": "oxlint && prettier --check .",

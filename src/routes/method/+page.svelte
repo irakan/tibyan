@@ -2,7 +2,7 @@
   // «كيف كُتب الشرح» (D18a): the books come from books.ts, so the list can never drift from the content. Every claim
   // here is checked against what the content and the pipeline really do (research «method-audit» Part 1): the
   // deliberate omissions are listed, no human review is claimed, and the majaz position is stated with its dissent.
-  import { appName, appNamePlain } from '#lib/config.ts';
+  import { appName, appNamePlain, repoUrl } from '#lib/config.ts';
   import AppBar from '#lib/components/AppBar.svelte';
   import { AI_DIFFERENCE } from '#lib/content/ai-line.ts';
   import { bookById, books, type Book } from '#lib/content/books.ts';
@@ -261,6 +261,15 @@
         <li>خط نصوص الكتب المنقولة بحروفها: Noto Naskh Arabic (برخصة OFL المفتوحة).</li>
         <li>التلاوات وتوقيت كلماتها: Quran.com وQuranicAudio.</li>
         <li>نص القرآن بالإملاء المعتاد، للبحث: <a href="https://tanzil.net" rel="noopener">Tanzil.net</a> (Tanzil Quran Text، Simple Clean، CC BY 3.0).</li>
+      </ul>
+    </section>
+
+    <section id="source">
+      <h2>مصدر التطبيق</h2>
+      <ul class="rules">
+        <li>
+          شيفرة التطبيق، والشروح، ونصوص الكتب، وأدوات الفحص كلها منشورة على <a href={repoUrl} rel="noopener">GitHub</a>، يقرؤها من شاء ويشغّل الفحوص بنفسه.
+        </li>
       </ul>
     </section>
 

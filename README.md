@@ -5,8 +5,9 @@
   </picture>
 </p>
 
-<p align="center" dir="rtl">تطبيق عربي يجمع ما قاله العلماء في كل آية من كتبهم، في شرح واحد بعربية سهلة.</p>
-<p align="center">An Arabic web app that gathers what the scholars said about each verse, across their books, into one plain explanation.</p>
+<p align="center" dir="rtl">تطبيق عربي لفهم القرآن: يجمع ما قاله العلماء في كل آية من كتبهم، في شرح واحد بعربية سهلة.</p>
+<p align="center">An Arabic web app for understanding the Quran: it gathers what the scholars said about each verse, across their books, into one plain explanation.</p>
+<p align="center"><a href="https://github.com/irakan/tibyan/actions/workflows/ci.yml"><img src="https://github.com/irakan/tibyan/actions/workflows/ci.yml/badge.svg" alt="CI"></a></p>
 
 <table align="center" dir="rtl">
   <tr>
@@ -50,7 +51,7 @@
 **ما فيه الآن:** سورة الفاتحة وسورة البقرة كاملتين.
 
 المحتوى مفحوص آليًّا: كل جملة تُطابَق بنص كتابها حرفًا بحرف قبل أن تُقبل. ولم يراجعه عالمٌ مختص بعد، فإن رأيت خطأً
-فافتح مسألة (Issue) في هذا المستودع.
+فافتح [مسألة (Issue)](https://github.com/irakan/tibyan/issues/new?template=content-mistake.yml) في هذا المستودع.
 
 صيغت عبارة الشرح بالذكاء الاصطناعي من نصوص الكتب، وكُتبت شيفرة التطبيق بمساعدته أيضًا. والذي يضمن الأمانة هو الفحص
 لا الثقة بالذكاء الاصطناعي، وأدوات الفحص كلها في هذا المستودع، يشغّلها من شاء.
@@ -82,7 +83,7 @@ Ask an AI about a verse and it answers from what it learned, or from web pages i
 Every sentence is checked automatically against the words of its book before it is accepted. The content has not yet
 been reviewed by a scholar.
 
-**Found a mistake, or have a question?** Open an issue: there is a form for a mistake in an explanation. Security
+**Found a mistake, or have a question?** [Open an issue](https://github.com/irakan/tibyan/issues/new/choose): there is a [form for a mistake in an explanation](https://github.com/irakan/tibyan/issues/new?template=content-mistake.yml). Security
 problems go privately, as [SECURITY.md](SECURITY.md) says.
 
 **Built with AI, openly.** The explanations are worded by AI from the books, and the code was written with AI coding

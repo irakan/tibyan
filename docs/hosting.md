@@ -50,13 +50,14 @@ To put the site behind Cloudflare Access, sign-in redirects are already handled:
 
 ### Publishing the official site
 
-The `deploy` job in `.github/workflows/ci.yml` publishes `main`. It runs on a push to `main`, only after the `check` and `e2e` jobs have passed. It builds the site and runs `wrangler deploy` at a pinned version. So the live site is always a commit that passed every check.
+The `deploy` job in `.github/workflows/ci.yml` publishes `main`. It runs on a push to `main`, or when the CI workflow is started by hand on `main` from the Actions tab, and only after the `check` and `e2e` jobs have passed. It builds the site and runs `wrangler deploy` at a pinned version. So the live site is always a commit that passed every check.
 
 It runs only where the repository variable `CLOUDFLARE_DEPLOY` is `true`, so a fork publishes nothing until its owner sets it up. The setup, done once:
 
-1. **A Cloudflare API token:** in the Cloudflare dashboard, My Profile → API Tokens → Create Token → the "Edit Cloudflare Workers" template, limited to your account.
-2. **The secrets:** in the GitHub repository, Settings → Environments → New environment, named `production`. Add two secrets there: `CLOUDFLARE_API_TOKEN` (the token) and `CLOUDFLARE_ACCOUNT_ID` (shown in the Cloudflare dashboard). Environment secrets are not given to jobs that run for pull requests.
-3. **The switch:** Settings → Secrets and variables → Actions → Variables, add `CLOUDFLARE_DEPLOY` with the value `true`.
+1. **The site's address:** in the Cloudflare dashboard, Workers & Pages → Account details → Subdomain. The site is served at `tibyan.<subdomain>.workers.dev` (or at your own domain, added later). Cloudflare may propose a subdomain made from the account's email address; change it if that should stay private.
+2. **A Cloudflare API token:** in the Cloudflare dashboard, My Profile → API Tokens → Create Token → the "Edit Cloudflare Workers" template, limited to your account.
+3. **The secrets:** in the GitHub repository, Settings → Environments → New environment, named `production`, with only `main` allowed to deploy. Add two secrets there: `CLOUDFLARE_API_TOKEN` (the token) and `CLOUDFLARE_ACCOUNT_ID` (shown in the Cloudflare dashboard). Environment secrets are not given to jobs that run for pull requests.
+4. **The switch:** Settings → Secrets and variables → Actions → Variables, add `CLOUDFLARE_DEPLOY` with the value `true`.
 
 To publish by hand instead: `npx wrangler login`, then `pnpm build` and `npx wrangler@4.177.0 deploy`.
 

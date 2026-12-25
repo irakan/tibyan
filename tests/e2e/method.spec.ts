@@ -3,10 +3,16 @@
 import { expect, test } from '@playwright/test';
 import { AI_DIFFERENCE } from '../../src/lib/content/ai-line.ts';
 import { books } from '../../src/lib/content/books.ts';
+import { repoUrl } from '../../src/lib/config.ts';
 
 const his = books.filter((b) => b.group === 'samarrai');
 // the text source most of them share is said once; the others say their own with their title
 const usual = his.map((b) => b.via).find((via, _, all) => all.filter((x) => x === via).length > his.length / 2)!;
+
+test('links to where the code, the content and the checks are published', async ({ page }) => {
+  await page.goto('/method');
+  await expect(page.locator('#source a')).toHaveAttribute('href', repoUrl);
+});
 
 test('the opening says how this differs from asking an AI about the verse', async ({ page }) => {
   await page.goto('/method');

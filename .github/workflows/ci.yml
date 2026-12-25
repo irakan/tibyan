@@ -1,13 +1,14 @@
 # Every push and pull request: types, lint, unit tests, the content check of every verse and card, the build, and the
 # browser tests. The performance budgets are left out here: they measure time, and shared CI machines vary too much
 # for that; run them locally with `pnpm test:e2e -g budget`. A push to main that passes them all is then published
-# (the deploy job, at the end).
+# (the deploy job, at the end). The same run can be started by hand on main, from the Actions tab, to publish again.
 name: CI
 
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -66,7 +67,7 @@ jobs:
   # where the repository variable CLOUDFLARE_DEPLOY is "true", so a fork publishes nothing until its owner sets it
   # up. The token and account id are secrets of the "production" environment, out of reach of pull requests.
   deploy:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.CLOUDFLARE_DEPLOY == 'true'
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && vars.CLOUDFLARE_DEPLOY == 'true'
     needs: [check, e2e]
     runs-on: ubuntu-latest
     timeout-minutes: 15
