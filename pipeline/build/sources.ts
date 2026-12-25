@@ -17,6 +17,11 @@ import { verseCounts } from '../lib/quran-meta.ts';
 import { tafsirApp, PageIndex, printMarks, quranpediaAyahs, htmlToText, shamelaPages, printText, completeFromPrint, type QpAyah } from '../lib/sources.ts';
 import { normaliseLoose } from '../../src/lib/text/normalise.ts';
 import type { Segment, VerseSources, SurahSources } from '../../src/lib/content/schema.ts';
+import { applyQuoteFixes, loadQuoteFixes } from '../lib/quote-fixes.ts';
+
+/** The slips inside the books' Quran quotations, corrected as the segments are written (quote-fixes.json). */
+const QUOTE_FIXES = loadQuoteFixes();
+const fixQuotes = (seg: Segment): Segment => applyQuoteFixes(seg, QUOTE_FIXES).seg;
 
 /** book id → tafsir.app key and Quranpedia id (for vol/page) */
 const BOOKS: { id: string; ta: string; qp?: number }[] = [
@@ -701,7 +706,7 @@ for (const [s, segs] of intros) {
     cur = JSON.parse(await readFile(file, 'utf8')) as SurahSources;
   } catch {}
   const mine = new Set(segs.map((x) => x.book));
-  cur.segments = [...segs, ...cur.segments.filter((x) => !mine.has(x.book))];
+  cur.segments = [...segs.map(fixQuotes), ...cur.segments.filter((x) => !mine.has(x.book))];
   await mkdir(path.dirname(file), { recursive: true });
   await writeFile(file, JSON.stringify(cur) + '\n');
 }
@@ -719,7 +724,7 @@ for (const [key, vs] of bySeg) {
   } catch {}
   const ours = new Set([...BOOKS.map((b) => b.id), 'muyassar', 'ibn-uthaymin', 'daf-iham', 'muharrar-asbab']);
   const kept = prev ? prev.segments.filter((x) => !ours.has(x.book)) : [];
-  await writeFile(path.join(dir, `${a}.json`), JSON.stringify({ key, segments: [...vs.segments, ...kept] }) + '\n');
+  await writeFile(path.join(dir, `${a}.json`), JSON.stringify({ key, segments: [...vs.segments.map(fixQuotes), ...kept] }) + '\n');
   n++;
 }
 console.log(`wrote ${n} verse source files`);

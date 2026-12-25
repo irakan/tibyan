@@ -28,7 +28,11 @@ Tesseract 5 with the Arabic `tessdata_best` model.
    node pipeline/build/ibn-kathir.ts 1 2 S
    node pipeline/build/hardwords.ts S
    node pipeline/build/samarrai.ts S     # only once al-Samarra'i's index for S exists
+   node pipeline/check/quotes.ts --near  # the books' Quran quotations against the mushaf
    ```
+   Each quotation the last command lists is a slip, which goes in `pipeline/build/quote-fixes.json` (the builds above
+   correct it; `node pipeline/tools/apply-quote-fixes.ts` corrects the texts already built), or a difference the author
+   meant, such as a reading he names, which goes with its reason in `pipeline/check/quotes-allow.json`.
 3. **Write**, a few verses per batch: an AI writer with `pipeline/prompts/batch/writer-batch.md` (fill in the
    verses), which builds on `writer.md`, `plain.md` and `batch/common.md`. The surah's introduction uses
    `pipeline/prompts/intro.md`.

@@ -27,6 +27,7 @@ import path from 'node:path';
 import { contentDir, sourcesDir, workDir } from '../lib/paths.ts';
 import { normaliseLoose } from '../../src/lib/text/normalise.ts';
 import type { Segment, VerseSources } from '../../src/lib/content/schema.ts';
+import { applyQuoteFixes, loadQuoteFixes } from '../lib/quote-fixes.ts';
 
 /** A passage of the index: one place in one of his books that discusses the wording of the verse(s). */
 export type Passage = {
@@ -190,6 +191,7 @@ export function placed(key: string, passages: Passage[]): Passage[] {
 if (import.meta.url === `file://${process.argv[1]}`) {
   const surahs = process.argv.slice(2).map(Number);
   const decisions = JSON.parse(await readFile(path.join(import.meta.dirname, 'samarrai-creed.json'), 'utf8')) as Record<string, CreedDecision>;
+  const quoteFixes = loadQuoteFixes();
   const indexDir = path.join(sourcesDir, 'samarrai', 'index');
   const report: { kept: Record<string, number>; dropped: { id: string; verses: string[]; reason: string }[]; segments: number; verses: number } = {
     kept: {},
@@ -232,7 +234,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       }
       const file = path.join(dir, `${a}.json`);
       const vs = JSON.parse(await readFile(file, 'utf8')) as VerseSources;
-      const ours = [...byBook].sort(([x], [y]) => x.localeCompare(y)).map(([b, ps]) => bookSegment(b, key, ps));
+      // with the slips inside his Quran quotations corrected (quote-fixes.json)
+      const ours = [...byBook].sort(([x], [y]) => x.localeCompare(y)).map(([b, ps]) => applyQuoteFixes(bookSegment(b, key, ps), quoteFixes).seg);
       const before = vs.segments.filter((x) => x.book.startsWith('samarrai-'));
       // a file whose segments do not change is left as it is, byte for byte
       if (JSON.stringify(before) !== JSON.stringify(ours)) {

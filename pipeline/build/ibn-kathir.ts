@@ -21,6 +21,10 @@ import { tafsirApp, PageIndex, printMarks } from '../lib/sources.ts';
 import { tokenize, trigramIndex, alignKept, keptSpans, sim, inOrderMatches, type Word } from '../lib/align.ts';
 import { normaliseLoose } from '../../src/lib/text/normalise.ts';
 import type { Segment, VerseSources } from '../../src/lib/content/schema.ts';
+import { applyQuoteFixes, loadQuoteFixes } from '../lib/quote-fixes.ts';
+
+/** The slips inside Ibn Kathir's Quran quotations, corrected as the segments are written (quote-fixes.json). */
+const QUOTE_FIXES = loadQuoteFixes();
 
 const surahs = process.argv.slice(2).map(Number);
 
@@ -860,14 +864,15 @@ for (const u of units) {
   const { marks } = printMarks(plain, pageIdx, 20);
   for (const m of marks) m.at = shifted(m.at);
   if (marks.length) Object.assign(seg, { vol: marks[0]!.vol, page: marks[0]!.page, pageMarks: marks });
+  const fixed = applyQuoteFixes(seg, QUOTE_FIXES).seg;
   if (u.a === 'intro') {
-    intro.set(u.s, [...(intro.get(u.s) ?? []), seg]);
+    intro.set(u.s, [...(intro.get(u.s) ?? []), fixed]);
     continue;
   }
-  for (const key of seg.covers) {
+  for (const key of fixed.covers) {
     const file = path.join(contentDir, 'sources', String(u.s), `${key.split(':')[1]}.json`);
     const vs = JSON.parse(await readFile(file, 'utf8')) as VerseSources;
-    vs.segments = [...vs.segments.filter((x) => x.book !== 'ibn-kathir'), seg];
+    vs.segments = [...vs.segments.filter((x) => x.book !== 'ibn-kathir'), fixed];
     await writeFile(file, JSON.stringify(vs) + '\n');
   }
 }
