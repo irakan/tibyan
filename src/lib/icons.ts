@@ -22,7 +22,6 @@ export const icons = {
   share: '<path d="M12 14.5V3.5"/><path d="M7.5 8L12 3.5 16.5 8"/><path d="M5 12.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-6.5"/>',
   // the share icon's arrow turned into the tray: onto this device
   install: '<path d="M12 3.5v11"/><path d="M7.5 10L12 14.5 16.5 10"/><path d="M5 12.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-6.5"/>',
-  copy: '<rect x="4" y="8" width="11.5" height="12.5" rx="2"/><path d="M8.5 5.25V5a1.5 1.5 0 0 1 1.5-1.5h8.5A1.5 1.5 0 0 1 20 5v10a1.5 1.5 0 0 1-1.5 1.5h-.25"/>',
   bookmark: '<path d="M6.5 3.5h11v17L12 16.25 6.5 20.5z"/>',
   bookmarked: '<path d="M6.5 3.5h11v17L12 16.25 6.5 20.5z" fill="currentColor"/>',
   understood: `<circle cx="12" cy="12" r="8.25"/>${dot(12, 12, 3.5)}`,

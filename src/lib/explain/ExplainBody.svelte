@@ -265,7 +265,9 @@
              the next say what the page holds instead -->
         <p class="pending">هذه نصوص العلماء في الآية كما هي في كتبهم، حتى يُعدّ شرحها.</p>
       {:else if ex.s > releasedSurahs}
-        <p class="pending">يشرح هذا الإصدار سورتي الفاتحة والبقرة وحدهما، وتُضاف السور الأخرى بعد ذلك.</p>
+        <!-- written out, not built from config.ts: the helper (fihris/coverage.ts) would add to every verse's first load;
+             a new surah changes it with the README and the tests (docs/new-surah.md, step 8) -->
+        <p class="pending">شُرحت حتى الآن سورة الفاتحة وسورة البقرة فقط، وستُضاف بقية السور بعد شرحها.</p>
       {/if}
 
       <!-- with an explanation, the original texts come once the sections above them are drawn (their code arrives a
@@ -641,9 +643,12 @@
     margin-block-start: 36px;
     --defer-size: 8rem;
   }
+  /* as the sections above it (Rest.svelte): under a rule in the ink */
   .sec-h {
     margin-block-end: 2px;
-    font-size: calc(1.25rem * var(--r));
+    padding-block-start: 12px;
+    border-block-start: 2px solid var(--ink);
+    font-size: calc(1.5rem * var(--r));
     font-weight: 700;
     line-height: 1.4;
     outline: none;

@@ -266,15 +266,19 @@
     scroll-margin-block-start: calc(var(--bar) + 8px);
     --defer-size: 16rem;
   }
+  /* a section opens under a rule in the ink, its title well above the questions' size (17 px), so where one section
+     ends and the next begins shows at a glance, even in a long list of folded questions */
   .sec-hw {
     display: flex;
     align-items: center;
     gap: 8px;
+    padding-block-start: 12px;
+    border-block-start: 2px solid var(--ink);
   }
   .sec-h {
     flex: 1;
     min-inline-size: 0;
-    font-size: calc(1.25rem * var(--r));
+    font-size: calc(1.5rem * var(--r));
     font-weight: 700;
     line-height: 1.4;
     outline: none;

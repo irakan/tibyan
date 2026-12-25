@@ -10,7 +10,7 @@
   import Icon from '#lib/components/Icon.svelte';
   import Sheet from '#lib/components/Sheet.svelte';
   import { SCALES, settings, SPEEDS, type Theme } from '#lib/settings.svelte.ts';
-  import { install, isApple, promptInstall } from '#lib/install.svelte.ts';
+  import { install, isApple, promptInstall, startInstall } from '#lib/install.svelte.ts';
   import { ar, versesCount } from '#lib/text/arabic.ts';
   import { loadSurah } from '#lib/quran/data.ts';
   import { versesThrough } from '#lib/quran/surahs.ts';
@@ -63,6 +63,7 @@
   }
 
   onMount(() => {
+    startInstall();
     apple = isApple();
     void loadUser();
     void player.loadReciters();

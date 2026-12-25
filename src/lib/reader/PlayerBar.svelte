@@ -184,6 +184,12 @@
     .pc:not(:disabled):hover .pc-i {
       background: var(--wash);
     }
+    /* the play button keeps its filled circle: the wash above put its light icon on a light ground (1.1:1) */
+    .play:not(:disabled):hover .pc-i {
+      background: var(--ink);
+      color: var(--paper);
+      box-shadow: 0 0 0 3px var(--wash);
+    }
   }
   .pc:active .pc-i {
     background: var(--wash);

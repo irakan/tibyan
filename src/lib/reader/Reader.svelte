@@ -232,7 +232,7 @@
       {#if settings.view === 'page'}
         <div class="page-hint">{@render hintBox()}</div>
         {#await later.page() then { default: PageView }}
-          <PageView bind:page={pageNo} {wide} onverse={openVerse} onplay={(vs, va) => player.playFrom(vs, va)} {onturn} />
+          <PageView bind:page={pageNo} {s} {wide} onverse={openVerse} onplay={(vs, va) => player.playFrom(vs, va)} {onturn} />
         {/await}
       {/if}
     </main>
@@ -363,6 +363,7 @@
   .page-hint:empty {
     display: none;
   }
+
   /* a desktop: the text, and the surah beside it */
   @media (min-width: 1100px) {
     .reader:not(.is-pages) .layout {

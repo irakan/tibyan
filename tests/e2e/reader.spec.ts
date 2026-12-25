@@ -48,6 +48,56 @@ test('switching views keeps the place, and the page view turns with keys and swi
   await expect(page.locator('#f2\\:257\\:1')).toBeInViewport();
 });
 
+test('the mushaf view links to the surah’s introduction, and a page turned from its foot starts at its top', async ({ page }) => {
+  await page.goto('/2?a=255');
+  await readerReady(page);
+  await page.getByRole('button', { name: 'صفحات المصحف' }).click();
+  await expect(page.locator('.mushaf .line')).toHaveCount(15);
+  await expect(page.getByRole('link', { name: 'عن سورة البقرة' })).toBeVisible();
+  // the pager is under the page: turned from there, the next page is shown from its first line, under the bar
+  await page.getByRole('button', { name: 'التالية' }).click();
+  await expect(page.locator('.pager .label')).toHaveText('الصفحة ٤٣ من ٦٠٤');
+  await expect.poll(() => page.locator('.spread').evaluate((e) => Math.round(e.getBoundingClientRect().top))).toBeGreaterThanOrEqual(56);
+  await expect(page.locator('.mushaf .line').first()).toBeInViewport();
+  await page.getByRole('link', { name: 'عن سورة البقرة' }).click();
+  await expect(page).toHaveURL(/\/2\/intro$/);
+});
+
+test.describe('on a laptop', () => {
+  // a mouse and a wide screen: the phone project's device without touch
+  test.use({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false });
+
+  test('the mushaf shows two facing pages, or one larger page by choice, remembered', async ({ page }) => {
+    await page.goto('/2?a=255');
+    await readerReady(page);
+    await page.getByRole('button', { name: 'صفحات المصحف' }).click();
+    await expect(page.locator('.mushaf')).toHaveCount(2);
+    const two = await page
+      .locator('.mushaf')
+      .first()
+      .evaluate((e) => e.getBoundingClientRect().width);
+    await page.getByRole('button', { name: 'اعرض صفحة واحدة بخط أكبر' }).click();
+    await expect(page.locator('.mushaf')).toHaveCount(1);
+    expect(await page.locator('.mushaf').evaluate((e) => e.getBoundingClientRect().width)).toBeGreaterThan(two * 1.4);
+    await page.reload();
+    await expect(page.locator('.mushaf .line')).toHaveCount(15);
+    await expect(page.locator('.mushaf')).toHaveCount(1);
+    await page.getByRole('button', { name: 'اعرض صفحتين متقابلتين' }).click();
+    await expect(page.locator('.mushaf')).toHaveCount(2);
+  });
+
+  test('the play button keeps its filled circle under the mouse', async ({ page }) => {
+    await page.route('https://download.quranicaudio.com/**', (route) => fulfillAudio(route, silentWav(50)));
+    await page.goto('/1');
+    await readerReady(page);
+    await page.getByRole('button', { name: 'استمع' }).click();
+    const play = page.getByRole('region', { name: 'التلاوة' }).locator('.play');
+    await play.hover();
+    // the circle is in the ink and the icon in the paper colour: a light wash under the light icon hid it (1.1:1)
+    await expect.poll(() => play.evaluate((b) => getComputedStyle(b.querySelector('.pc-i')!).backgroundColor === getComputedStyle(b).color)).toBe(true);
+  });
+});
+
 test('two quick swipes turn two pages: a swipe while the last turn is still fading in is not lost', async ({ page }) => {
   // the turn once played a view transition, and while one plays the browser cancels every touch on the page
   await page.addInitScript(() => localStorage.setItem('tibyan:settings', JSON.stringify({ view: 'page' })));

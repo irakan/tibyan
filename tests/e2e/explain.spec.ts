@@ -87,7 +87,7 @@ test('a verse of a surah not in this release says so, once, and what the release
   await page.goto('/3/1');
   const panel = page.locator('.panel');
   await expect(panel.getByText('لم يُعدّ الشرح بعد', { exact: true })).toBeVisible();
-  await expect(panel.getByText('يشرح هذا الإصدار سورتي الفاتحة والبقرة وحدهما، وتُضاف السور الأخرى بعد ذلك.')).toBeVisible();
+  await expect(panel.getByText('شُرحت حتى الآن سورة الفاتحة وسورة البقرة فقط، وستُضاف بقية السور بعد شرحها.')).toBeVisible();
   await expect(panel.getByRole('heading', { name: 'نصوص الكتب' })).toHaveCount(0);
 });
 

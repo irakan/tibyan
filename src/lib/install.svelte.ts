@@ -10,6 +10,8 @@ type PromptEvent = Event & { prompt(): Promise<void>; userChoice: Promise<{ outc
 declare global {
   interface Window {
     tibyanInstall?: PromptEvent;
+    /** set by app.html when the app is installed while another page is open */
+    tibyanInstalled?: boolean;
   }
 }
 
@@ -17,11 +19,13 @@ export const install = $state<{ event: PromptEvent | null; installed: boolean }>
 
 let started = false;
 
-/** Called once from the root layout. */
+/** Called by the two pages that show it, home and Settings: the other pages never load this module (each page's
+ *  first load stays within its budget, tests/e2e/budgets.spec.ts), and app.html keeps what happens meanwhile. */
 export function startInstall(): void {
   if (started) return;
   started = true;
-  install.installed = matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
+  install.installed =
+    window.tibyanInstalled === true || matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
   install.event = window.tibyanInstall ?? null;
   addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();

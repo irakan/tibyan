@@ -20,7 +20,7 @@
   import { readerHref } from '#lib/reader/nav.ts';
   import { quranFont } from '#lib/ready.ts';
   import { resolvedTheme, settings } from '#lib/settings.svelte.ts';
-  import { install, promptInstall } from '#lib/install.svelte.ts';
+  import { install, promptInstall, startInstall } from '#lib/install.svelte.ts';
   import { ar, verseRef, versesCount } from '#lib/text/arabic.ts';
   import { readPosition } from '#lib/user/position.ts';
   import { markWelcomed } from '#lib/welcome/seen.ts';
@@ -118,6 +118,7 @@
   }
 
   onMount(() => {
+    startInstall();
     try {
       const t = localStorage.getItem(TAB_KEY);
       if (t === 'juz' || t === 'pages') void show(t);

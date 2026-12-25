@@ -20,6 +20,8 @@ export type Settings = {
   openAll: boolean;
   /** the mushaf pages in the tajweed colours; off: one ink, like the King Fahd Complex's standard print */
   tajweed: boolean;
+  /** on a wide screen the mushaf shows two facing pages; off: one page, as wide as it reads well (larger text) */
+  spread: boolean;
 };
 
 export const SCALES = [0.85, 1, 1.15, 1.3, 1.5, 1.75, 2, 2.5, 3] as const;
@@ -37,6 +39,7 @@ export const defaults: Settings = {
   follow: true,
   openAll: false,
   tajweed: false,
+  spread: true,
 };
 
 const allowed: Record<string, readonly unknown[]> = {
@@ -48,6 +51,7 @@ const allowed: Record<string, readonly unknown[]> = {
   follow: [true, false],
   openAll: [true, false],
   tajweed: [true, false],
+  spread: [true, false],
 };
 
 /** The valid settings in `raw` (from storage or an imported file); anything else is dropped, never applied. */

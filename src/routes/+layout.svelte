@@ -8,7 +8,6 @@
   import { updated } from '$app/state';
   import { onMount } from 'svelte';
   import { applySettings, settings } from '#lib/settings.svelte.ts';
-  import { startInstall } from '#lib/install.svelte.ts';
   import Icon from '#lib/components/Icon.svelte';
 
   let { children } = $props();
@@ -40,7 +39,6 @@
   }
 
   onMount(() => {
-    startInstall();
     online = navigator.onLine;
     const set = () => (online = navigator.onLine);
     addEventListener('online', set);

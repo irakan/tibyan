@@ -104,6 +104,8 @@ for (const theme of ['light', 'dark'] as const) {
     });
 
     test('the layers have no accessibility violations', async ({ page }) => {
+      // thirteen scans one after another, each about 4 s on a busy machine: past the default 60 s, which it sat on
+      test.setTimeout(150_000);
       await page.addInitScript((t) => localStorage.setItem('tibyan:settings', JSON.stringify({ theme: t })), theme);
       // the navigation sheet
       await page.goto('/2');

@@ -5,6 +5,7 @@
   // The page font is loaded on demand (FontFace API) and the neighbours are warmed, so turning is instant. Swipe,
   // the arrow keys or the buttons turn pages (in a right-to-left book the next page is to the left); a turn
   // crossfades in 200 ms. From 1100 px the mushaf opens on a spread: the odd page at the right, as it is printed.
+  import { goto } from '$app/navigation';
   import { onMount, tick } from 'svelte';
   import Icon from '../components/Icon.svelte';
   import { refreshHighlights } from '../highlight.ts';
@@ -19,12 +20,15 @@
 
   let {
     page = $bindable(1),
+    s,
     wide = false,
     onverse,
     onplay,
     onturn,
   }: {
     page: number;
+    /** the surah of the page in view (its first verse), for «عن السورة» */
+    s: number;
     /** from 1100 px: two pages side by side */
     wide?: boolean;
     onverse: (s: number, a: number) => void;
@@ -37,18 +41,20 @@
   async function draw(p: number): Promise<Drawn> {
     const layout = await loadPage(p);
     const surahs = [...new Set(layout.lines.flatMap((l) => l.words.map((w) => Number(w.key.split(':')[0]))))];
-    await Promise.all([...surahs.map((s) => loadSurah(s)), loadSurah(1), loadPageFont(p), p > 2 ? loadPageFont(1) : null]);
+    await Promise.all([...surahs.map((n) => loadSurah(n)), loadSurah(1), loadPageFont(p), p > 2 ? loadPageFont(1) : null]);
     const words = new Map<string, Word>();
-    for (const s of surahs) for (const v of peekSurah(s)!.verses) for (const w of v.words) if (w.page === p) words.set(`${v.key}:${w.p}`, w);
-    const html = pageHtml(layout, { words, basmala: peekSurah(1)!.verses[0]!, surahName: (s) => surahInfo(s).name });
+    for (const n of surahs) for (const v of peekSurah(n)!.verses) for (const w of v.words) if (w.page === p) words.set(`${v.key}:${w.p}`, w);
+    const html = pageHtml(layout, { words, basmala: peekSurah(1)!.verses[0]!, surahName: (n) => surahInfo(n).name });
     warmNeighbours(p);
-    for (const n of [p + 1, p - 1, ...(wide ? [p + 2, p - 2] : [])]) if (n >= 1 && n <= PAGES) void loadPage(n).catch(() => {});
+    for (const n of [p + 1, p - 1, ...(two ? [p + 2, p - 2] : [])]) if (n >= 1 && n <= PAGES) void loadPage(n).catch(() => {});
     return { p, html, first: layout.lines[0]!.words[0]!.key, surahs };
   }
 
   /** the two pages of the spread a page is on: the odd one at the right (first, in a right-to-left row) */
   const pair = (p: number) => (p % 2 ? [p, Math.min(p + 1, PAGES)] : [p - 1, p]).filter((n, i, all) => all.indexOf(n) === i);
-  const shown = $derived(wide ? pair(page) : [page]);
+  /** two facing pages: a wide screen, unless the reader chose one larger page (settings.spread) */
+  const two = $derived(wide && settings.spread);
+  const shown = $derived(two ? pair(page) : [page]);
 
   let drawn = $state<Drawn[]>([]);
   let failed = $state(false);
@@ -99,7 +105,15 @@
     const n = dir === 1 ? shown.at(-1)! + 1 : shown[0]! - 1;
     if (n < 1 || n > PAGES) return;
     page = n;
-    void loadPage(wide ? pair(n)[0]! : n).then((l) => onturn(l.lines[0]!.words[0]!.key));
+    void loadPage(two ? pair(n)[0]! : n).then((l) => onturn(l.lines[0]!.words[0]!.key));
+    toTop();
+  }
+
+  /** a page turned while its foot was in view (the pager is under the page) starts at its top, under the bar */
+  function toTop() {
+    const top = root?.querySelector('.spread')?.getBoundingClientRect().top;
+    const bar = parseFloat(getComputedStyle(root).getPropertyValue('--bar')) * parseFloat(getComputedStyle(document.documentElement).fontSize) || 56;
+    if (top !== undefined && top < bar) scrollBy({ top: top - bar - 8, behavior: 'instant' });
   }
 
   // Swipe: a horizontal drag of 48px or more turns the page. In a right-to-left book the next page lies to the left,
@@ -159,15 +173,15 @@
     const t = e.target as HTMLElement;
     const n = t.closest<HTMLElement>('button.n');
     if (n?.dataset.w) {
-      const [s, a] = n.dataset.w.split(':').map(Number) as [number, number];
-      return onverse(s, a);
+      const [vs, va] = n.dataset.w.split(':').map(Number) as [number, number];
+      return onverse(vs, va);
     }
     let w = t.closest<HTMLElement>('.mushaf [data-w]');
     const line = t.closest('.mushaf .line');
     if (!w && line && !line.matches('.banner, .basmala')) w = nearest(line, e.clientX);
     if (!w?.dataset.w) return choose(null);
-    const [s, a] = w.dataset.w.split(':');
-    choose(`${s}:${a}`);
+    const [vs, va] = w.dataset.w.split(':');
+    choose(`${vs}:${va}`);
   }
 
   function open(e: MouseEvent) {
@@ -176,11 +190,17 @@
     onverse(chosen.s, chosen.a);
   }
 
-  const sr = (d: Drawn) => d.surahs.map((s) => surahInfo(s).name).join('، ');
+  const sr = (d: Drawn) => d.surahs.map((n) => surahInfo(n).name).join('، ');
   const pagesLabel = $derived(shown.length > 1 ? `الصفحتان ${ar(shown[0]!)} و${ar(shown[1]!)} من ${ar(PAGES)}` : `الصفحة ${ar(page)} من ${ar(PAGES)}`);
 </script>
 
-<div class="page-view uses-player" bind:this={root}>
+<div class={['page-view uses-player', { big: wide && !settings.spread }]} bind:this={root}>
+  <!-- as under the surah's name in «آيةً بعد آية»: the surah of the page in view -->
+  <p class="page-intro">
+    <a class="intro-link" href="/{s}/intro" onclick={(e) => (e.preventDefault(), goto(`/${s}/intro`, { state: { fromReader: true } }))}>
+      عن سورة {surahInfo(s).name}
+    </a>
+  </p>
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
   <div
     class={['spread', { dragging: dx !== 0, two: shown.length > 1 }]}
@@ -213,6 +233,14 @@
     <span class="label">{pagesLabel}</span>
     <button type="button" class="btn sm" disabled={shown.at(-1)! >= PAGES} onclick={() => turn(1)}><span>التالية</span><Icon name="next" /></button>
   </nav>
+  {#if wide}
+    <!-- a wide screen shows two facing pages, each small on a laptop or a tablet held sideways: one page reads larger -->
+    <p class="spread-choice">
+      <button type="button" class="btn sm text" onclick={() => ((settings.spread = !settings.spread), void tick().then(toTop))}>
+        {settings.spread ? 'اعرض صفحة واحدة بخط أكبر' : 'اعرض صفحتين متقابلتين'}
+      </button>
+    </p>
+  {/if}
 
   {#if chosen}
     <div class="pv-bar" role="group" aria-label="الآية المختارة">
@@ -370,6 +398,34 @@
     align-items: center;
     gap: 12px 16px;
     margin-block-start: 10px;
+  }
+  .page-intro {
+    margin-block-end: 4px;
+    text-align: center;
+  }
+  .intro-link {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
+    padding-inline: 12px;
+    border-radius: var(--r-s);
+    font-size: calc(0.9375rem * var(--r));
+    font-weight: 600;
+    text-decoration: underline 1px var(--line-strong);
+    text-underline-offset: 6px;
+  }
+  @media (hover: hover) {
+    .intro-link:hover {
+      background: var(--wash);
+    }
+  }
+  .spread-choice {
+    margin-block-start: 6px;
+    text-align: center;
+  }
+  /* one page on a wide screen: as wide as a page reads well, taller than the screen (it scrolls, as on a phone) */
+  .big .sheet {
+    inline-size: min(100%, 40rem);
   }
   .pager .label {
     font-size: 0.875rem;
