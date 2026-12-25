@@ -1,6 +1,9 @@
 // The app's name (D20): a working name that can change at any time, so it lives only here.
 export const appName = 'تِبْيَان';
 export const appNamePlain = 'تبيان';
+/** the official site's address: a shared link's picture must be a full address (app.html, og:image). A copy on
+ * another address changes it here. */
+export const siteUrl = 'https://tibyan.tibyan-app.workers.dev';
 /** where the code, the content and the checks are published (the method page links to it) */
 export const repoUrl = 'https://github.com/irakan/tibyan';
 export const appTagline = 'فهم القرآن آيةً بعد آية، من كتب العلماء';

@@ -21,6 +21,7 @@ The values below are the ones the app uses. The source of truth is the code: the
 | `brand/wordmark-dark.svg` | on dark backgrounds |
 | `brand/wordmark-mono.svg` | one ink: print, small sizes, forced colours |
 | `brand/app-icon.svg` | the app icon |
+| `static/og.png` | the picture a shared link shows, written by `node pipeline/tools/og-image.ts` |
 
 - **Below 48 px tall,** and wherever only one ink is available, use the one-ink wordmark. It draws al-Khalil's
   vowel strokes instead of the dots, so the vowels can never be read as the dots of letters.

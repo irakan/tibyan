@@ -38,7 +38,8 @@ const abs = (p: string) => `/${p.replace(/^\//, '')}`;
 const hostFile = (f: string) => f.startsWith('/_') || f === '/404.html';
 const precache = [
   ...immutable.map((f) => abs(f.path)),
-  ...assets.map((f) => abs(f.path)).filter((f) => !f.startsWith('/fonts/qcf/') && !f.startsWith('/icons/maskable') && !hostFile(f)),
+  // not the shared link's picture (og.png): only the apps that show a link fetch it
+  ...assets.map((f) => abs(f.path)).filter((f) => !f.startsWith('/fonts/qcf/') && !f.startsWith('/icons/maskable') && f !== '/og.png' && !hostFile(f)),
   ...prerendered.map((f) => abs(f.path)),
   READER_SHELL,
 ];
