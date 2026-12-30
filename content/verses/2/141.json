@@ -3,7 +3,7 @@
  "status": "ready",
  "summary": [
   {
-   "text": "⟦n:ibrahim⟧إبراهيم⟦/n⟧ و⟦n:ismail⟧إسماعيل⟦/n⟧ و⟦n:ishaq⟧إسحاق⟦/n⟧ و⟦n:yaqub⟧يعقوب⟦/n⟧، ومعهم الأسباط، وهم الأنبياء من ولد ⟦n:yaqub⟧يعقوب⟦/n⟧، أمة قد مضت.",
+   "text": "⟦n:ibrahim⟧إبراهيم⟦/n⟧ و⟦n:ismail⟧إسماعيل⟦/n⟧ و⟦n:ishaq⟧إسحاق⟦/n⟧ و⟦n:yaqub⟧يعقوب⟦/n⟧، ومعهم ⟦t:asbat⟧الأسباط⟦/t⟧، وهم الأنبياء من ولد ⟦n:yaqub⟧يعقوب⟦/n⟧، أمة قد مضت.",
    "cites": [
     {
      "seg": "tabari:2:141",
@@ -60,7 +60,7 @@
    "kind": "meaning",
    "sentences": [
     {
-     "text": "هم ⟦n:ibrahim⟧إبراهيم⟦/n⟧ و⟦n:ismail⟧إسماعيل⟦/n⟧ و⟦n:ishaq⟧إسحاق⟦/n⟧ و⟦n:yaqub⟧يعقوب⟦/n⟧، ومعهم الأسباط.",
+     "text": "هم ⟦n:ibrahim⟧إبراهيم⟦/n⟧ و⟦n:ismail⟧إسماعيل⟦/n⟧ و⟦n:ishaq⟧إسحاق⟦/n⟧ و⟦n:yaqub⟧يعقوب⟦/n⟧، ومعهم ⟦t:asbat⟧الأسباط⟦/t⟧.",
      "cites": [
       {
        "seg": "tabari:2:141",
