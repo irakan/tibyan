@@ -126,6 +126,20 @@ export const Term = v.object({
   definition: v.pipe(v.array(Sentence), v.minLength(1)),
 });
 
+/**
+ * The glossary (content/glossary.json, D92): every term defined once, from a book's own words, so a term marked in any
+ * verse opens its definition. A verse whose own books define the term shows theirs (its `terms`); any other verse shows
+ * this one. `from` is the verse whose sources hold the cited passages.
+ */
+export const GlossaryTerm = v.object({
+  ...Term.entries,
+  from: v.pipe(v.string(), v.regex(/^\d{1,3}:\d{1,3}$/)),
+});
+export const Glossary = v.pipe(
+  v.array(GlossaryTerm),
+  v.check((list) => new Set(list.map((t) => t.id)).size === list.length, 'a term id is defined twice'),
+);
+
 /** A point of this verse: 'p3', 'l2', 'e0' (section letter and index, as fihris ids are), or the summary. */
 export const PointRef = v.pipe(v.string(), v.regex(/^(?:[ple]\d+|summary)$/));
 
@@ -394,6 +408,7 @@ export type Sentence = v.InferOutput<typeof Sentence>;
 export type Point = v.InferOutput<typeof Point>;
 export type View = v.InferOutput<typeof View>;
 export type Term = v.InferOutput<typeof Term>;
+export type GlossaryTerm = v.InferOutput<typeof GlossaryTerm>;
 export type HardWord = v.InferOutput<typeof HardWord>;
 export type Segment = v.InferOutput<typeof Segment>;
 export type SurahSources = v.InferOutput<typeof SurahSources>;

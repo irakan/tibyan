@@ -71,6 +71,13 @@ export class Explain {
    *  each is first seen on the page */
   people: Names | null = $state.raw(null);
   sights: Map<string, Set<string>> = $state.raw(new Map());
+  /** the glossary (content/glossary.json, D92), loaded with the names: a term this verse's books do not define opens
+   *  its definition from there */
+  glossary: Map<string, Term> = $state.raw(new Map());
+  /** the definition a term mark opens: this verse's own, else the glossary's */
+  term(id: string): Term | undefined {
+    return this.terms.get(id) ?? this.glossary.get(id);
+  }
   /** where to return after jumping to a source span (view.ts) */
   returnTo: HTMLElement | null = $state(null);
   /** the original texts' component, once its code is in (see showOriginals) */

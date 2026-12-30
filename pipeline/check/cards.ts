@@ -7,7 +7,8 @@
 //   card-source      a person card that shows the reader no source (every part of its `source` is a repo file), unless
 //                    it is an author's card made from the library's record of his book; and never one that speaks of
 //                    creed: a word on anyone's creed rests on a book the reader can check (ADR 0006)
-//   card-cites       a story intro, group or place sentence whose cite does not quote its segment exactly (K8)
+//   card-cites       a story intro, group or place sentence, or a glossary definition, whose cite does not quote its
+//                    segment exactly (K8, D92)
 //   story-file       a story whose range runs outside the finished verses, names a person with no card, or whose title
 //                    or intro breaks a verse rule (isr-phrase and the rest of rules.ts)
 //   place-file       a place named at a verse that is not finished or at words outside it, or disputed at a point that
@@ -24,10 +25,12 @@ import { checkRules, fold, LAYER_ERRORS, levelOf, type LayerRule, type RulesCont
 import { quoteError } from './verse.ts';
 import {
   Communities,
+  Glossary,
   People,
   Places,
   Stories,
   type Community,
+  type GlossaryTerm,
   type Person,
   type Place,
   type Sentence,
@@ -56,6 +59,8 @@ export type CardsInput = {
   stories?: Story[];
   communities?: Community[];
   places?: Place[];
+  /** the glossary (content/glossary.json, D92): every definition's cites are checked like a card's */
+  glossary?: GlossaryTerm[];
   /** the finished verses, by key */
   verses: Map<string, Pick<VerseContent, 'key' | 'points' | 'lessons' | 'eloquence'>>;
 };
@@ -154,6 +159,9 @@ export async function checkCards(input: CardsInput, ctx: CardsContext): Promise<
     });
   }
 
+  // the glossary (D92): each definition quotes its book exactly
+  for (const t of input.glossary ?? []) await cited(`glossary:${t.id}.definition`, t.definition);
+
   // the places (§3.10)
   for (const pl of input.places ?? []) {
     const where = `places:${pl.id}`;
@@ -240,7 +248,14 @@ export async function cardIssues(dir = contentDir, rules?: Partial<RulesContext>
   };
   const stories = await optional('stories.json', Stories);
   return checkCards(
-    { people, stories, communities: await optional('communities.json', Communities), places: await optional('places.json', Places), verses },
+    {
+      people,
+      stories,
+      communities: await optional('communities.json', Communities),
+      places: await optional('places.json', Places),
+      glossary: await optional('glossary.json', Glossary),
+      verses,
+    },
     {
       segment,
       verseWords,

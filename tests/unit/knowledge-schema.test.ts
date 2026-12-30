@@ -6,6 +6,7 @@ import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
 import {
   Communities,
+  Glossary,
   Community,
   People,
   Person,
@@ -268,4 +269,21 @@ describe('the content as it stands', () => {
         ).toEqual([]);
       }
   }, 20_000);
+});
+
+describe('the glossary (content/glossary.json, D92)', () => {
+  const glossary = v.parse(Glossary, JSON.parse(readFileSync(path.join(root, 'content/glossary.json'), 'utf8')));
+  const people = new Set((JSON.parse(readFileSync(path.join(root, 'content/people.json'), 'utf8')) as { id: string }[]).map((p) => p.id));
+  it('defines each term once, as the verse it names defines it, word for word', () => {
+    for (const t of glossary) {
+      const [s, a] = t.from.split(':');
+      const verse = JSON.parse(readFileSync(path.join(root, 'content/verses', s!, `${a}.json`), 'utf8')) as VerseContent;
+      const there = verse.terms.find((x) => x.id === t.id);
+      expect(there, `${t.id} at ${t.from}`).toBeDefined();
+      expect({ label: t.label, definition: t.definition }, t.id).toEqual({ label: there!.label, definition: there!.definition });
+    }
+  });
+  it('holds no person: a person is a name, marked, opening the person’s card', () => {
+    expect(glossary.filter((t) => people.has(t.id)).map((t) => t.id)).toEqual([]);
+  });
 });

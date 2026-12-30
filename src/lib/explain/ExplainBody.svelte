@@ -10,7 +10,8 @@
   import Icon from '../components/Icon.svelte';
   import { AI_LINE } from '../content/ai-line.ts';
   import { releasedSurahs } from '../config.ts';
-  import { peekSurah } from '../quran/data.ts';
+  import type { GlossaryTerm } from '../content/schema.ts';
+  import { loadFile, peekSurah } from '../quran/data.ts';
   import { stepVerse, surahInfo } from '../quran/surahs.ts';
   import { afterContent, afterPaint, contentReady } from '../ready.ts';
   import { readerHref } from '../reader/nav.ts';
@@ -105,6 +106,13 @@
           ex.sights = m.firstSights(ex.content, ex.ids);
           ex.people = idx;
         });
+      if (c)
+        void loadFile<GlossaryTerm[]>('glossary').then(
+          (list) => {
+            if (Array.isArray(list)) ex.glossary = new Map(list.map((t) => [t.id, t]));
+          },
+          () => {},
+        );
     });
     return () => void highlighter().then((h) => h.highlightWords('explain', []));
   });

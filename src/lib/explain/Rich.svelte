@@ -83,7 +83,7 @@
         aria-haspopup="dialog"
         onclick={(e) => {
           e.stopPropagation();
-          const term = ex?.terms.get(t.id);
+          const term = ex?.term(t.id);
           if (term && ex) ex.show({ kind: 'term', term }, e.currentTarget);
         }}
       >

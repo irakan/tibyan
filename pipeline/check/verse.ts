@@ -165,6 +165,14 @@ async function unmarkedContent(raw: unknown, errors: string[]): Promise<unknown>
   return withoutNameMarks(raw);
 }
 
+/** The glossary's term ids (content/glossary.json, D92), read once: a term mark may name one of them. */
+let glossaryIds: Promise<Set<string>> | undefined;
+const glossary = () =>
+  (glossaryIds ??= readFile(path.join(contentDir, 'glossary.json'), 'utf8').then(
+    (x) => new Set((JSON.parse(x) as { id: string }[]).map((t) => t.id)),
+    () => new Set<string>(),
+  ));
+
 /** The stories' ranges (content/stories.json, the knowledge layer's; none yet until WP A6), read once. */
 let storyRanges: Promise<RulesContext['stories']> | undefined;
 const stories = () =>
@@ -424,7 +432,7 @@ async function checkSentences(
 ) {
   for (const { where, s: sen } of sentences) {
     await checkInline(where, sen.text, errors);
-    for (const m of sen.text.matchAll(/⟦t:([a-z0-9-]+)⟧/g)) if (!termIds.has(m[1]!)) errors.push(`${where}: term ${m[1]} not defined`);
+    for (const m of sen.text.matchAll(/⟦t:([a-z0-9-]+)⟧/g)) if (!termIds.has(m[1]!)) errors.push(`${where}: term ${m[1]} not defined here or in the glossary`);
     const opens = (sen.text.match(/⟦t:/g) ?? []).length;
     const closes = (sen.text.match(/⟦\/t⟧/g) ?? []).length;
     if (opens !== closes) errors.push(`${where}: unbalanced term tokens`);
@@ -513,7 +521,7 @@ export async function checkVerse(key: string): Promise<GateResult> {
   if (c.status === 'ready' && c.summary.length === 0) errors.push('ready but no summary');
   if (c.status === 'ready' && c.points.length === 0) errors.push('ready but no points');
 
-  const termIds = new Set(c.terms.map((t) => t.id));
+  const termIds = new Set([...c.terms.map((t) => t.id), ...(await glossary())]);
   // Duplicate keys crash keyed lists in the app (redteam-app #7)
   for (const [what, ids] of [
     ['connections.verses key', c.connections.verses.map((l) => l.key)],

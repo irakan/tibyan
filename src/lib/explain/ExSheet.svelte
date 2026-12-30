@@ -78,8 +78,8 @@
     const want = [...new Set(cardTexts.flatMap((t) => quranTokens(parseTokens(t)).map((q) => q.s)))].filter((n) => !peekSurah(n));
     if (want.length) void Promise.allSettled(want.map((n) => loadSurah(n))).then(() => quotedLoaded++);
   });
-  /** the sentences of the card on top, when it is one of these */
-  const cardSentences = $derived(community?.card ?? place?.card ?? story?.intro ?? []);
+  /** the sentences of the card on top, when it is one of these (a term's definition may cite another verse's books) */
+  const cardSentences = $derived(community?.card ?? place?.card ?? story?.intro ?? (card.kind === 'term' ? card.term.definition : []));
   /** the texts those sentences cite: other verses' sources, loaded when the card opens (not «نصوص الكتب»'s own) */
   let cardSegs = $state.raw(new Map<string, Segment>());
   $effect(() => {
@@ -242,7 +242,7 @@
       return name ? [{ id, name }] : [];
     });
   }
-  const termsIn = (s: Sentence) => [...new Set([...s.text.matchAll(/⟦t:([a-z0-9-]+)⟧/g)].map((m) => m[1]!))].flatMap((id) => ex.terms.get(id) ?? []);
+  const termsIn = (s: Sentence) => [...new Set([...s.text.matchAll(/⟦t:([a-z0-9-]+)⟧/g)].map((m) => m[1]!))].flatMap((id) => ex.term(id) ?? []);
 
   // ---- words ----
   /** a term whose label is the word, so one card shows both */
