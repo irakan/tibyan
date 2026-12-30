@@ -49,6 +49,8 @@ export type Names = {
   stories: Map<string, Story>;
   /** the card a «قال به» holder names: «مالك في رواية» is Malik, «الإمام أحمد» is Ahmad */
   holder: (h: string) => Person | undefined;
+  /** what a holder says after the name, kept beside the card's name: «في رواية» of «مالك في رواية», «في قول قديم» */
+  qualifier: (h: string) => string;
   /** the names in running text, in order: offset, length, and the name's id (a person's card id; a group's or a
    *  place's with its kind before it, «community:munafiqun», «place:babil») */
   find: (text: string) => { at: number; len: number; id: string }[];
@@ -96,6 +98,11 @@ export function indexNames(cards: NameCards): Names {
       const t = h.replace(/^الإمام /, '');
       const a = all.find((x) => t === x || t.startsWith(`${x} `));
       return a ? byId.get(alias.get(a)!) : undefined;
+    },
+    qualifier(h) {
+      const t = h.replace(/^الإمام /, '');
+      const a = all.find((x) => t === x || t.startsWith(`${x} `));
+      return a ? t.slice(a.length).trim() : '';
     },
     find(text) {
       if (!inText.length) return [];

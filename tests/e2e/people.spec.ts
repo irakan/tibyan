@@ -1,7 +1,7 @@
 // Person cards (content/people.json; design A, build brief «Person cards»): a name in a sentence and a holder in a
 // «قال به» line open a short card saying who the person was, with the honorific, and where that line comes from.
 // The cases are picked from the built data, never typed by hand.
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { companionInSummary, holderWithCard, type Person } from './helpers.ts';
 
 /** the title the app gives a card: the full name, with the honorific once (people.ts `honored`) */
@@ -72,4 +72,25 @@ test('a holder in a «قال به» line is a button that opens the card, and fo
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
   await expect(chip).toBeFocused();
+});
+
+/** the verse page with its later part drawn */
+async function verse(page: Page, s: number, a: number): Promise<void> {
+  await page.goto(`/${s}/${a}`);
+  await page.locator('.panel .glance').waitFor();
+}
+
+test('a holder keeps what follows the name: one scholar on two sides says which report or which view (outsider review)', async ({ page }) => {
+  // 2:229, «هل الخلع طلاق…»: al-Shafi'i in his old and his new view, Ibn 'Umar in two reports
+  await verse(page, 2, 229);
+  await page.locator('.panel #h-lessons').scrollIntoViewIfNeeded();
+  const pt = page.locator('.panel #l14');
+  await pt.locator(':scope > summary').click();
+  await expect(pt).toContainText('الشافعي في قول قديم');
+  await expect(pt).toContainText('الشافعي في قول جديد');
+  await expect(pt).toContainText('في رواية');
+  // and one note says that one person is reported on more than one side, counted once whatever the wording
+  await expect(pt.locator('.vnote')).toContainText('رُويت عن');
+  await expect(pt.locator('.vnote')).toContainText('الشافعي');
+  await expect(pt.locator('.vnote')).not.toContainText('في قول');
 });

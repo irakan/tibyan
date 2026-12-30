@@ -174,6 +174,12 @@ describe('people: who a name in the text is', () => {
     expect(idx.holder('ابن عباس في رواية')?.id).toBe('ibn-abbas');
     expect(idx.holder('رجل لا يعرف')).toBeUndefined();
   });
+  it('keeps what a holder says after the name: «مالك في رواية» is Malik, in one report (outsider review)', () => {
+    expect(idx.qualifier('مالك في رواية')).toBe('في رواية');
+    expect(idx.qualifier('الشافعي في قول قديم')).toBe('في قول قديم');
+    expect(idx.qualifier('الإمام أحمد')).toBe('');
+    expect(idx.qualifier('ابن عباس')).toBe('');
+  });
   /** a holder as the «قال به» line shows it: the card's name, then its honorific */
   const shown = (h: string) => {
     const p = idx.holder(h);

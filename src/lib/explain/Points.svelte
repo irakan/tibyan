@@ -56,10 +56,27 @@
    *  «قال به «التفسير الميسر»»); a book's title is always in «» */
   const BOOK_HOLDER = 'الميسر';
   const people = (v: View) => v.holders.filter((h) => h !== BOOK_HOLDER);
+  /** what the holder says after the name («في رواية», «في قول قديم»): never dropped, or one scholar would stand on
+   *  both sides of a question with nothing to say why */
+  const also = (h: string) => {
+    const q = ex.people?.qualifier(h);
+    return q ? ` ${q}` : '';
+  };
   /** a holder as the app writes the person: the card's name («الميسر» the key, the card «التفسير الميسر»), else as given */
-  const named = (h: string) => ex.people?.holder(h)?.name ?? h;
-  /** the same, with the card's honorific after it (holder lines; the map's rows stay bare) */
-  const honoredName = (h: string) => honored(named(h), ex.people?.holder(h));
+  const named = (h: string) => {
+    const p = ex.people?.holder(h);
+    return p ? p.name + also(h) : h;
+  };
+  /** the same, with the card's honorific after the name (holder lines; the map's rows stay bare) */
+  const honoredName = (h: string) => {
+    const p = ex.people?.holder(h);
+    return p ? honored(p.name, p) + also(h) : h;
+  };
+  /** the person alone, with the honorific and without what the holder said after the name */
+  const personOnly = (h: string) => {
+    const p = ex.people?.holder(h);
+    return p ? honored(p.name, p) : h;
+  };
   /** whether two names are one person: the same words, or the same card */
   const samePerson = (a: string, b: string) => {
     if (a === b) return true;
@@ -76,9 +93,14 @@
   }
   /** holders under two or more views of one point: one note after the map */
   function underMany(p: Point): string[] {
-    const count = new Map<string, number>();
-    for (const v of p.views ?? []) for (const h of new Set(people(v))) count.set(h, (count.get(h) ?? 0) + 1);
-    return [...count].filter(([, n]) => n >= 2).map(([h]) => h);
+    // one person, whatever the wording: «مالك في رواية» and «مالك في الرواية الأخرى» are Malik twice
+    const count = new Map<string, { h: string; n: number }>();
+    for (const v of p.views ?? [])
+      for (const k of new Set(people(v).map((h) => ex.people?.holder(h)?.id ?? h))) {
+        const h = people(v).find((x) => (ex.people?.holder(x)?.id ?? x) === k)!;
+        count.set(k, { h: count.get(k)?.h ?? h, n: (count.get(k)?.n ?? 0) + 1 });
+      }
+    return [...count.values()].filter((c) => c.n >= 2).map((c) => c.h);
   }
   const preferredAll = (p: Point) => (p as Point & { preferredAll?: string[] }).preferredAll ?? [];
 
@@ -138,7 +160,7 @@
         {waw}<button type="button" class="hd" aria-haspopup="dialog" onclick={(e) => ex.show({ kind: 'person', id: card.id, tapped: h }, e.currentTarget)}>
           {card.name}
         </button>
-      </span>{honored(card.name, card).slice(card.name.length)}{:else}{waw}{h}{/if}{/each}
+      </span>{honored(card.name, card).slice(card.name.length)}{also(h)}{:else}{waw}{h}{/if}{/each}
 {/snippet}
 
 {#snippet who(v: View)}
@@ -189,7 +211,7 @@
       </ol>
     </div>
     {const many = $derived(underMany(p))}
-    {#if many.length}<p class="vnote">رُويت عن {andList(many.map(honoredName), false)} أقوال مختلفة في هذا.</p>{/if}
+    {#if many.length}<p class="vnote">رُويت عن {andList(many.map(personOnly), false)} أقوال مختلفة في هذا.</p>{/if}
   {/if}
   <ol class="views">
     {#each vs as v, j (j)}
