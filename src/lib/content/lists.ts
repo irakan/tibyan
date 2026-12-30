@@ -545,17 +545,17 @@ export function buildLists(input: ListsInput, quran: QuranData): List[] {
       .map(({ x, rows }) => ({ title: x.honorific ? `${x.name} ${x.honorific}` : x.name, card: x.id, rows })),
   );
 
-  // groups of people (spec §4.4): the verses whose own words name the group, then those whose who line names it (that
-  // row links the line's point), then those of a passage the card says is about them (`passages`, each over a quote);
+  // groups of people (spec §4.4): the verses whose own words name the group, then those whose who line marks it (D92;
+  // that row links the line's point), then those of a passage the card says is about them (`passages`, each over a quote);
   // a verse whose explanation merely mentions the group is not counted
   add(
     'community',
     (input.communities ?? []).map((cm) => {
       const rows = new Map(namedRows(cm.aliases).map((r) => [r.key, r]));
-      const names = cm.aliases.map((a) => normaliseLoose(a));
+      const mark = `⟦n:community:${cm.id}⟧`;
       const inPassage = (key: string) => (cm.passages ?? []).some((p) => order(p.from) <= order(key) && order(key) <= order(p.to));
       for (const c of verses) {
-        const line = (c.who ?? []).find((w) => w.line && names.some((a) => normaliseLoose(w.line!.text).includes(a)));
+        const line = (c.who ?? []).find((w) => w.line?.text.includes(mark));
         if (line && !rows.has(c.key)) rows.set(c.key, { key: c.key, point: line.point });
         else if (!rows.has(c.key) && inPassage(c.key)) rows.set(c.key, { key: c.key });
       }

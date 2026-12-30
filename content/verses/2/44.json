@@ -1236,7 +1236,7 @@
    "kind": "addressee",
    "point": "p6",
    "line": {
-    "text": "الكلام هنا موجَّه إلى أهل الكتاب من بني إسرائيل، وحكمه عامّ لكل أحد.",
+    "text": "الكلام هنا موجَّه إلى ⟦n:community:ahl-kitab⟧أهل الكتاب⟦/n⟧ من ⟦n:community:bani-israil⟧بني إسرائيل⟦/n⟧، وحكمه عامّ لكل أحد.",
     "cites": [
      {
       "seg": "ibn-kathir:2:44",
