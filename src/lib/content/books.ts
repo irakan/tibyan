@@ -280,6 +280,44 @@ const entries: Entry[] = [
     via: 'موقع «الموسوعة القرآنية» (الكتاب رقم ٤٦٠ في قسم «أسباب النزول» منه)',
     note: 'تُذكر الحادثة التي نزلت الآية بسببها، مع حكم المؤلف على صحة روايتها.',
   },
+  // The books the method page's standings quote (standings.ts), on their printed pages only, with no role in the
+  // explanation; the method page says what it quotes from each. Each edition is as its Shamela card gives it.
+  {
+    id: 'majmu-fatawa-ibn-taymiyya',
+    title: 'مجموع الفتاوى',
+    by: 'ابن تيمية',
+    about: 'فتاوى ابن تيمية ورسائله.',
+    author: 'أحمد بن عبد الحليم بن تيمية الحراني',
+    died: 728,
+    edition: 'جمع عبد الرحمن بن محمد بن قاسم، مجمع الملك فهد لطباعة المصحف الشريف، المدينة المنورة، ١٤٢٥هـ (٢٠٠٤م)',
+    roles: [],
+    via: '«المكتبة الشاملة» (الكتاب رقم ٧٢٨٩ فيها، وترقيمه مثل الكتاب المطبوع)',
+  },
+  {
+    // the year: «انتقل إلى رحمة الله تعالى صباح اليوم الخميس الموافق ٢٧ محرم ١٤٢٠ه» («مجلة البحوث الإسلامية»
+    // 56/373, Shamela 8322 page 25397)
+    id: 'majmu-fatawa-ibn-baz',
+    title: 'مجموع فتاوى ومقالات متنوعة',
+    by: 'ابن باز',
+    about: 'فتاوى ابن باز ومقالاته.',
+    author: 'عبد العزيز بن عبد الله بن باز',
+    died: 1420,
+    edition: 'جمع وإشراف محمد بن سعد الشويعر، رئاسة إدارة البحوث العلمية والإفتاء بالمملكة العربية السعودية، في ثلاثين جزءًا',
+    roles: [],
+    via: '«المكتبة الشاملة» (الكتاب رقم ٢١٥٣٧ فيها، وترقيمه مثل الكتاب المطبوع)',
+  },
+  {
+    // not «أضواء البيان» itself (the library's edition of it is above): the biography printed at the end of the
+    // Dar al-Fikr edition, from 9/469
+    id: 'tarjamat-al-shinqiti',
+    title: 'ترجمة الشيخ محمد الأمين الشنقيطي',
+    by: 'عطية محمد سالم',
+    about: 'ترجمة الشنقيطي، كتبها تلميذه.',
+    author: 'عطية محمد سالم',
+    edition: 'مطبوعة في آخر «أضواء البيان في إيضاح القرآن بالقرآن»، دار الفكر، بيروت، ١٤١٥هـ، المجلد ٩، من الصفحة ٤٦٩',
+    roles: [],
+    via: '«المكتبة الشاملة» (الكتاب رقم ٢٢٩١٨ فيها، وترقيمه مثل الكتاب المطبوع)',
+  },
   {
     id: 'samarrai-tabir',
     ...samarrai,
@@ -344,7 +382,10 @@ const entries: Entry[] = [
 
 export const books: Book[] = entries.map((e) => ({ ...(refById.get(e.id) ?? { id: e.id }), ...titles[e.id], ...e }) as Book);
 
-/** A book quoted only on its printed pages (Entry `title`): it is in neither library.ts nor titles.ts. */
+/**
+ * A book quoted only on its printed pages (Entry `title`): the glossary's books (role «terms»), and the books a
+ * standing quotes (no role; standings.ts). It is in neither library.ts nor titles.ts.
+ */
 export const pageOnly = (b: Pick<Book, 'roles'>) => b.roles.every((r) => r === 'terms');
 
 /** A book by its id, or by the id of one of its sections (the prefix of that section's segment ids). */

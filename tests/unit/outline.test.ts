@@ -2,7 +2,8 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { bookById, books, pageOnly } from '../../src/lib/content/books.ts';
+import { bookById, books, pageOnly, type Book } from '../../src/lib/content/books.ts';
+import { ibnHazmProof, standings, standingWho } from '../../src/lib/content/standings.ts';
 import { devices } from '../../src/lib/content/devices.ts';
 import { library, refById } from '../../src/lib/content/library.ts';
 import { titles } from '../../src/lib/content/titles.ts';
@@ -197,6 +198,46 @@ describe('library index', () => {
         'majmu-fatawa-uthaymin',
       ].map((id) => [id, ['terms']]),
     );
+  });
+});
+
+describe('the claim that the authors are of Ahl al-Sunna (method page)', () => {
+  // the roles whose books give the meaning, rulings or creed: their authors are the claim's
+  const claimed = new Set(['meaning', 'lessons', 'connections', 'conflicts', 'questions', 'definitions', 'terms']);
+  /** the books of such a role whose author has no standing on any of his books (an author is his `author` line) */
+  const unproved = (list: Book[]) =>
+    list.filter(
+      (b) =>
+        [...b.roles, ...(b.sections ?? []).flatMap((x) => x.roles)].some((r) => claimed.has(r)) && !list.some((x) => standings[x.id] && x.author === b.author),
+    );
+  it('rests on a standing on a book of every such author, so a new book of such a role with no proof fails', () => {
+    expect(unproved(books)).toEqual([]);
+    const fresh = { ...bookById.get('siraj')!, id: 'new-tafsir', author: 'مؤلف جديد', roles: ['meaning'] } as Book;
+    expect(unproved([...books, fresh]).map((b) => b.id)).toEqual(['new-tafsir']);
+  });
+  it('gives each author one standing, under a book of the library, quoting one, and a name for the claim', () => {
+    const proved = books.filter((b) => standings[b.id]);
+    // each standing is under a book (not a section), and they are in the library's order
+    expect(Object.keys(standings)).toEqual(proved.map((b) => b.id));
+    for (const [author, list] of Map.groupBy(proved, (b) => b.author))
+      expect(
+        list.map((b) => b.id),
+        author,
+      ).toHaveLength(1);
+    for (const [id, s] of [...Object.entries(standings), ['ibnHazm', ibnHazmProof] as const]) {
+      expect(bookById.get(s.book), id).toBeDefined();
+      expect(s.said, id).toMatch(/^[\u0600-\u06ff«» ،]+$/);
+    }
+    expect(proved.map(standingWho)).toEqual([
+      'الطبري',
+      'ابن كثير',
+      'السعدي',
+      'الذين كتبوا «التفسير الميسر»',
+      'ابن عثيمين',
+      'ابن تيمية',
+      'الشنقيطي',
+      'الذين كتبوا «المختصر في تفسير القرآن الكريم»',
+    ]);
   });
 });
 

@@ -27,7 +27,8 @@ import type { Provenance } from '../lib/provenance.ts';
  * The books read from Shamela, and the Shamela pages of each that the app quotes. `offset` (printed − Shamela), when
  * given, is checked on every page; a book whose numbering skips (front matter in the middle, a second volume) gives
  * none, and each page is keyed by the printed number read from the page itself. `volumes`: a book of several volumes,
- * its pages keyed «{volume}/{page}» («1/52»), as a `Definition` with `vol` cites them.
+ * its pages keyed «{volume}/{page}» («1/52»), as a `Definition` with `vol` cites them; or a book whose front matter
+ * is numbered apart from its body, keyed «المقدمة/{page}» as Shamela names that part.
  */
 export const SHAMELA_BOOKS: Record<string, { shamela: number; pages: number[]; offset?: number; volumes?: true }> = {
   // «أصول في التفسير»: سبب النزول (/8–9), المحكم والمتشابه and موهم التعارض (/38–44), الإسرائيليات (/51–52), and the
@@ -41,7 +42,9 @@ export const SHAMELA_BOOKS: Record<string, { shamela: number; pages: number[]; o
   // الخلفاء الراشدون.
   'sharh-wasitiyya': {
     shamela: 11250,
-    pages: [30, 50, 52, 84, 85, 87, 88, 89, 91, 95, 96, 100, 109, 373, 382, 522, 523, 526, 531, 532, 752, 767, 769],
+    // and 1/10–11: the death years of al-Sa'di and al-Shinqiti, in the biography of Ibn 'Uthaymin at the book's
+    // front (content/people.json)
+    pages: [10, 11, 30, 50, 52, 84, 85, 87, 88, 89, 91, 95, 96, 100, 109, 373, 382, 522, 523, 526, 531, 532, 752, 767, 769],
     volumes: true,
   },
   // «مصطلح الحديث»: الصحيح، الحسن، الضعيف، الإسناد، المتواتر، المرسل، المنقطع، المرفوع، الموقوف، الصحابي، التابعي.
@@ -53,13 +56,28 @@ export const SHAMELA_BOOKS: Record<string, { shamela: number; pages: number[]; o
   'usul-min-ilm-al-usul': { shamela: 9942, pages: [59, 63], offset: 5 },
   // «شرح العقيدة السفارينية»: المعجزة, and the four imams, each named (the offset varies: 10, 12, 15).
   'sharh-safariniyya': { shamela: 9725, pages: [545, 630, 731] },
-  // «مجموع فتاوى ورسائل العثيمين»: التوسل (2/335).
-  'majmu-fatawa-uthaymin': { shamela: 12293, pages: [607], volumes: true },
-  // «الشرح الممتع»: الحنابلة, «أصحاب الإمام أحمد» (7/220).
-  'sharh-mumti': { shamela: 10649, pages: [2785], volumes: true },
+  // «مجموع فتاوى ورسائل العثيمين»: التوسل (2/335); Ibn Baz's foreword to «القواعد المثلى» (3/265–266), Ibn
+  // 'Uthaymin's standing (standings.ts).
+  'majmu-fatawa-uthaymin': { shamela: 12293, pages: [607, 872, 873], volumes: true },
+  // «الشرح الممتع»: الحنابلة, «أصحاب الإمام أحمد» (7/220); Ibn 'Uthaymin's death year, in the closing note (15/525).
+  'sharh-mumti': { shamela: 10649, pages: [2785, 6753], volumes: true },
   // al-Shinqiti's «أضواء البيان»: المالكية (5/116) and الشافعية (5/527), each beside its imam's school, in his own words
   // (after the passage he quotes has closed); no book of Ibn 'Uthaymin's ties these two schools to their imams.
   'adwa-al-bayan': { shamela: 20766, pages: [2850, 3261], volumes: true },
+  // The standings (src/lib/content/standings.ts): a scholar's printed words on an author, or on his book's method. Three are
+  // in the library's own editions, in a foreword or preface: al-Sa'di's (Ibn 'Uthaymin's foreword, p. 11), «التفسير
+  // الميسر» (the preface's first rule: Shamela's front-matter page 9, which the print letters «ز») and «المختصر» (the
+  // preface, front-matter page 6).
+  'saadi': { shamela: 42, pages: [4] },
+  'muyassar': { shamela: 1407, pages: [9], volumes: true },
+  'mukhtasar': { shamela: 18102, pages: [5], volumes: true },
+  // Ibn Taymiyya on al-Tabari (13/385), and on Ibn Hazm (4/19, the method page's «ما يُترك عمدًا»).
+  'majmu-fatawa-ibn-taymiyya': { shamela: 7289, pages: [1341, 7024], volumes: true },
+  // Ibn Baz on Ibn Kathir (5/270) and on Ibn Taymiyya (7/178).
+  'majmu-fatawa-ibn-baz': { shamela: 21537, pages: [2262, 3239], volumes: true },
+  // 'Atiyya Salim's biography of al-Shinqiti (9/491), printed at the end of «أضواء البيان» in the Dar al-Fikr
+  // edition; the library's edition of «أضواء البيان» (above) does not print it.
+  'tarjamat-al-shinqiti': { shamela: 22918, pages: [4330], volumes: true },
 };
 
 export type StoredPage = { shamela?: number; text: string; sha256?: string };

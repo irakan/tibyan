@@ -1,5 +1,6 @@
 // definition-verbatim (definitions.ts; spec §2.4, §5): a quote found on its page passes; a quote not on the page, or on
-// another page than the one it cites, fails; then the devices and the five explainer cards as content/ holds them.
+// another page than the one it cites, fails; then the devices, the five explainer cards and the standings as content/
+// holds them.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -7,6 +8,7 @@ import { checkDefinitions, contentPages, definitionError, explainerShapeIssues, 
 import { contentDir } from '../lib/paths.ts';
 import { SHAMELA_BOOKS } from '../build/books.ts';
 import { explainers, type Explainer } from '../../src/lib/content/explainers.ts';
+import { standings } from '../../src/lib/content/standings.ts';
 
 const pages: Record<string, Record<string, { text: string }>> = {
   'usul-tafsir': {
@@ -15,6 +17,8 @@ const pages: Record<string, Record<string, { text: string }>> = {
     '53': { text: 'الإسرائيليات: الأخبار المنقولة عن بني إسرائيل من اليهود وهو الأكثر، أو من النصارى. وتنقسم هذه' },
     '54': { text: 'الأخبار إلى ثلاثة أنواع' },
   },
+  // a library book's own front matter, stored for a standing, numbered apart from its body
+  muyassar: { 'المقدمة/9': { text: '١) تفسير الآيات وَفْق مذهب السلف الصالح في الاعتقاد.' } },
 };
 const segments: Record<string, { id: string; text: string; vol?: string; page?: number; pageMarks?: { at: number; vol?: string; page: number }[] }[]> = {
   'ibn-uthaymin': [
@@ -65,6 +69,15 @@ describe('definition-verbatim', () => {
     expect(definitionError(q(qibla, 'ibn-uthaymin', 349, { segmentsAllowed: true }, '2'), src)).toMatch(/not on vol 2 p\. 349/);
     expect(definitionError(q('تحويل الكعبة', 'ibn-uthaymin', 349, { segmentsAllowed: true }, '1'), src)).toMatch(/not found verbatim in any/);
   });
+  it("checks a standing on the stored page, even of a library book whose other quotes are its verses' segments", () => {
+    const rule = 'تفسير الآيات وَفْق مذهب السلف الصالح في الاعتقاد';
+    expect(definitionError(q(rule, 'muyassar', 9, { storedOnly: true }, 'المقدمة'), src)).toBeNull();
+    expect(definitionError(q(rule, 'muyassar', 9, { storedOnly: true }, '1'), src)).toMatch(/page 1\/9 is not stored/);
+    expect(definitionError(q('تفسير الآيات وفق مذهب الخلف', 'muyassar', 9, { storedOnly: true }, 'المقدمة'), src)).toMatch(/not found verbatim/);
+    // without the flag, the book's roles decide: «التفسير الميسر» is quoted by its verses' segments
+    expect(definitionError(q(rule, 'muyassar', 9, {}, 'المقدمة'), src)).toMatch(/not a book of role «definitions»/);
+    expect(definitionError(q(rule, 'saadi', 11, { storedOnly: true }), src)).toMatch(/no stored pages for saadi/);
+  });
   it('reports each miss with where it is shown', () => {
     const issues = checkDefinitions([q('فحاول الجمع بينهما', 'usul-tafsir', 46), q('وهو مستحيل', 'usul-tafsir', 46)], src);
     expect(issues).toHaveLength(1);
@@ -113,7 +126,8 @@ describe('the stored pages and the content', () => {
       expect([book.book, book.shamela, book.offset]).toEqual([id, spec.shamela, spec.offset]);
       expect(Object.values(book.pages).map((p) => p.shamela)).toEqual(spec.pages);
       for (const [n, p] of Object.entries(book.pages)) {
-        expect(n, `${id} ${n}`).toMatch(spec.volumes ? /^\d+\/\d+$/ : /^\d+$/);
+        // a volume's number, or the part Shamela names for front matter numbered apart («المقدمة/9»)
+        expect(n, `${id} ${n}`).toMatch(spec.volumes ? /^(?:\d+|المقدمة)\/\d+$/ : /^\d+$/);
         if (spec.offset !== undefined) expect(Number(n), `${id} ${n}`).toBe(p.shamela + spec.offset);
         expect(p.sha256, `${id} ${n}`).toMatch(/^[0-9a-f]{64}$/);
         expect(p.text.length, `${id} ${n}`).toBeGreaterThan(200);
@@ -127,5 +141,15 @@ describe('the stored pages and the content', () => {
       new Set(['unnamed', 'isr', 'muhkam', 'conflict', 'naskh']),
     );
     expect(checkDefinitions(quotes, await contentPages())).toEqual([]);
+  }, 30_000);
+  it('checks every standing and the line on Ibn Hazm on its stored page, and the printed letter of a lettered page', async () => {
+    const quotes = quotesToCheck();
+    const ids = Object.keys(standings).map((id) => `standings.${id}`);
+    expect(ids).toHaveLength(8);
+    expect(quotes.filter((x) => x.storedOnly).map((x) => x.where)).toEqual([...ids, 'method.ibnHazm']);
+    // a page the print letters («ز») shows that letter at its foot, as Shamela serves it
+    const content = await contentPages();
+    for (const [id, { book, vol, page, printed }] of Object.entries(standings).filter(([, s]) => s.printed))
+      expect(content.stored(book)?.[`${vol}/${page}`]?.text, id).toMatch(new RegExp(`- ${printed} -\\s*$`));
   }, 30_000);
 });

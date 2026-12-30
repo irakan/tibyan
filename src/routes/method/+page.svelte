@@ -7,11 +7,12 @@
   import { AI_DIFFERENCE } from '#lib/content/ai-line.ts';
   import { bookById, books, type Book } from '#lib/content/books.ts';
   import { rolesText } from '#lib/content/roles.ts';
-  import { ar } from '#lib/text/arabic.ts';
+  import { ibnHazmProof, standings, standingWho, type Standing } from '#lib/content/standings.ts';
+  import { ar, volPage } from '#lib/text/arabic.ts';
 
   // the books that only define the device labels, or answer the cards' general questions, have their own heading:
-  // they explain no verse
-  const defining = (b: Book) => b.roles.every((r) => r === 'definitions' || r === 'questions');
+  // they explain no verse (a book with no role, quoted only for a standing, is not one of them)
+  const defining = (b: Book) => b.roles.length > 0 && b.roles.every((r) => r === 'definitions' || r === 'questions');
   const definers = books.filter(defining);
   const explained = books.filter((b) => !defining(b));
   /** a book's full title, between «», where the sentence already names its author */
@@ -32,6 +33,33 @@
     }
     return out;
   }
+  // The claim that the authors are of Ahl al-Sunna names whom it covers: the books with a standing (standings.ts),
+  // the scholars first, then the committees; each standing is shown with its book below.
+  const proven = books.filter((b) => standings[b.id]);
+  const covered = [...proven.filter((b) => b.died), ...proven.filter((b) => !b.died)]
+    .map(standingWho)
+    .map((name, i) => (i ? `و${name}` : name))
+    .join('، ');
+  /**
+   * Where a standing's words are printed, in the form of the explanation's sheet (ExSheet `defSource`): «ابن باز،
+   * «مجموع فتاوى ومقالات متنوعة»، المجلد ٥، الصفحة ٢٧٠»; a book by a committee by its title alone; front matter
+   * numbered apart by its part, and a lettered page by its letter: «المقدمة، الصفحة ز».
+   */
+  function source(s: Standing): string {
+    const b = bookById.get(s.book);
+    const at = s.vol && !/^\d+$/.test(s.vol) ? `${s.vol}، الصفحة ${s.printed ?? ar(s.page)}` : s.printed ? `الصفحة ${s.printed}` : volPage(s.vol, s.page);
+    return `${b?.by ? `${b.by}، ` : ''}«${b?.title ?? s.book}»، ${at}`;
+  }
+  /** What a book with no role (quoted only for the standings) gives: its author's words on whom they are about. */
+  function quotedFrom(b: Book): string {
+    const on = [
+      ...Object.entries(standings)
+        .filter(([, s]) => s.book === b.id)
+        .map(([id]) => standingWho(bookById.get(id)!)),
+      ...(ibnHazmProof.book === b.id ? [ibnHazmProof.who!] : []),
+    ];
+    return `يُنقل منه كلامه في ${on.join(' وفي ')} وحده، ولا يُنقل منه شيء في شرح آية.`;
+  }
   /** The text source most of a group's books share: said once, and only the others say their own. */
   function usual(list: Book[]): string {
     const counts = new Map<string, number>();
@@ -39,6 +67,14 @@
     return [...counts].toSorted((x, y) => y[1] - x[1])[0]![0];
   }
 </script>
+
+{#snippet proof(s: Standing)}
+  <figure class="standing">
+    <figcaption>{s.said}:</figcaption>
+    <blockquote>«{s.quote}»</blockquote>
+    <p class="src">{source(s)}</p>
+  </figure>
+{/snippet}
 
 {#snippet list(shown: Book[])}
   <ul class="books">
@@ -63,6 +99,7 @@
                 <span class="title">{b.title}</span>
                 <span class="edition">{b.edition}</span>
                 {#if b.via !== via}<span class="via">مصدر النص: {b.via}</span>{/if}
+                {#if standings[b.id]}{@render proof(standings[b.id]!)}{/if}
               </li>
             {/each}
           </ul>
@@ -81,10 +118,12 @@
               <dt>اختصره</dt>
               <dd>{b.abridgedBy}</dd>
             {/if}
-            <dt>يُؤخذ منه</dt>
-            <dd>
-              {rolesText(b.roles)}{#each b.sections ?? [] as part (part.id)}<span class="part">ومن قسم «{part.name}»: {rolesText(part.roles)}</span>{/each}
-            </dd>
+            {#if b.roles.length}
+              <dt>يُؤخذ منه</dt>
+              <dd>
+                {rolesText(b.roles)}{#each b.sections ?? [] as part (part.id)}<span class="part">ومن قسم «{part.name}»: {rolesText(part.roles)}</span>{/each}
+              </dd>
+            {/if}
             <dt>الطبعة</dt>
             <dd>
               {b.edition}{#if b.editionNote}<span class="ed-note" data-edition-note>{' '}{b.editionNote}</span>{/if}
@@ -92,7 +131,8 @@
             <dt>مصدر النص</dt>
             <dd>{b.via}</dd>
           </dl>
-          {#if b.note}<p class="note">{b.note}</p>{/if}
+          {#if b.note}<p class="note">{b.note}</p>{:else if !b.roles.length}<p class="note">{quotedFrom(b)}</p>{/if}
+          {#if standings[b.id]}{@render proof(standings[b.id]!)}{/if}
         </li>
       {/if}
     {/each}
@@ -127,8 +167,9 @@
           يُنقل كلام ابن كثير من كتاب «<a href="#ibn-kathir">{yasir.title}</a>». وهو {yasir.about}
         </li>
         <li>
-          مؤلفو الكتب التي يُؤخذ منها المعنى والأحكام والعقيدة من أهل السنة والجماعة على منهج السلف (الصحابة ومن تبعهم في القرون الأولى). أما كتب فاضل صالح
-          السامرائي فهي في بيان ألفاظ القرآن وأسلوبه، فيُؤخذ منها ما يذكره في اختيار هذه الكلمة أو هذا الترتيب، والتفصيل مع <a href="#samarrai">كتبه</a> أدناه.
+          مؤلفو الكتب التي يُؤخذ منها المعنى والأحكام والعقيدة من أهل السنة والجماعة على منهج السلف (الصحابة ومن تبعهم في القرون الأولى). وهؤلاء المؤلفون: {covered}.
+          ومع كتاب كلٍّ منهم <a href="#books">أدناه</a> كلامُ عالمٍ فيه أو في منهج كتابه، بحروفه ومع صفحته. أما كتب فاضل صالح السامرائي فهي في بيان ألفاظ القرآن
+          وأسلوبه، فيُؤخذ منها ما يذكره في اختيار هذه الكلمة أو هذا الترتيب، والتفصيل مع <a href="#samarrai">كتبه</a> أدناه.
         </li>
         <li>
           لا يُسمّى في الشرح أحد من الأشاعرة أو الماتريدية أو المعتزلة (فِرَقٌ خالفت السلفَ في صفات الله)، ولا يُعرض قول انفرد به. وما تنقله الكتب عن علماء البلاغة
@@ -189,7 +230,7 @@
       <h2>ما يُترك عمدًا ولماذا</h2>
       <ul class="rules">
         <li>صرف صفات الله وأفعاله عن معناها إلى معنى آخر (ويسمى التأويل)، كقول من قال: غضب الله عقوبته.</li>
-        <li>قولٌ لم يقله إلا مؤلف خالف منهج السلف في صفات الله، كابن حزم.</li>
+        <li>قولٌ لم يقله إلا مؤلف خالف منهج السلف في صفات الله، كابن حزم.{@render proof(ibnHazmProof)}</li>
         <li>
           كل معنى لا دليل عليه إلا حديث لم تتحقق فيه الشروط المذكورة أعلاه. والأخبار الضعيفة (التي لا يُعتمد على نقلها)، ولو بقيت في «{yasir.title}».
         </li>
@@ -454,6 +495,27 @@
     color: var(--ink-2);
     font-size: calc(0.875rem * var(--r));
     line-height: 1.7;
+  }
+  /* a scholar's words on the author (standings.ts): the lead, the words in the books' face, where they are printed */
+  .standing {
+    margin-block: 10px 0;
+    font-size: calc(0.9375rem * var(--r));
+  }
+  .standing figcaption,
+  .standing .src {
+    color: var(--ink-2);
+    line-height: 1.7;
+  }
+  .standing blockquote {
+    margin-block: 4px;
+    padding-inline-start: 12px;
+    border-inline-start: 2px solid var(--line);
+    font-family: var(--read);
+    font-size: var(--read-size);
+    line-height: 2;
+  }
+  .standing .src {
+    font-size: calc(0.875rem * var(--r));
   }
   @media (min-width: 700px) {
     .rules > li,

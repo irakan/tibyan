@@ -1,12 +1,13 @@
 // definition-verbatim (spec §2.4, §5; K7, Q14): every `Definition` the app shows (devices.ts: what a device is, in
 // Ibn 'Uthaymin's words; explainers.ts: every quote under an explainer card's sentences; content/glossary.json: every
-// quote from a book's page under a term's definition, D92) must be found word for word on
+// quote from a book's page under a term's definition, D92; standings.ts: the method page's standings and the proof of
+// its line on Ibn Hazm, a scholar's words on an author) must be found word for word on
 // the page it cites, both sides compared after src/lib/text/normalise.ts (normaliseStrict, by cites.ts `locateIn`: the
 // app's own matcher, which only unifies spaces and drops tatweel and invisible marks).
 //
 // Where a page's text comes from:
-// - a book of role «definitions», «questions» or «terms» (books.ts): its stored pages, content/books/{book}.json,
-//   keyed by printed page («{volume}/{page}» in a book of several volumes)
+// - a book of role «definitions», «questions» or «terms» (books.ts), or any book a standing quotes: its stored pages,
+//   content/books/{book}.json, keyed by printed page («{volume}/{page}» in a book of several volumes)
 //   (pipeline/build/books.ts for the Shamela books; typed from the scan for «شرح البلاغة من كتاب قواعد اللغة
 //   العربية»). A quote may run on from its page onto the next one.
 // - the card on abrogation only (spec §2.4): the per-verse segments of a library book (content/sources), at the
@@ -22,6 +23,7 @@ import { wordCount } from './rules.ts';
 import { devices, type Definition } from '../../src/lib/content/devices.ts';
 import { EXPLAINER_IDS, explainers, type Explainer } from '../../src/lib/content/explainers.ts';
 import { bookById } from '../../src/lib/content/books.ts';
+import { ibnHazmProof, standings as allStandings, type Standing } from '../../src/lib/content/standings.ts';
 import { locateIn, pageAt } from '../../src/lib/content/cites.ts';
 import type { GlossaryTerm, Segment } from '../../src/lib/content/schema.ts';
 
@@ -33,8 +35,11 @@ export type PageSource = {
   /** every per-verse segment of a book (content/sources), for the card that may quote them */
   segments: (book: string) => Pick<Segment, 'id' | 'text' | 'vol' | 'page' | 'pageMarks'>[];
 };
-/** A quote to check, where it is shown, and whether a per-verse segment may back it (the abrogation card). */
-export type Quoted = { where: string; def: Definition; segmentsAllowed?: boolean };
+/**
+ * A quote to check, where it is shown, and whether a per-verse segment may back it (the abrogation card), or only a
+ * stored page, whatever the book's roles (a standing: a library book's own foreword or preface is quoted there).
+ */
+export type Quoted = { where: string; def: Definition; segmentsAllowed?: boolean; storedOnly?: boolean };
 export type DefinitionIssue = { where: string; message: string; text: string };
 
 /** The glossary's entries (content/glossary.json), or none before it is written. */
@@ -46,9 +51,17 @@ const readGlossary = (): GlossaryTerm[] => {
   }
 };
 
+/** A standing's page quote, without what is only shown with it. */
+const pageQuote = ({ quote, book, page, vol }: Standing): Definition => ({ quote, book, page, ...(vol ? { vol } : {}) });
+
 /** Every `Definition` the app shows: the devices' definitions, each explainer card's quotes, sentence by sentence,
- *  and the glossary's quotes from a book's page (D92; its quotes from a verse's books are checked by cards.ts). */
-export function quotesToCheck(cards: Explainer[] = explainers, glossary: GlossaryTerm[] = readGlossary()): Quoted[] {
+ *  the glossary's quotes from a book's page (D92; its quotes from a verse's books are checked by cards.ts), and the
+ *  method page's standings with the proof of its line on Ibn Hazm. */
+export function quotesToCheck(
+  cards: Explainer[] = explainers,
+  glossary: GlossaryTerm[] = readGlossary(),
+  standings: Record<string, Standing> = allStandings,
+): Quoted[] {
   const out: Quoted[] = [];
   for (const d of devices) if (d.definition) out.push({ where: `devices.${d.id}`, def: d.definition });
   for (const c of cards)
@@ -57,17 +70,20 @@ export function quotesToCheck(cards: Explainer[] = explainers, glossary: Glossar
     );
   for (const t of glossary)
     t.definition.forEach((s, i) => (s.quotes ?? []).forEach((def, j) => out.push({ where: `glossary.${t.id}.definition[${i}].quotes[${j}]`, def })));
+  for (const [id, s] of Object.entries(standings)) out.push({ where: `standings.${id}`, def: pageQuote(s), storedOnly: true });
+  out.push({ where: 'method.ibnHazm', def: pageQuote(ibnHazmProof), storedOnly: true });
   return out;
 }
 
 const pageName = (def: Definition) => `${def.vol ? `vol ${def.vol} ` : ''}p. ${def.page}`;
 
 /** What is wrong with a quote against its page, or null when it is there word for word. */
-export function definitionError({ def, segmentsAllowed }: Quoted, src: PageSource): string | null {
+export function definitionError({ def, segmentsAllowed, storedOnly }: Quoted, src: PageSource): string | null {
   const book = bookById.get(def.book);
   if (!book) return `no book «${def.book}» in books.ts`;
-  // the books that define (devices) or answer the cards' questions (explainers): their quoted pages are stored
-  if (book.roles.includes('definitions') || book.roles.includes('questions') || book.roles.includes('terms')) {
+  // the books that define (devices) or answer the cards' questions (explainers), and the pages a standing quotes:
+  // their quoted pages are stored
+  if (storedOnly || book.roles.includes('definitions') || book.roles.includes('questions') || book.roles.includes('terms')) {
     const pages = src.stored(def.book);
     if (!pages) return `no stored pages for ${def.book}: content/books/${def.book}.json`;
     // a book of several volumes keys its pages «{volume}/{page}» (pipeline/build/books.ts)
@@ -166,7 +182,7 @@ if (import.meta.main) {
   for (const i of issues) console.log(`${i.where}: ${i.message}: «${i.text}»`);
   const cards = new Set(quotes.map((q) => q.where.split('.').slice(0, 2).join('.')));
   console.log(
-    `${quotes.length} quotes (${devices.filter((d) => d.definition).length} device definitions; ${EXPLAINER_IDS.length} explainer cards, ${[...cards].filter((c) => c.startsWith('explainers')).length} with quotes; ${quotes.filter((q) => q.where.startsWith('glossary')).length} under ${[...cards].filter((c) => c.startsWith('glossary')).length} glossary terms): ${issues.length ? `${issues.length} issue(s)` : 'all found on their pages'}`,
+    `${quotes.length} quotes (${devices.filter((d) => d.definition).length} device definitions; ${EXPLAINER_IDS.length} explainer cards, ${[...cards].filter((c) => c.startsWith('explainers')).length} with quotes; ${quotes.filter((q) => q.where.startsWith('glossary')).length} under ${[...cards].filter((c) => c.startsWith('glossary')).length} glossary terms; ${quotes.filter((q) => q.where.startsWith('standings.')).length} standings and the line on Ibn Hazm): ${issues.length ? `${issues.length} issue(s)` : 'all found on their pages'}`,
   );
   if (issues.length) process.exit(1);
 }
