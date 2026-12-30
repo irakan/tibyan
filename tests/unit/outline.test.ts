@@ -2,9 +2,10 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { bookById, books } from '../../src/lib/content/books.ts';
+import { bookById, books, pageOnly } from '../../src/lib/content/books.ts';
 import { devices } from '../../src/lib/content/devices.ts';
 import { library, refById } from '../../src/lib/content/library.ts';
+import { titles } from '../../src/lib/content/titles.ts';
 import { roleNames } from '../../src/lib/content/roles.ts';
 import type { Point, Segment, VerseContent, View } from '../../src/lib/content/schema.ts';
 import { disputeAt } from '../../src/lib/explain/dispute.ts';
@@ -156,9 +157,14 @@ describe('disputed hard words', () => {
 });
 
 describe('library index', () => {
-  it('lists every book of books.ts in the same order, with the same parts', () => {
-    expect(library.map((b) => b.id)).toEqual(books.map((b) => b.id));
-    for (const b of books) {
+  it('lists every book of books.ts in the same order, with the same parts, but the books quoted only on a page', () => {
+    expect(library.map((b) => b.id)).toEqual(books.filter((b) => !pageOnly(b)).map((b) => b.id));
+    // those give their own title (books.ts), and the first frame's files hold nothing of them
+    for (const b of books.filter(pageOnly)) {
+      expect([b.title?.length, b.by?.length, titles[b.id]], b.id).toEqual([expect.any(Number), expect.any(Number), undefined]);
+      expect(refById.has(b.id), b.id).toBe(false);
+    }
+    for (const b of books.filter((x) => !pageOnly(x))) {
       const ref = refById.get(b.id)!;
       expect(ref.parts ?? [], b.id).toEqual((b.sections ?? []).map((x) => x.id));
       for (const part of ref.parts ?? []) expect(refById.get(part)).toBe(ref);
@@ -169,7 +175,7 @@ describe('library index', () => {
       books.filter((b) => b.group),
       (b) => b.group!,
     );
-    expect([...groups.keys()]).toEqual(['samarrai']);
+    expect([...groups.keys()]).toEqual(['uthaymin-terms', 'samarrai']);
     for (const [group, list] of groups) {
       const at = books.indexOf(list[0]!);
       expect(books.slice(at, at + list.length), `${group}: together in the library`).toEqual(list);
@@ -179,6 +185,13 @@ describe('library index', () => {
     expect(groups.get('samarrai')).toHaveLength(10);
     expect(groups.get('samarrai')![0]!.roles).toEqual(['eloquence']);
     expect(books.at(-1)!.group).toBe('samarrai');
+    // Ibn 'Uthaymin's books quoted for the glossary alone (D92)
+    expect(groups.get('uthaymin-terms')!.map((b) => [b.id, b.roles])).toEqual(
+      ['sharh-wasitiyya', 'sharh-safariniyya', 'sharh-thalathat-al-usul', 'usul-min-ilm-al-usul', 'mustalah-hadith', 'sharh-mumti'].map((id) => [
+        id,
+        ['terms'],
+      ]),
+    );
   });
 });
 

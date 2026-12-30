@@ -1,10 +1,12 @@
 // definition-verbatim (spec §2.4, §5; K7, Q14): every `Definition` the app shows (devices.ts: what a device is, in
-// Ibn 'Uthaymin's words; explainers.ts: every quote under an explainer card's sentences) must be found word for word on
+// Ibn 'Uthaymin's words; explainers.ts: every quote under an explainer card's sentences; content/glossary.json: every
+// quote from a book's page under a term's definition, D92) must be found word for word on
 // the page it cites, both sides compared after src/lib/text/normalise.ts (normaliseStrict, by cites.ts `locateIn`: the
 // app's own matcher, which only unifies spaces and drops tatweel and invisible marks).
 //
 // Where a page's text comes from:
-// - a book of role «definitions» (books.ts): its stored pages, content/books/{book}.json, keyed by printed page
+// - a book of role «definitions», «questions» or «terms» (books.ts): its stored pages, content/books/{book}.json,
+//   keyed by printed page («{volume}/{page}» in a book of several volumes)
 //   (pipeline/build/books.ts for the Shamela books; typed from the scan for «شرح البلاغة من كتاب قواعد اللغة
 //   العربية»). A quote may run on from its page onto the next one.
 // - the card on abrogation only (spec §2.4): the per-verse segments of a library book (content/sources), at the
@@ -12,6 +14,7 @@
 // It also holds the explainer cards to their shape: the five ids, a title that asks the reader's question (ending in
 // «؟», with no bare technical word), and every sentence over at least one quote and within 35 words (D75).
 // Usage: node pipeline/check/definitions.ts  → prints each miss; exit 1 if there is any.
+import { readFileSync } from 'node:fs';
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { contentDir } from '../lib/paths.ts';
@@ -20,7 +23,7 @@ import { devices, type Definition } from '../../src/lib/content/devices.ts';
 import { EXPLAINER_IDS, explainers, type Explainer } from '../../src/lib/content/explainers.ts';
 import { bookById } from '../../src/lib/content/books.ts';
 import { locateIn, pageAt } from '../../src/lib/content/cites.ts';
-import type { Segment } from '../../src/lib/content/schema.ts';
+import type { GlossaryTerm, Segment } from '../../src/lib/content/schema.ts';
 
 /** A stored book: its pages' texts by printed page (content/books/{book}.json). */
 export type StoredPages = Record<string, { text: string }>;
@@ -34,14 +37,26 @@ export type PageSource = {
 export type Quoted = { where: string; def: Definition; segmentsAllowed?: boolean };
 export type DefinitionIssue = { where: string; message: string; text: string };
 
-/** Every `Definition` the app shows: the devices' definitions, then each explainer card's quotes, sentence by sentence. */
-export function quotesToCheck(cards: Explainer[] = explainers): Quoted[] {
+/** The glossary's entries (content/glossary.json), or none before it is written. */
+const readGlossary = (): GlossaryTerm[] => {
+  try {
+    return JSON.parse(readFileSync(path.join(contentDir, 'glossary.json'), 'utf8')) as GlossaryTerm[];
+  } catch {
+    return [];
+  }
+};
+
+/** Every `Definition` the app shows: the devices' definitions, each explainer card's quotes, sentence by sentence,
+ *  and the glossary's quotes from a book's page (D92; its quotes from a verse's books are checked by cards.ts). */
+export function quotesToCheck(cards: Explainer[] = explainers, glossary: GlossaryTerm[] = readGlossary()): Quoted[] {
   const out: Quoted[] = [];
   for (const d of devices) if (d.definition) out.push({ where: `devices.${d.id}`, def: d.definition });
   for (const c of cards)
     c.body.forEach((s, i) =>
       s.quotes.forEach((def, j) => out.push({ where: `explainers.${c.id}.body[${i}].quotes[${j}]`, def, segmentsAllowed: c.id === 'naskh' })),
     );
+  for (const t of glossary)
+    t.definition.forEach((s, i) => (s.quotes ?? []).forEach((def, j) => out.push({ where: `glossary.${t.id}.definition[${i}].quotes[${j}]`, def })));
   return out;
 }
 
@@ -52,14 +67,16 @@ export function definitionError({ def, segmentsAllowed }: Quoted, src: PageSourc
   const book = bookById.get(def.book);
   if (!book) return `no book «${def.book}» in books.ts`;
   // the books that define (devices) or answer the cards' questions (explainers): their quoted pages are stored
-  if (book.roles.includes('definitions') || book.roles.includes('questions')) {
+  if (book.roles.includes('definitions') || book.roles.includes('questions') || book.roles.includes('terms')) {
     const pages = src.stored(def.book);
     if (!pages) return `no stored pages for ${def.book}: content/books/${def.book}.json`;
-    const page = pages[String(def.page)];
-    if (!page) return `${def.book} page ${def.page} is not stored (stored: ${Object.keys(pages).join(', ')})`;
+    // a book of several volumes keys its pages «{volume}/{page}» (pipeline/build/books.ts)
+    const key = (n: number) => (def.vol ? `${def.vol}/${n}` : String(n));
+    const page = pages[key(def.page)];
+    if (!page) return `${def.book} page ${key(def.page)} is not stored (stored: ${Object.keys(pages).join(', ')})`;
     if (locateIn(page.text, def.quote)) return null;
     // a quote that starts on its page and runs on onto the next
-    const next = pages[String(def.page + 1)];
+    const next = pages[key(def.page + 1)];
     if (next) {
       const at = locateIn(`${page.text}\n${next.text}`, def.quote);
       if (at && at.start < page.text.length) return null;
@@ -149,7 +166,7 @@ if (import.meta.main) {
   for (const i of issues) console.log(`${i.where}: ${i.message}: «${i.text}»`);
   const cards = new Set(quotes.map((q) => q.where.split('.').slice(0, 2).join('.')));
   console.log(
-    `${quotes.length} quotes (${devices.filter((d) => d.definition).length} device definitions; ${EXPLAINER_IDS.length} explainer cards, ${[...cards].filter((c) => c.startsWith('explainers')).length} with quotes): ${issues.length ? `${issues.length} issue(s)` : 'all found on their pages'}`,
+    `${quotes.length} quotes (${devices.filter((d) => d.definition).length} device definitions; ${EXPLAINER_IDS.length} explainer cards, ${[...cards].filter((c) => c.startsWith('explainers')).length} with quotes; ${quotes.filter((q) => q.where.startsWith('glossary')).length} under ${[...cards].filter((c) => c.startsWith('glossary')).length} glossary terms): ${issues.length ? `${issues.length} issue(s)` : 'all found on their pages'}`,
   );
   if (issues.length) process.exit(1);
 }

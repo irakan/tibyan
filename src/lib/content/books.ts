@@ -17,7 +17,8 @@ export type Role =
   | 'intro'
   | 'reasons'
   | 'definitions'
-  | 'questions';
+  | 'questions'
+  | 'terms';
 
 type Entry = {
   id: string;
@@ -41,6 +42,13 @@ type Entry = {
   roles: Role[];
   /** how the text reached us */
   via: string;
+  /**
+   * A book quoted only on its printed pages (role «terms», the glossary's definitions): none of its words are segments,
+   * so no source line names it and the original texts never order it. It is left out of library.ts and titles.ts,
+   * which the explanation's first frame loads, and gives its full title, and its author's short name, here.
+   */
+  title?: string;
+  by?: string;
   note?: string;
   /**
    * Parts of the book quoted as segments of their own, under their own id prefix and a narrower role
@@ -68,6 +76,22 @@ const samarrai = {
   roles: ['eloquence'],
   about: 'من كتب فاضل صالح السامرائي في اللغة العربية وأسلوب القرآن.',
   note: 'فاضل صالح السامرائي عالم معاصر في اللغة العربية، وكتبه هذه في بيان ألفاظ القرآن وأسلوبه. يُنقل منها في «ما قاله العلماء في ألفاظ الآية» وحده: ما يذكره في سبب اختيار الكلمة أو ترتيب الكلام. ولا يُنقل ما ينقله هو عن غيره.',
+} satisfies Partial<Entry>;
+
+/**
+ * Ibn 'Uthaymin's books quoted for the glossary (D92): what a term of creed, fiqh or hadith means, sects included,
+ * where no tafsir book of the library defines it. Each is quoted on its printed page (content/books/{id}.json).
+ */
+const uthayminTerms = {
+  group: 'uthaymin-terms',
+  author: 'محمد بن صالح العثيمين',
+  by: 'ابن عثيمين',
+  died: 1421,
+  roles: ['terms'],
+  about: 'من كتب محمد بن صالح العثيمين في العقيدة والفقه والحديث.',
+  note: 'يُنقل منها تعريف المصطلح الذي لم يُعرِّفه كتاب من كتب التفسير هنا، من مصطلحات العقيدة والفقه والحديث وأسماء الفرق، بعبارته.',
+  // each book's number there is in pipeline/build/books.ts and its stored pages (content/books/{id}.json)
+  via: '«المكتبة الشاملة»، وترقيمها فيها مثل الكتب المطبوعة',
 } satisfies Partial<Entry>;
 
 const entries: Entry[] = [
@@ -141,9 +165,9 @@ const entries: Entry[] = [
     author: 'محمد بن صالح العثيمين',
     died: 1421,
     edition: 'المكتبة الإسلامية، الطبعة الأولى، ١٤٢٢هـ (٢٠٠١م)',
-    roles: ['definitions', 'questions'],
+    roles: ['definitions', 'questions', 'terms'],
     via: '«المكتبة الشاملة» (الكتاب رقم ٢١٧٩٦ فيها، وترقيمه مثل الكتاب المطبوع)',
-    note: 'يُنقل منه تعريف ما لم يُعرِّفه «شرح البلاغة من كتاب قواعد اللغة العربية» من أسماء الأساليب، وجوابُه عن أسئلة عامة عن القرآن، مثل: «هل يمكن أن تختلف آيات القرآن؟».',
+    note: 'يُنقل منه تعريف ما لم يُعرِّفه «شرح البلاغة من كتاب قواعد اللغة العربية» من أسماء الأساليب، وجوابُه عن أسئلة عامة عن القرآن، مثل: «هل يمكن أن تختلف آيات القرآن؟»، وتعريف بعض مصطلحات علوم القرآن، مثل: «سبب النزول».',
   },
   {
     // Ibn Taymiyya (D85, spec K5, K7, Q7): his rule on what the Quran leaves unnamed, and on reports from the books of
@@ -159,6 +183,42 @@ const entries: Entry[] = [
     note: 'يُنقل منه جوابُه عن أسئلة عامة عن القرآن، مثل: «لماذا لا نبحث عمّا لم يسمّه القرآن؟»، ولا يُنقل منه شيء في شرح آية بعينها.',
   },
   {
+    id: 'sharh-wasitiyya',
+    title: 'شرح العقيدة الواسطية',
+    ...uthayminTerms,
+    edition: 'دار ابن الجوزي، الطبعة السادسة، ١٤٢١هـ، في جزأين',
+  },
+  {
+    id: 'sharh-safariniyya',
+    title: 'شرح العقيدة السفارينية',
+    ...uthayminTerms,
+    edition: 'دار الوطن، الرياض، الطبعة الأولى، ١٤٢٦هـ',
+  },
+  {
+    id: 'sharh-thalathat-al-usul',
+    title: 'شرح ثلاثة الأصول',
+    ...uthayminTerms,
+    edition: 'دار الثريا، الطبعة الرابعة، ١٤٢٤هـ (٢٠٠٤م)',
+  },
+  {
+    id: 'usul-min-ilm-al-usul',
+    title: 'الأصول من علم الأصول',
+    ...uthayminTerms,
+    edition: 'دار ابن الجوزي، الطبعة الرابعة، ١٤٣٠هـ (٢٠٠٩م)',
+  },
+  {
+    id: 'mustalah-hadith',
+    title: 'مصطلح الحديث',
+    ...uthayminTerms,
+    edition: 'مكتبة العلم، القاهرة، الطبعة الأولى، ١٤١٥هـ (١٩٩٤م)',
+  },
+  {
+    id: 'sharh-mumti',
+    title: 'الشرح الممتع على زاد المستقنع',
+    ...uthayminTerms,
+    edition: 'دار ابن الجوزي، الطبعة الأولى، ١٤٢٢–١٤٢٨هـ، في خمسة عشر جزءًا',
+  },
+  {
     id: 'daf-iham',
     about: 'كتاب يجيب عن آيات يُظن أنها تتعارض، كتبه محمد الأمين الشنقيطي.',
     author: 'محمد الأمين الشنقيطي',
@@ -167,6 +227,18 @@ const entries: Entry[] = [
     roles: ['conflicts'],
     via: 'النص من موقع tafsir.app (مع «أضواء البيان»)، وأرقام الصفحات من علامات فيه توافق طبعة دار الفكر',
     note: 'يُؤخذ منه جوابه عن آيات يُظن أنها تتعارض فقط، تحت سؤال «كيف يُجمع بين…؟».',
+  },
+  {
+    id: 'adwa-al-bayan',
+    title: 'أضواء البيان في إيضاح القرآن بالقرآن',
+    by: 'الشنقيطي',
+    about: 'كتاب في تفسير القرآن بالقرآن، كتبه محمد الأمين الشنقيطي.',
+    author: 'محمد الأمين الشنقيطي',
+    died: 1393,
+    edition: 'دار عطاءات العلم ودار ابن حزم، الطبعة الخامسة، ١٤٤١هـ (٢٠١٩م)، في سبعة أجزاء',
+    roles: ['terms'],
+    via: '«المكتبة الشاملة» (الكتاب رقم ٢٠٧٦٦ فيها، وترقيمه مثل الكتاب المطبوع)',
+    note: 'يُنقل منه تعريف بعض المصطلحات وحده، مثل: «المالكية» و«الشافعية»، ولا يُنقل منه شيء في شرح آية.',
   },
   {
     id: 'siraj',
@@ -264,7 +336,10 @@ const entries: Entry[] = [
   },
 ];
 
-export const books: Book[] = entries.map((e) => ({ ...refById.get(e.id)!, ...titles[e.id]!, ...e }));
+export const books: Book[] = entries.map((e) => ({ ...(refById.get(e.id) ?? { id: e.id }), ...titles[e.id], ...e }) as Book);
+
+/** A book quoted only on its printed pages (Entry `title`): it is in neither library.ts nor titles.ts. */
+export const pageOnly = (b: Pick<Book, 'roles'>) => b.roles.every((r) => r === 'terms');
 
 /** A book by its id, or by the id of one of its sections (the prefix of that section's segment ids). */
 export const bookById = new Map<string, Book>(books.flatMap((b) => [[b.id, b] as const, ...(b.sections ?? []).map((x) => [x.id, b] as const)]));

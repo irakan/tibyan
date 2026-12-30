@@ -77,7 +77,9 @@ A word of the verse whose meaning is quoted from a book on the Quran's rare word
 _Avoid_: gharib, vocabulary
 
 **Term**:
-A religious or technical word in the explanation that a book defines, tapped to read the definition.
+A religious or technical word in the explanation that a book defines, tapped to read the definition. The definition
+is the verse's own (its books') where they give one, else the one in `content/glossary.json`, which holds each term
+once, from a tafsir book or from one of Ibn 'Uthaymin's books on creed, fiqh and hadith, with its page.
 _Avoid_: glossary entry, jargon
 
 **Previous-verse link** (صلتها بما قبلها):

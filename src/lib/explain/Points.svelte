@@ -154,13 +154,14 @@
 {/each}
 
 {#snippet names(list: string[])}
-  {#each list as h, k (k)}{const card = $derived(ex.people?.holder(h))}{const [lead, waw] = $derived(andSplit(k, list.length))}{lead}{#if card}<span
-        class="and"
-      >
+  {#each list as h, k (k)}{const card = $derived(ex.people?.holder(h))}{const group = $derived(card ? undefined : ex.holderTerm(h))}{const [lead, waw] =
+      $derived(andSplit(k, list.length))}{lead}{#if card}<span class="and">
         {waw}<button type="button" class="hd" aria-haspopup="dialog" onclick={(e) => ex.show({ kind: 'person', id: card.id, tapped: h }, e.currentTarget)}>
           {card.name}
         </button>
-      </span>{honored(card.name, card).slice(card.name.length)}{also(h)}{:else}{waw}{h}{/if}{/each}
+      </span>{honored(card.name, card).slice(card.name.length)}{also(h)}{:else if group}<span class="and">
+        {waw}<button type="button" class="hd" aria-haspopup="dialog" onclick={(e) => ex.show({ kind: 'term', term: group }, e.currentTarget)}>{h}</button>
+      </span>{:else}{waw}{h}{/if}{/each}
 {/snippet}
 
 {#snippet who(v: View)}

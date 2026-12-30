@@ -292,13 +292,6 @@ export function cardsByKey(cards: Card[]): Map<string, string[]> {
   for (const c of cards) for (const a of new Set([c.name, ...c.aliases].map(nameKey))) if (a) byKey.set(a, [...(byKey.get(a) ?? []), c.id]);
   return byKey;
 }
-/** Holders that name a group, not one person. */
-const GROUP_HOLDERS = new Set(
-  ['الخلفاء الأربعة', 'الخلفاء الراشدون', 'الأئمة الأربعة', 'أصحابهم', 'الجمهور', 'المالكية', 'الحنابلة', 'الشافعية', 'الحنفية', 'الظاهرية'].map((w) =>
-    nameKey(w),
-  ),
-);
-
 /**
  * Words whose next word is the speaker (folded, without «و/ف»): «قال», «يرى», a verb that carries its object
  * («فسّره», «رجّحه»: what comes next is who did it), and «قول/رأي/رواية/حديث/تفسير». A bare transitive verb
@@ -381,10 +374,16 @@ export type Doc = { where: string; data: unknown };
 export async function checkPeople(cards: Card[]) {
   const files = await contentFiles();
   const docs = await Promise.all(files.map(async (f) => ({ where: f.where, data: withoutNameMarks(JSON.parse(await readFile(f.file, 'utf8')) as unknown) })));
-  return findPeople(cards, docs);
+  const glossary = await readFile(path.join(contentDir, 'glossary.json'), 'utf8').then(
+    (x) => JSON.parse(x) as { holders?: string[] }[],
+    () => [],
+  );
+  return findPeople(cards, docs, new Set(glossary.flatMap((t) => t.holders ?? [])));
 }
 
-export function findPeople(cards: Card[], docs: Doc[]) {
+/** `groups`: the holder forms a glossary entry opens («الأئمة الأربعة»: content/glossary.json `holders`, D92), which
+ *  name a group, not one person, so they need no person's card. */
+export function findPeople(cards: Card[], docs: Doc[], groups: ReadonlySet<string> = new Set()) {
   const kindOf = new Map(cards.map((c) => [c.id, c.kind]));
   const byKey = cardsByKey(cards);
   const shared = new Map([...byKey].filter(([, ids]) => ids.length > 1));
@@ -580,7 +579,7 @@ export function findPeople(cards: Card[], docs: Doc[]) {
         if ((k === 'holders' || k === 'preferredBy') && Array.isArray(v))
           for (const h of v as string[]) {
             const name = holderNameKey(h);
-            if (!GROUP_HOLDERS.has(name)) found.push({ form: h, where, field: k, card: byKey.get(name)?.[0] });
+            if (!groups.has(h)) found.push({ form: h, where, field: k, card: byKey.get(name)?.[0] });
           }
         else if ((k === 'text' || k === 'q' || k === 'label') && typeof v === 'string') scanText(v, where);
         else walk(v);

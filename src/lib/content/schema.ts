@@ -129,11 +129,30 @@ export const Term = v.object({
 /**
  * The glossary (content/glossary.json, D92): every term defined once, from a book's own words, so a term marked in any
  * verse opens its definition. A verse whose own books define the term shows theirs (its `terms`); any other verse shows
- * this one. `from` is the verse whose sources hold the cited passages.
+ * this one.
  */
+/** A quote from a book's printed page (devices.ts `Definition`): the stored page, content/books/{book}.json. */
+export const PageQuote = v.object({
+  quote: v.pipe(v.string(), v.minLength(3)),
+  book: v.string(),
+  page: v.pipe(v.number(), v.integer()),
+  /** the volume, in a book of several */
+  vol: v.optional(v.string()),
+});
+/** A glossary sentence: over a verse's books (`cites`), or over a book's page where no tafsir book defines the term
+ *  (`quotes`: Ibn 'Uthaymin's books of creed, fiqh and hadith), or both; never over neither. */
+export const GlossarySentence = v.pipe(
+  v.object({ ...Sentence.entries, cites: v.array(Cite), quotes: v.optional(v.array(PageQuote)) }),
+  v.check((s) => s.cites.length > 0 || (s.quotes?.length ?? 0) > 0, 'a glossary sentence rests on no quote'),
+);
 export const GlossaryTerm = v.object({
   ...Term.entries,
-  from: v.pipe(v.string(), v.regex(/^\d{1,3}:\d{1,3}$/)),
+  definition: v.pipe(v.array(GlossarySentence), v.minLength(1)),
+  /** the verse whose books hold the passages its `cites` quote, when it has any */
+  from: v.optional(v.pipe(v.string(), v.regex(/^\d{1,3}:\d{1,3}$/))),
+  /** a group a view is held by: the holder forms, exactly as the verses write them («الأئمة الأربعة»), that open
+   *  this definition from a «قال به» line (no person's card fits a group) */
+  holders: v.optional(v.array(v.string())),
 });
 export const Glossary = v.pipe(
   v.array(GlossaryTerm),

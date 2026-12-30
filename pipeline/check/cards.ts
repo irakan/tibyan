@@ -9,6 +9,7 @@
 //                    creed: a word on anyone's creed rests on a book the reader can check (ADR 0006)
 //   card-cites       a story intro, group or place sentence, or a glossary definition, whose cite does not quote its
 //                    segment exactly (K8, D92)
+//   holder-card      a view's holder or preferredBy name that opens no card, a person's or a glossary group's (D92)
 //   story-file       a story whose range runs outside the finished verses, names a person with no card, or whose title
 //                    or intro breaks a verse rule (isr-phrase and the rest of rules.ts)
 //   place-file       a place named at a verse that is not finished or at words outside it, or disputed at a point that
@@ -23,6 +24,7 @@ import * as v from 'valibot';
 import { contentDir } from '../lib/paths.ts';
 import { checkRules, fold, LAYER_ERRORS, levelOf, type LayerRule, type RulesContext } from './rules.ts';
 import { quoteError } from './verse.ts';
+import { holderLookup } from '../../src/lib/content/holders.ts';
 import {
   Communities,
   Glossary,
@@ -40,12 +42,14 @@ import {
 import { spanFree, type Spanned } from '../../src/lib/content/takhrij-text.ts';
 import { withoutNameMarks } from '../../src/lib/content/tokens.ts';
 
-export type CardRule = 'card-yasir' | 'card-unnamed' | 'card-source' | 'card-cites' | 'story-file' | 'place-file' | 'place-dispute' | 'community-scope';
+export type CardRule =
+  'card-yasir' | 'card-unnamed' | 'card-source' | 'card-cites' | 'holder-card' | 'story-file' | 'place-file' | 'place-dispute' | 'community-scope';
 export const CARD_RULES: CardRule[] = [
   'card-yasir',
   'card-unnamed',
   'card-source',
   'card-cites',
+  'holder-card',
   'story-file',
   'place-file',
   'place-dispute',
@@ -161,6 +165,32 @@ export async function checkCards(input: CardsInput, ctx: CardsContext): Promise<
 
   // the glossary (D92): each definition quotes its book exactly
   for (const t of input.glossary ?? []) await cited(`glossary:${t.id}.definition`, t.definition);
+
+  // the holders (D92): every name a view is held or preferred by opens a card, by the app's own lookup: a person's
+  // (names.ts holder: «مالك في رواية» is Malik), or for a group («الأئمة الأربعة») the glossary entry whose `holders`
+  // lists the form exactly. Never a list of exempt words: a holder with neither is an error.
+  const names = holderLookup(input.people);
+  const groups = new Set((input.glossary ?? []).flatMap((t) => t.holders ?? []));
+  for (const [key, c] of input.verses)
+    for (const [part, list] of [
+      ['points', c.points],
+      ['lessons', c.lessons],
+      ['eloquence', c.eloquence],
+    ] as const)
+      for (const [i, p] of list.entries())
+        for (const [j, vw] of (p.views ?? []).entries())
+          for (const [field, hs] of [
+            ['holders', vw.holders],
+            ['preferredBy', vw.preferredBy ?? []],
+          ] as const)
+            for (const h of hs)
+              if (!names.holder(h) && !groups.has(h))
+                add(
+                  'holder-card',
+                  `${key}:${part}[${i}].views[${j}].${field}`,
+                  'opens no card: give the person a card, or the group a glossary entry that lists this form in `holders`',
+                  h,
+                );
 
   // the places (§3.10)
   for (const pl of input.places ?? []) {

@@ -1,0 +1,14 @@
+{
+ "book": "sharh-safariniyya",
+ "shamela": 9725,
+ "fetchedAt": "2026-12-30T18:12:52.331Z",
+ "offset": 15,
+ "note": "Pages keyed by the printed page, read from the page itself; each page's `shamela` is its Shamela page (shamela.ws/book/9725/{page}). text: the page as served, without the editor's footnotes. sha256: the page's HTML as served (pipeline/build/books.ts).",
+ "pages": {
+  "746": {
+   "shamela": 731,
+   "text": "ثم قال المؤلف رحمه الله تعالى:\n٢٠٦- لا سيما أحمد والنعمان ... ومالك محمد الصنوان\nــ\nالشرح\nقوله: (لا سيما أحمد) ، لا سيما: كلمة يؤتى بها لبيان أن ما بعدها أولى مما قبلها، (أحمد) يعني به ابن حنبل، (النعمان) يعني به أبا حنيفة، (مالك) يعني به مالك بن أنس إمام دار الهجرة، (محمد) : يعني به الشافعي، (الصنوان) لأنه رحمه الله كان مطلبياً، وقد قال النبي عليه الصلاة والسلام: ((إن عم الرجل صنو أبيه)) (١) ، فهو صنوان للرسول عليه الصلاة والسلام، وتراجم هؤلاء الأئمة الأربعة معروفة مشهورة، فلا نطيل بذكرها.",
+   "sha256": "a95a5c6e12ec292d040e916bf914dd591ab40d39e27b05f08631282c71853088"
+  }
+ }
+}

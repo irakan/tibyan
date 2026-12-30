@@ -450,6 +450,7 @@
       <ul class="cx-list">
         {#each card.holders as h, i (i)}
           {const p = $derived(h === 'الميسر' ? null : ex.people?.holder(h))}
+          {const group = $derived(p || h === 'الميسر' ? undefined : ex.holderTerm(h))}
           <li>
             {#if h === 'الميسر'}
               <h3 class="cx-h">التفسير الميسر</h3>
@@ -457,6 +458,14 @@
               <p class="cx-rel">{@render bookBtn('muyassar', 'عن الكتاب')}</p>
             {:else if p}
               {@render personCard(p, 'h3', h)}
+            {:else if group}
+              <h3 class="cx-h">{h}</h3>
+              <p class="cx-line">
+                {#each group.definition as s, j (j)}<Rich text={s.text} />{' '}{/each}
+              </p>
+              <p class="cx-rel">
+                <button type="button" class="bk" onclick={(e) => ex.show({ kind: 'term', term: group }, e.currentTarget)}>نصوص الكتب</button>
+              </p>
             {:else}
               <h3 class="cx-h">{h}</h3>
               <p class="sh-note">لم يُكتب تعريفه بعد.</p>
@@ -501,13 +510,25 @@
       {/if}
     {:else if card.kind === 'term'}
       {const cites = $derived(card.term.definition.flatMap((s) => s.cites))}
+      <!-- a glossary definition may rest on a book's page where no tafsir book defines the term (D92) -->
+      {const pages = $derived(card.term.definition.flatMap((s) => ('quotes' in s ? s.quotes : undefined) ?? []))}
       <p class="sh-text">
         {#each card.term.definition as s, i (i)}<Rich text={s.text} />{' '}{/each}
       </p>
       <p class="sh-note">
-        التعريف بعبارة الذكاء الاصطناعي، و{cites.length === 1 ? 'هذا نصّ الكتاب الذي أُخذ منه بحروفه' : 'هذه نصوص الكتب التي أُخذ منها بحروفها'}.
+        التعريف بعبارة الذكاء الاصطناعي، و{cites.length + pages.length === 1 ? 'هذا نصّ الكتاب الذي أُخذ منه بحروفه' : 'هذه نصوص الكتب التي أُخذ منها بحروفها'}.
       </p>
-      {@render quotes(cites, null, firstOfBook(cites))}
+      {#if cites.length}{@render quotes(cites, null, firstOfBook(cites))}{/if}
+      {#if pages.length}
+        <ul class="quotes">
+          {#each pages as d, j (j)}
+            <li>
+              <blockquote class="quote">{d.quote}</blockquote>
+              <p class="src">{defSource(d)}</p>
+            </li>
+          {/each}
+        </ul>
+      {/if}
     {:else if card.kind === 'word'}
       {const groups = $derived(glossesIn(ex.hardWords, card.run))}
       {const dispute = $derived(disputeIn(card.run))}

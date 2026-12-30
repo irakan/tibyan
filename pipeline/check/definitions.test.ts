@@ -102,18 +102,19 @@ describe('explainer cards: shape', () => {
 });
 
 describe('the stored pages and the content', () => {
-  it('stores each Shamela page under its printed page, the Shamela page plus the book offset', () => {
+  it('stores each Shamela page under its printed page (after its volume in a book of several), the offset held where given', () => {
     for (const [id, spec] of Object.entries(SHAMELA_BOOKS)) {
       const book = JSON.parse(readFileSync(path.join(contentDir, 'books', `${id}.json`), 'utf8')) as {
         book: string;
         shamela: number;
-        offset: number;
+        offset?: number;
         pages: Record<string, { shamela: number; text: string; sha256: string }>;
       };
       expect([book.book, book.shamela, book.offset]).toEqual([id, spec.shamela, spec.offset]);
       expect(Object.values(book.pages).map((p) => p.shamela)).toEqual(spec.pages);
       for (const [n, p] of Object.entries(book.pages)) {
-        expect(Number(n), `${id} ${n}`).toBe(p.shamela + spec.offset);
+        expect(n, `${id} ${n}`).toMatch(spec.volumes ? /^\d+\/\d+$/ : /^\d+$/);
+        if (spec.offset !== undefined) expect(Number(n), `${id} ${n}`).toBe(p.shamela + spec.offset);
         expect(p.sha256, `${id} ${n}`).toMatch(/^[0-9a-f]{64}$/);
         expect(p.text.length, `${id} ${n}`).toBeGreaterThan(200);
       }

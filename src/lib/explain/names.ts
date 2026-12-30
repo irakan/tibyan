@@ -6,6 +6,7 @@
 // Loaded once the explanation is on screen; the files are kept by the service worker. A card file not written yet
 // gives no cards of its kind.
 import type { Community, Person, Place, Point, Story, VerseContent } from '../content/schema.ts';
+import { holderLookup } from '../content/holders.ts';
 import { parseTokens } from '../content/tokens.ts';
 import { loadFile } from '../quran/data.ts';
 import { order } from './point.ts';
@@ -40,24 +41,14 @@ export type NameCards = { people: Person[]; communities?: Community[]; places?: 
 export function indexNames(cards: NameCards): Names {
   const { people: list, communities = [], places = [], stories = [] } = cards;
   const byId = new Map(list.map((p) => [p.id, p]));
-  const alias = new Map<string, string>();
-  for (const p of list) for (const a of p.aliases) if (!alias.has(a)) alias.set(a, p.id);
-  const all = [...alias.keys()].toSorted((x, y) => y.length - x.length);
+  const { holder, qualifier } = holderLookup(list);
   return {
     byId,
     communities: new Map(communities.map((c) => [c.id, c])),
     places: new Map(places.map((p) => [p.id, p])),
     stories: new Map(stories.map((x) => [x.id, x])),
-    holder(h) {
-      const t = h.replace(/^الإمام /, '');
-      const a = all.find((x) => t === x || t.startsWith(`${x} `));
-      return a ? byId.get(alias.get(a)!) : undefined;
-    },
-    qualifier(h) {
-      const t = h.replace(/^الإمام /, '');
-      const a = all.find((x) => t === x || t.startsWith(`${x} `));
-      return a ? t.slice(a.length).trim() : '';
-    },
+    holder,
+    qualifier,
     card(id, tapped) {
       const [kind, rest] = id.split(':') as [string, string | undefined];
       if (rest && (kind === 'community' || kind === 'place')) return { kind, id: rest };

@@ -13,6 +13,8 @@ export const roleNames: Record<string, string> = {
   definitions: 'تعريف أسماء الأساليب',
   // the explainer cards (explainers.ts): each answers one question a reader meets across many verses
   questions: 'الجواب عن أسئلة عامة عن القرآن',
+  // the glossary (content/glossary.json, D92): a term no tafsir book of the library defines
+  terms: 'تعريف المصطلحات',
 };
 
 /** «المعنى، الفوائد والأحكام»: a book's roles as the method page lists them. */

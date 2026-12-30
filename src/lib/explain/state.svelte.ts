@@ -2,7 +2,7 @@
 import { getContext, setContext } from 'svelte';
 import type { DeviceId } from '../content/devices.ts';
 import type { VerseLists } from '../content/lists.ts';
-import type { HardWord, Segment, Sentence, Term, VerseContent } from '../content/schema.ts';
+import type { GlossaryTerm, HardWord, Segment, Sentence, Term, VerseContent } from '../content/schema.ts';
 import { orderSegments, sentences } from './model.ts';
 import { isLong } from './outline.ts';
 import type OriginalsView from './Originals.svelte';
@@ -20,7 +20,7 @@ export type Card =
   | { kind: 'person'; id: string; tapped?: string }
   | { kind: 'holders'; label: string; holders: string[] }
   | { kind: 'book'; id: string }
-  | { kind: 'term'; term: Term }
+  | { kind: 'term'; term: Term | GlossaryTerm }
   | { kind: 'word'; run: [number, number] }
   | { kind: 'device'; id: DeviceId }
   | { kind: 'link'; key: string; note?: Sentence }
@@ -73,10 +73,15 @@ export class Explain {
   sights: Map<string, Set<string>> = $state.raw(new Map());
   /** the glossary (content/glossary.json, D92), loaded with the names: a term this verse's books do not define opens
    *  its definition from there */
-  glossary: Map<string, Term> = $state.raw(new Map());
+  glossary: Map<string, GlossaryTerm> = $state.raw(new Map());
   /** the definition a term mark opens: this verse's own, else the glossary's */
-  term(id: string): Term | undefined {
+  term(id: string): Term | GlossaryTerm | undefined {
     return this.terms.get(id) ?? this.glossary.get(id);
+  }
+  /** the glossary entry a group holder opens («الأئمة الأربعة»): the one whose `holders` lists the form exactly */
+  holderTerm(h: string): GlossaryTerm | undefined {
+    for (const t of this.glossary.values()) if (t.holders?.includes(h)) return t;
+    return undefined;
   }
   /** where to return after jumping to a source span (view.ts) */
   returnTo: HTMLElement | null = $state(null);

@@ -19,7 +19,7 @@
 //    them the file is 292 KB, without them 161 KB, and every word of the Quran renders the same
 //    (equal advance widths for all 83,668 words and identical pixels, checked in Chromium).
 // 3. Noto Naskh Arabic (the scholars' exact words: quotes, the books' texts, definitions, glosses): wght 400–700 kept,
-//    subset to Arabic and punctuation.
+//    subset to Arabic and punctuation, and the honorific ligatures the books' texts carry (honorifics.ts).
 // 4. Noto Sans Arabic (Tibyan's own wording and the whole interface, design A): wdth pinned at 100, wght 380–700 kept
 //    (380 is the body weight in dark mode, where light text on a dark ground looks heavier), subset like Naskh.
 //    Downloaded from google/fonts at a pinned commit (version 2.012), with its OFL licence.
@@ -31,6 +31,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { contentDir, repoRoot, sourcesDir } from '../lib/paths.ts';
 import { recordProvenance, sha256 } from '../lib/provenance.ts';
+import { HONORIFIC_LIGATURES } from './honorifics.ts';
 
 const out = path.join(repoRoot, 'static', 'fonts');
 const fontsSrc = path.join(sourcesDir, 'fonts');
@@ -87,7 +88,8 @@ async function digitalKhatt(): Promise<void> {
 
 const NASKH_URL = 'https://raw.githubusercontent.com/google/fonts/main/ofl/notonaskharabic/';
 // the Arabic interface subset shared by Naskh and Sans: Basic Latin, the Arabic blocks, punctuation and the ornate
-// parentheses ﴿﴾, the Arabic ligature signs (ﷺ and its kin)
+// parentheses ﴿﴾, the Arabic ligature signs (ﷺ and its kin). Naskh adds the honorific ligatures the books' texts
+// carry (honorifics.ts).
 const UI_CODE_POINTS = [
   ...range(0x20, 0x7e),
   0xa0, 0xab, 0xb7, 0xbb, 0xd7,
@@ -114,7 +116,7 @@ async function naskh(): Promise<void> {
     await recordProvenance(dir, { file, url, fetchedAt: new Date().toISOString(), sha256: sha256(buf), bytes: buf.byteLength });
   }
   const list = path.join(work, 'naskh.txt');
-  await writeFile(list, UI_CODE_POINTS.map(hex).join('\n'));
+  await writeFile(list, [...UI_CODE_POINTS, ...HONORIFIC_LIGATURES].map(hex).join('\n'));
   fonttools('static', path.join(dir, 'NotoNaskhArabic[wght].ttf'), path.join(out, 'naskh.woff2'), list, 'wght=400:700');
   await copyFile(path.join(dir, 'OFL.txt'), path.join(out, 'OFL-noto-naskh-arabic.txt'));
   console.log(`noto naskh arabic: ${(await stat(path.join(out, 'naskh.woff2'))).size} bytes`);

@@ -3,7 +3,7 @@
  "shamela": 12081,
  "fetchedAt": "2026-12-24T11:25:36.455Z",
  "offset": 1,
- "note": "Pages keyed by the printed page; the Shamela page is printed − 1 (shamela.ws/book/12081/{page}). text: the page as served, without the editor's footnotes. sha256: the page's HTML as served (pipeline/build/books.ts).",
+ "note": "Pages keyed by the printed page, read from the page itself; each page's `shamela` is its Shamela page (shamela.ws/book/12081/{page}). text: the page as served, without the editor's footnotes. sha256: the page's HTML as served (pipeline/build/books.ts).",
  "pages": {
   "42": {
    "shamela": 41,

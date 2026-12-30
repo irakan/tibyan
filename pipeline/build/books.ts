@@ -23,18 +23,42 @@ import { shamelaPages } from '../lib/sources.ts';
 import type { Provenance } from '../lib/provenance.ts';
 
 /** The books of role «definitions» read from Shamela, and the Shamela pages of each that the app quotes. */
-export const SHAMELA_BOOKS: Record<string, { shamela: number; pages: number[]; offset: number }> = {
-  // «أصول في التفسير»: المحكم والمتشابه and موهم التعارض (/38–44), الإسرائيليات (/51–52), and the two device
-  // definitions (الإظهار في موضع الإضمار /55, الالتفات /58). Printed = Shamela + 2 (spec §2.4: /38→40 … /58→60).
-  'usul-tafsir': { shamela: 21796, pages: [38, 39, 40, 41, 42, 43, 44, 51, 52, 55, 58], offset: 2 },
+/**
+ * The books read from Shamela, and the Shamela pages of each that the app quotes. `offset` (printed − Shamela), when
+ * given, is checked on every page; a book whose numbering skips (front matter in the middle, a second volume) gives
+ * none, and each page is keyed by the printed number read from the page itself. `volumes`: a book of several volumes,
+ * its pages keyed «{volume}/{page}» («1/52»), as a `Definition` with `vol` cites them.
+ */
+export const SHAMELA_BOOKS: Record<string, { shamela: number; pages: number[]; offset?: number; volumes?: true }> = {
+  // «أصول في التفسير»: سبب النزول (/8–9), المحكم والمتشابه and موهم التعارض (/38–44), الإسرائيليات (/51–52), and the
+  // two device definitions (الإظهار في موضع الإضمار /55, الالتفات /58). Printed = Shamela + 2 (spec §2.4).
+  'usul-tafsir': { shamela: 21796, pages: [8, 9, 38, 39, 40, 41, 42, 43, 44, 51, 52, 55, 58], offset: 2 },
   // «مقدمة في أصول التفسير»: the isra'iliyyat and what the Quran leaves unnamed (/41–42). Printed = Shamela + 1.
   'muqaddima-usul': { shamela: 12081, pages: [41, 42], offset: 1 },
+  // Ibn 'Uthaymin's books quoted for the glossary (content/glossary.json, D92): the terms of creed, fiqh and hadith
+  // that no tafsir book of the library defines, sects included, in his words.
+  // «شرح العقيدة الواسطية», two volumes: Ahl al-Sunna, the sects, تحريف، تعطيل، تكييف، تمثيل، تأويل، تفويض، البدعة،
+  // الخلفاء الراشدون.
+  'sharh-wasitiyya': { shamela: 11250, pages: [30, 50, 52, 84, 85, 87, 88, 89, 91, 95, 96, 100, 109, 522, 523, 526, 531, 532, 767, 769], volumes: true },
+  // «مصطلح الحديث»: الإسناد، المتواتر، المرسل، المنقطع، المرفوع، الموقوف. Printed = Shamela + 2.
+  'mustalah-hadith': { shamela: 21581, pages: [4, 9, 11, 12, 28, 30, 34], offset: 2 },
+  // «شرح ثلاثة الأصول»: مراتب الدين، الإحسان.
+  'sharh-thalathat-al-usul': { shamela: 11257, pages: [50, 173, 174] },
+  // «الأصول من علم الأصول»: الإجماع. Printed = Shamela + 5.
+  'usul-min-ilm-al-usul': { shamela: 9942, pages: [59], offset: 5 },
+  // «شرح العقيدة السفارينية»: الأئمة الأربعة, each named. Printed = Shamela + 15.
+  'sharh-safariniyya': { shamela: 9725, pages: [731], offset: 15 },
+  // «الشرح الممتع»: الحنابلة, «أصحاب الإمام أحمد» (7/220).
+  'sharh-mumti': { shamela: 10649, pages: [2785], volumes: true },
+  // al-Shinqiti's «أضواء البيان»: المالكية (5/116) and الشافعية (5/527), each beside its imam's school, in his own words
+  // (after the passage he quotes has closed); no book of Ibn 'Uthaymin's ties these two schools to their imams.
+  'adwa-al-bayan': { shamela: 20766, pages: [2850, 3261], volumes: true },
 };
 
 export type StoredPage = { shamela?: number; text: string; sha256?: string };
 export type StoredBook = { book: string; pages: Record<string, StoredPage> };
 
-async function build(id: string, { shamela, pages: wanted, offset }: (typeof SHAMELA_BOOKS)[string]): Promise<void> {
+async function build(id: string, { shamela, pages: wanted, offset, volumes }: (typeof SHAMELA_BOOKS)[string]): Promise<void> {
   const dir = path.join(sourcesDir, 'shamela', String(shamela));
   const provenance = JSON.parse(await readFile(path.join(dir, 'provenance.json'), 'utf8')) as Provenance[];
   const fetched = new Map(provenance.map((p) => [p.file, p]));
@@ -44,18 +68,22 @@ async function build(id: string, { shamela, pages: wanted, offset }: (typeof SHA
   const pages: Record<string, StoredPage> = {};
   const times: string[] = [];
   for (const p of found) {
-    if (p.page !== p.id! + offset) throw new Error(`${id}: Shamela page ${p.id} is printed page ${p.page}, not ${p.id! + offset}: the offset is not ${offset}`);
+    if (offset !== undefined && p.page !== p.id! + offset)
+      throw new Error(`${id}: Shamela page ${p.id} is printed page ${p.page}, not ${p.id! + offset}: the offset is not ${offset}`);
+    if (volumes && !p.vol) throw new Error(`${id}: Shamela page ${p.id} names no volume`);
     const prov = fetched.get(`${p.id}.html.gz`);
     if (!prov) throw new Error(`${id}: no provenance for Shamela ${shamela}/${p.id}`);
-    pages[String(p.page)] = { shamela: p.id!, text: p.text, sha256: prov.sha256 };
+    const key = volumes ? `${p.vol}/${p.page}` : String(p.page);
+    if (pages[key]) throw new Error(`${id}: two Shamela pages are printed page ${key}`);
+    pages[key] = { shamela: p.id!, text: p.text, sha256: prov.sha256 };
     times.push(prov.fetchedAt);
   }
   const out = {
     book: id,
     shamela,
     fetchedAt: times.sort()[0],
-    offset,
-    note: `Pages keyed by the printed page; the Shamela page is printed − ${offset} (shamela.ws/book/${shamela}/{page}). text: the page as served, without the editor's footnotes. sha256: the page's HTML as served (pipeline/build/books.ts).`,
+    ...(offset !== undefined ? { offset } : {}),
+    note: `Pages keyed by the printed page${volumes ? ', after its volume («1/52»)' : ''}, read from the page itself; each page's \`shamela\` is its Shamela page (shamela.ws/book/${shamela}/{page}). text: the page as served, without the editor's footnotes. sha256: the page's HTML as served (pipeline/build/books.ts).`,
     pages,
   };
   await mkdir(path.join(contentDir, 'books'), { recursive: true });

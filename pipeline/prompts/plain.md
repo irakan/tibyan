@@ -55,6 +55,11 @@ A wording point asks about what the reader can **see** in the verse, and answers
 A term from tafsir, hadith, fiqh, creed or Quran sciences is either replaced with plain words, or explained in plain
 words **the first time it appears in the verse**, in the same sentence.
 
+A term that this verse's `terms` or the glossary (`content/glossary.json`) defines is also marked (writer.md, «The
+glossary»), so the reader can open a book's own definition. A plain gloss beside it says what that definition says, in
+fewer words, and the same term is glossed the same way in every verse: never a wording of your own that differs from
+the definition or from another verse's gloss.
+
 - «نُسخ حكمها» → «رُفع حكمها وجاء حكم آخر مكانه (وهذا يسمى النسخ)».
 - «سبب النزول» → «الحادثة التي نزلت الآية بسببها».
 - «أهل الكتاب» → «اليهود والنصارى»; «بنو إسرائيل» → «بنو إسرائيل، وهم ذرية يعقوب عليه السلام» (once per verse).

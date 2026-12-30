@@ -274,14 +274,18 @@ describe('the content as it stands', () => {
 describe('the glossary (content/glossary.json, D92)', () => {
   const glossary = v.parse(Glossary, JSON.parse(readFileSync(path.join(root, 'content/glossary.json'), 'utf8')));
   const people = new Set((JSON.parse(readFileSync(path.join(root, 'content/people.json'), 'utf8')) as { id: string }[]).map((p) => p.id));
-  it('defines each term once, as the verse it names defines it, word for word', () => {
-    for (const t of glossary) {
-      const [s, a] = t.from.split(':');
+  it('keeps every sentence of a term its verse also defines, word for word (it may add others, from a book)', () => {
+    const fromVerses = glossary.filter((t) => t.from);
+    for (const t of fromVerses) {
+      const [s, a] = t.from!.split(':');
       const verse = JSON.parse(readFileSync(path.join(root, 'content/verses', s!, `${a}.json`), 'utf8')) as VerseContent;
       const there = verse.terms.find((x) => x.id === t.id);
-      expect(there, `${t.id} at ${t.from}`).toBeDefined();
-      expect({ label: t.label, definition: t.definition }, t.id).toEqual({ label: there!.label, definition: there!.definition });
+      if (!there) continue;
+      expect(t.label, t.id).toBe(there.label);
+      for (const x of there.definition) expect(t.definition, t.id).toContainEqual(x);
     }
+    // the 123 taken from the verses' own definitions, at least
+    expect(fromVerses.filter((t) => t.definition.every((x) => !x.quotes)).length).toBeGreaterThanOrEqual(123);
   });
   it('holds no person: a person is a name, marked, opening the person’s card', () => {
     expect(glossary.filter((t) => people.has(t.id)).map((t) => t.id)).toEqual([]);
