@@ -230,12 +230,12 @@
   }
   /** a source link's words: the Shamela library by name, any other site as the source's link */
   const linkLabel = (url: string) => (/^https?:\/\/(?:www\.)?shamela\.ws\//.test(url) ? 'في المكتبة الشاملة' : 'رابط المصدر');
-  /** the people, groups of people and places a sentence names, for «في هذه الجملة»: each with the card it opens */
+  /** the people, groups of people and places a sentence marks, for «في هذه الجملة»: each with the card it opens */
   function namesIn(s: Sentence): { id: string; name: string }[] {
     const n = ex.people;
     if (!n) return [];
     const ids = new Set<string>();
-    for (const t of parseTokens(s.text)) if (t.kind === 'text') for (const x of n.find(t.text)) ids.add(x.id);
+    for (const t of parseTokens(s.text)) if (t.kind === 'name') ids.add(t.id);
     return [...ids].flatMap((id) => {
       const [kind, rest = ''] = id.split(':');
       const name = kind === 'community' ? n.communities.get(rest)?.name : kind === 'place' ? n.places.get(rest)?.name : n.byId.get(id)?.name;

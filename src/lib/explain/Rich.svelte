@@ -1,12 +1,12 @@
 <script lang="ts">
   // AI text with its inline tokens (D37): Quran words drawn from the Quran data inside ﴿ ﴾, terms as buttons with
-  // the red dotted line (the only buttons inside a sentence, spec §8), and the names the page shows for the first
-  // time dotted too (names.ts: people, groups of people, places). A scholar's words quoted after «قال …:» keep the scholars' face (spec §3).
-  import { parseTokens, quotedText, type Token } from '../content/tokens.ts';
+  // the red dotted line (the only buttons inside a sentence, spec §8), and the names the writer marked, dotted where
+  // the page shows them first (names.ts: people, groups of people, places). A scholar's words quoted after «قال …:» keep the scholars' face (spec §3).
+  import { parseTokens, plainText, quotedText, type Token } from '../content/tokens.ts';
   import { peekSurah } from '../quran/data.ts';
   import { verseRef } from '../text/arabic.ts';
   import { useExplain } from './state.svelte.ts';
-  import { scholarRuns, untatweel } from './text.ts';
+  import { scholarRanges, untatweel } from './text.ts';
 
   /**
    * plain: no buttons and no dotted names, where a control may not hold another (a question's <summary>) or the
@@ -19,24 +19,36 @@
   const firsts = $derived(!plain && sid && ex?.people ? ex.sights.get(sid) : undefined);
 
   type Piece = { text: string; sch?: true; person?: string };
-  /** each top-level text run cut where a scholar's words are quoted, and around each name dotted here */
+  /**
+   * Each top-level text run and name, cut where a scholar's words are quoted. A name is a mark the writer made
+   * (⟦n:id⟧…⟦/n⟧, D92), dotted where the page shows it first; the quotes are found across the whole sentence, so a
+   * name inside a scholar's words keeps the scholars' face.
+   */
   const split = $derived.by(() => {
     const out = new Map<Token, Piece[]>();
     const used = new Set<string>();
+    // the sentence's own words in order, a Quran token or a term standing as one sign, to find the quotes in
+    const flat = tokens.map((t) => (t.kind === 'text' ? t.text : t.kind === 'name' ? plainText(t.children) : '\ufffc')).join('');
+    const quoted = plain ? [] : scholarRanges(flat);
+    let at = 0;
     for (const t of tokens) {
-      if (t.kind !== 'text') continue;
+      const text = t.kind === 'text' ? t.text : t.kind === 'name' ? plainText(t.children) : '\ufffc';
+      const from = at;
+      at += text.length;
+      if (t.kind !== 'text' && t.kind !== 'name') continue;
+      let person: string | undefined;
+      if (t.kind === 'name' && firsts?.has(t.id) && !used.has(t.id)) {
+        used.add(t.id);
+        person = t.id;
+      }
+      // cut at every quote edge inside this run
+      const cuts = [0, ...quoted.flatMap(([a, b]) => [a - from, b - from]).filter((x) => x > 0 && x < text.length), text.length];
       const list: Piece[] = [];
-      for (const r of plain ? [{ text: t.text }] : scholarRuns(t.text)) {
-        const sch = 'sch' in r ? r.sch : undefined;
-        let last = 0;
-        for (const n of firsts ? ex.people!.find(r.text) : []) {
-          if (!firsts!.has(n.id) || used.has(n.id)) continue;
-          used.add(n.id);
-          if (n.at > last) list.push({ text: r.text.slice(last, n.at), sch });
-          list.push({ text: r.text.slice(n.at, n.at + n.len), sch, person: n.id });
-          last = n.at + n.len;
-        }
-        if (last < r.text.length) list.push({ text: r.text.slice(last), sch });
+      for (let k = 0; k + 1 < cuts.length; k++) {
+        const piece = text.slice(cuts[k], cuts[k + 1]);
+        const mid = from + cuts[k]!;
+        const sch = quoted.some(([a, b]) => mid >= a && mid < b) ? (true as const) : undefined;
+        if (piece) list.push({ text: piece, sch, person });
       }
       out.set(t, list);
     }
@@ -51,7 +63,7 @@
 
 {#snippet run(list: Token[])}
   {#each list as t, i (i)}
-    {#if t.kind === 'text'}{#each split.get(t) ?? [{ text: t.text } as Piece] as p, j (j)}{#if p.person}<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions --><span
+    {#if t.kind === 'text' || t.kind === 'name'}{#each split.get(t) ?? [{ text: t.kind === 'text' ? t.text : plainText(t.children) } as Piece] as p, j (j)}{#if p.person}<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions --><span
             class={['pn', 'mk-u', { sch: p.sch }]}
             onclick={(e) => {
               e.stopPropagation();

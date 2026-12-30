@@ -26,6 +26,7 @@ import { checkRules, formatIssue, type Issue, type RulesContent, type RulesConte
 import type { Card } from '../tools/people-check.ts';
 import { VerseContent, SurahIntro, type Point, type Segment, type Sentence, type VerseSources } from '../../src/lib/content/schema.ts';
 import { normaliseStrict, normaliseLoose } from '../../src/lib/text/normalise.ts';
+import { nameMarkErrors, withoutNameMarks } from '../../src/lib/content/tokens.ts';
 import { locate } from '../../src/lib/content/cites.ts';
 import { spanFree, type Spanned } from '../../src/lib/content/takhrij-text.ts';
 import { printCheckAvailable, printErrors } from './yasir-print.ts';
@@ -143,6 +144,27 @@ function ibnKathirFull(segId: string): Promise<string[] | null> {
 let peopleCards: Promise<Card[]> | undefined;
 const people = () => (peopleCards ??= readFile(path.join(contentDir, 'people.json'), 'utf8').then((x) => JSON.parse(x) as Card[]));
 
+/** The cards a name mark may name (D92): people by id, groups and places with their kind before the id. */
+let nameCards: Promise<Set<string>> | undefined;
+const nameIds = () =>
+  (nameCards ??= Promise.all(
+    (['people', 'communities', 'places'] as const).map((f) =>
+      readFile(path.join(contentDir, `${f}.json`), 'utf8').then(
+        (x) => (JSON.parse(x) as { id: string }[]).map((c) => (f === 'people' ? c.id : `${f === 'places' ? 'place' : 'community'}:${c.id}`)),
+        () => [],
+      ),
+    ),
+  ).then((lists) => new Set(lists.flat())));
+
+/**
+ * Content as the rules read it: its name marks checked once here, then taken out, so every rule sees the words as
+ * written (a name mark is a link, not words).
+ */
+async function unmarkedContent(raw: unknown, errors: string[]): Promise<unknown> {
+  errors.push(...nameMarkErrors(raw, await nameIds()));
+  return withoutNameMarks(raw);
+}
+
 /** The stories' ranges (content/stories.json, the knowledge layer's; none yet until WP A6), read once. */
 let storyRanges: Promise<RulesContext['stories']> | undefined;
 const stories = () =>
@@ -185,6 +207,8 @@ async function checkIntro(key: string): Promise<GateResult> {
   } catch (e) {
     return failed(key, [`cannot read content: ${(e as Error).message}`]);
   }
+  const errors: string[] = [];
+  raw = await unmarkedContent(raw, errors);
   const parsed = v.safeParse(SurahIntro, raw);
   if (!parsed.success)
     return failed(
@@ -192,7 +216,6 @@ async function checkIntro(key: string): Promise<GateResult> {
       parsed.issues.slice(0, 20).map((i) => `schema: ${v.getDotPath(i) ?? ''} ${i.message}`),
     );
   const c = parsed.output;
-  const errors: string[] = [];
   if (String(c.surah) !== s) errors.push(`surah ${c.surah} != ${s}`);
   if (c.status === 'ready' && c.points.length === 0) errors.push('ready but no points');
   const sources = JSON.parse(await readFile(path.join(contentDir, 'sources', s, 'intro.json'), 'utf8')) as { segments: VerseSources['segments'] };
@@ -435,6 +458,7 @@ export async function checkVerse(key: string): Promise<GateResult> {
   } catch (e) {
     return failed(key, [`cannot read content: ${(e as Error).message}`]);
   }
+  raw = await unmarkedContent(raw, errors);
   const parsed = v.safeParse(VerseContent, raw);
   if (!parsed.success) {
     return failed(

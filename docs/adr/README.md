@@ -24,6 +24,7 @@ Each record here is one decision that is hard to reverse, would surprise a newco
 - [0020](0020-a-static-site-with-no-accounts.md): A static site that works offline, with no accounts and no server
 - [0021](0021-under-60-kb-of-javascript.md): Under 60 KB of JavaScript for each main screen
 - [0022](0022-licences.md): Code under MIT, the explanations under CC BY-ND, the books with their owners
+- [0023](0023-links-are-marked-never-guessed.md): Links are marked by the writer, never guessed from the words
 
 ## Decision numbers in the code
 
@@ -84,3 +85,5 @@ Comments and briefs cite decisions as `D` numbers (`D82`, `D47`). They come from
 | D85 | The index: its lists, cards, ruling topics and the list of verses that may seem to conflict. | [0010](0010-stories-and-what-the-quran-leaves-unnamed.md), [0011](0011-reasons-for-revelation-from-al-muharrar.md), [0016](0016-lists-and-cards-come-from-checked-content.md) |
 | D86 | A point on the wording is one to three short sentences; the Ibn Kathir passages must equal what al-Yasir prints. | [0008](0008-ibn-kathir-only-through-al-yasir.md) |
 | D88 | A reason for Allah's wording names the scholar who gave it. | [0012](0012-a-reason-names-the-scholar.md) |
+| D92 | Rules are general: links are marked by the writer, never guessed; a check's fixed list is never the only guard. | [0023](0023-links-are-marked-never-guessed.md) |
+| D93 | No word on al-Samarra'i's creed, either way. | [0006](0006-al-samarrai-for-word-choice-only.md) |

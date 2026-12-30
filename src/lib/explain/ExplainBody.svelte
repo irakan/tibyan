@@ -102,7 +102,7 @@
         void import('./names.ts').then(async (m) => {
           const idx = await m.names();
           if (!idx || !ex.content) return;
-          ex.sights = m.firstSights(ex.content, ex.ids, idx);
+          ex.sights = m.firstSights(ex.content, ex.ids);
           ex.people = idx;
         });
     });

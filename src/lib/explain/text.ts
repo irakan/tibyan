@@ -11,7 +11,7 @@ function words(tokens: Token[]): number {
   let n = 0;
   for (const t of tokens) {
     if (t.kind === 'text') n += t.text.split(/\s+/).filter(Boolean).length;
-    else if (t.kind === 'term') n += words(t.children);
+    else if ('children' in t) n += words(t.children);
     else n += t.from === undefined ? 12 : (t.to ?? t.from) - t.from + 1;
   }
   return n;
@@ -49,17 +49,24 @@ export function hardWordRuns(list: HardWord[]): [number, number][] {
 }
 
 /**
- * A text run split where a scholar's words are quoted after «قال …:» («…: «كذا»»): those keep the scholars' face
- * (Naskh) inside a Tibyan sentence (spec §3). `sch` marks the quoted run, with its «» kept.
+ * Where a scholar's words are quoted after «قال …:» («…: «كذا»»): those keep the scholars' face (Naskh) inside a
+ * Tibyan sentence (spec §3). Each range is [start, end) of the quote, its «» included.
  */
+export function scholarRanges(text: string): [number, number][] {
+  return [...text.matchAll(/(:\s?)(«[^«»]+»)/g)].map((m) => {
+    const at = m.index + m[1]!.length;
+    return [at, at + m[2]!.length];
+  });
+}
+
+/** A text run split at those quotes; `sch` marks the quoted run, with its «» kept. */
 export function scholarRuns(text: string): { text: string; sch?: true }[] {
   const out: { text: string; sch?: true }[] = [];
   let last = 0;
-  for (const m of text.matchAll(/(:\s?)(«[^«»]+»)/g)) {
-    const at = m.index + m[1]!.length;
-    if (at > last) out.push({ text: text.slice(last, at) });
-    out.push({ text: m[2]!, sch: true });
-    last = at + m[2]!.length;
+  for (const [a, b] of scholarRanges(text)) {
+    if (a > last) out.push({ text: text.slice(last, a) });
+    out.push({ text: text.slice(a, b), sch: true });
+    last = b;
   }
   if (last < text.length) out.push({ text: text.slice(last) });
   return out;

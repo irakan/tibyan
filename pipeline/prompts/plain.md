@@ -67,8 +67,8 @@ words **the first time it appears in the verse**, in the same sentence.
 
 ## 3. People, books, places, stories
 - **People:** write the name as the reader would say it («قتادة», «ابن عباس رضي الله عنهما»). Don't add biographies to
-  sentences: the app shows a card for every named person (`content/people.json`: who they were, in one plain line). Every
-  person you name must be in that file, or listed in your report as new.
+  sentences: the app shows a card for every named person (`content/people.json`: who they were, in one plain line), once
+  you mark the name (writer.md, «Names»). Every person you name must be in that file, or listed in your report as new.
 - **Groups** are named plainly: «اليهود في المدينة», not «القوم» or «هؤلاء» with nothing before it.
 - **Stories:** when a verse refers to an event, the reader may not know it. The summary or the first meaning point says,
   in a sentence or two, what happened, from the sources only.

@@ -14,6 +14,7 @@ import { placed, writeOut, type Words } from './fihris.ts';
 import { READING_TAG, REASON_TAG, REASON_TAG_LEGACY, REASON_UNPROVEN_GROUP } from './labels.ts';
 import type { Community, Person, Place, Point, Story, SurahIntro, VerseContent } from './schema.ts';
 import { RULING_TOPICS, topicLabels } from './topics.ts';
+import { unmarked } from './tokens.ts';
 import { normaliseLoose } from '../text/normalise.ts';
 
 /** One row of a list: a verse (or a surah's introduction, `${s}:0`, as the app keys it) and where in it to open. */
@@ -263,7 +264,7 @@ const tokens = (text: string) =>
     span: m[3] ? ([Number(m[3]), Number(m[4] ?? m[3])] as [number, number]) : null,
   }));
 /** A heading's own words, Quran tokens out, loose (normalise.ts): for the heading patterns below. */
-const ownLoose = (q: string) => ` ${normaliseLoose(q.replace(/⟦\/?t(?::[a-z0-9-]+)?⟧/g, '').replace(/⟦[^⟧]*⟧/g, ' ⟦⟧ '))} `;
+const ownLoose = (q: string) => ` ${normaliseLoose(unmarked(q).replace(/⟦[^⟧]*⟧/g, ' ⟦⟧ '))} `;
 const allSentences = (p: Point) => [...p.sentences, ...(p.views ?? []).flatMap((vw) => vw.sentences)];
 const segBook = (seg: string) => seg.split(':')[0]!;
 

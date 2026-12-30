@@ -35,6 +35,7 @@ import {
   type VerseContent,
 } from '../../src/lib/content/schema.ts';
 import { spanFree, type Spanned } from '../../src/lib/content/takhrij-text.ts';
+import { withoutNameMarks } from '../../src/lib/content/tokens.ts';
 
 export type CardRule = 'card-yasir' | 'card-unnamed' | 'card-source' | 'card-cites' | 'story-file' | 'place-file' | 'place-dispute' | 'community-scope';
 export const CARD_RULES: CardRule[] = [
@@ -208,7 +209,7 @@ export async function cardIssues(dir = contentDir, rules?: Partial<RulesContext>
   const verses = new Map<string, VerseContent>();
   for (const s of await readdir(path.join(dir, 'verses')))
     for (const f of await readdir(path.join(dir, 'verses', s))) {
-      const c = JSON.parse(await readFile(path.join(dir, 'verses', s, f), 'utf8')) as VerseContent;
+      const c = withoutNameMarks(JSON.parse(await readFile(path.join(dir, 'verses', s, f), 'utf8')) as VerseContent);
       if (c.status === 'ready') verses.set(c.key, c);
     }
   const sources = new Map<string, (Spanned & { id: string })[] | null>();

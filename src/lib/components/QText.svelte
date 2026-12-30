@@ -6,7 +6,7 @@
   import { peekSurah } from '../quran/data.ts';
 
   let { text }: { text: string } = $props();
-  const flat = (list: Token[]): Token[] => list.flatMap((t) => (t.kind === 'term' ? flat(t.children) : [t]));
+  const flat = (list: Token[]): Token[] => list.flatMap((t) => ('children' in t ? flat(t.children) : [t]));
   // a tatweel right before a quote would stretch into the bracket
   const pieces = $derived(flat(parseTokens(text.replace(/\u0640+(?=⟦)/g, ''))));
   function words(t: QuranToken): string {

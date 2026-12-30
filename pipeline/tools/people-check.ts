@@ -35,6 +35,7 @@ import { readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Person } from '../../src/lib/content/schema.ts';
 import { contentDir } from '../lib/paths.ts';
+import { withoutNameMarks } from '../../src/lib/content/tokens.ts';
 
 /** A person card, as content/people.json holds it (the app's schema). */
 export type Card = Person;
@@ -379,7 +380,7 @@ export type Doc = { where: string; data: unknown };
 
 export async function checkPeople(cards: Card[]) {
   const files = await contentFiles();
-  const docs = await Promise.all(files.map(async (f) => ({ where: f.where, data: JSON.parse(await readFile(f.file, 'utf8')) as unknown })));
+  const docs = await Promise.all(files.map(async (f) => ({ where: f.where, data: withoutNameMarks(JSON.parse(await readFile(f.file, 'utf8')) as unknown) })));
   return findPeople(cards, docs);
 }
 

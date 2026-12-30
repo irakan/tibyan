@@ -363,7 +363,7 @@ ExSheet renders each in the existing card family, with «رجوع», a source li
 
 **Naming:** "group" already means the holders of a view in Design A (reviewed-spec §5). The new kind is therefore `community` in code; the reader never sees that word.
 
-**Finding names in text:** `people.ts` finds person names in text. Generalise it to a `names.ts` finder over persons, communities and places, with the same clitic and «ال» rules. Community and place aliases are added to the finder's exemptions, like Quran figures: «بني إسرائيل» is a name wherever it stands.
+**Names in text:** the writer marks every name that has a card (`⟦n:id⟧…⟦/n⟧`: a person's id, «community:…», «place:…»); the app draws only marks (ADR 0023, D92). The finder that matched aliases in the text was removed on 2026-12-30, after it took everyday words for names; its last output became the first marks.
 
 ---
 

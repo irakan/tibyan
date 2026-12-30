@@ -9,8 +9,9 @@ import { minutes, versePart } from '../../src/lib/explain/glance.ts';
 import { verseAround } from '../../src/lib/quran/part.ts';
 import { glossesAt, glossesIn, groupHardWords } from '../../src/lib/explain/glosses.ts';
 import { citePages, pagesLabel, passagePages } from '../../src/lib/explain/pages.ts';
-import { honored, indexNames, indexPeople, type Person } from '../../src/lib/explain/names.ts';
-import { hardWordRuns, paragraphs, scholarRuns, untatweel, wordCount } from '../../src/lib/explain/text.ts';
+import { firstSights, honored, indexNames, indexPeople, type Person } from '../../src/lib/explain/names.ts';
+import { parseTokens, plainText, unmarked } from '../../src/lib/content/tokens.ts';
+import { hardWordRuns, paragraphs, scholarRanges, scholarRuns, untatweel, wordCount } from '../../src/lib/explain/text.ts';
 import { root, sources, surah } from './data.ts';
 
 const WAQF = /[\u06d6-\u06db]/;
@@ -142,33 +143,9 @@ describe('pages: where a quote is printed', () => {
   });
 });
 
-describe('people: who a name in the text is', () => {
+describe('people: the holders of a view', () => {
   const list = JSON.parse(readFileSync(path.join(root, 'content/people.json'), 'utf8')) as Person[];
   const idx = indexPeople(list);
-  const ids = (text: string) => idx.find(text).map((n) => n.id);
-  it('finds a name, with a clitic before it, longest alias first', () => {
-    expect(ids('وقال ابن عباس ومجاهد')).toEqual(['ibn-abbas', 'mujahid']);
-    expect(ids('قال عبد الله بن عباس')).toEqual(['ibn-abbas']);
-  });
-  it('leaves out the books’ own authors, everyday words, and a name carried on with «بن»', () => {
-    expect(ids('قال الطبري')).toEqual([]);
-    expect(ids('هذا قول علي')).toEqual([]);
-    expect(ids('قال مجاهد بن فلان')).toEqual([]);
-  });
-  it('reads a mark as part of its word: «نوحّد» is not Noah, «بِنوحٍ» is, with its marks', () => {
-    expect(ids('ورُوي في تفسيرها: نوحّد ونخاف')).toEqual([]);
-    expect(ids('تَنوحُ الحمامة')).toEqual([]);
-    const spans = (text: string) => idx.find(text).map((n) => text.slice(n.at, n.at + n.len));
-    expect(spans('أرسلنا نوحًا، وقصة نوحٍ، وكفر قومُ نوحٍ بِنوحٍ، وقال مجاهدًا')).toEqual(['نوحًا', 'نوحٍ', 'نوحٍ', 'نوحٍ', 'مجاهدًا']);
-    // the Quran script's letters are letters: «ٱلۡعُرۡوَة» is not ʿUrwa
-    expect(ids('ٱستمسك بٱلعروة')).toEqual([]);
-  });
-  it('leaves a surah’s name, the second half of a longer name, and names that are everyday words', () => {
-    expect(ids('كما قال في سورة يوسف، وفي سورة يونس')).toEqual([]);
-    expect(ids('وهو قول أبي حنيفة وأبي يوسف، وقال فلان بن كعب، وعيسى ابن مريم، وأم موسى')).toEqual(['abu-hanifa', 'abu-yusuf', 'isa', 'umm-musa']);
-    expect(ids('فمن عبد الله وحده، وهو عبد الله ورسوله، وأمسك شيئًا له عروة')).toEqual([]);
-    expect(ids('قال يوسف لأبيه، وقال عبد الرحمن بن أبي بكر')).toEqual(['yusuf']);
-  });
   it('knows the holders of a view, «الإمام» or not', () => {
     expect(idx.holder('الإمام أحمد')?.id).toBe('ahmad');
     expect(idx.holder('ابن عباس في رواية')?.id).toBe('ibn-abbas');
@@ -194,46 +171,45 @@ describe('people: who a name in the text is', () => {
   });
 });
 
-describe('names: people, groups of people and places in the text (knowledge-layer spec §2.5)', () => {
+describe('names: people, groups of people and places, as the writer marked them (D92)', () => {
   const people = JSON.parse(readFileSync(path.join(root, 'content/people.json'), 'utf8')) as Person[];
   const s = { text: 'جملة.', cites: [] };
   const idx = indexNames({
     people,
-    communities: [
-      { id: 'munafiqun', name: 'المنافقون', aliases: ['المنافقون', 'المنافقين'], card: [s] },
-      { id: 'bani-israil', name: 'بنو إسرائيل', aliases: ['بني إسرائيل', 'بنو إسرائيل'], card: [s] },
-    ],
-    places: [
-      { id: 'babil', name: 'بابل', aliases: ['بابل'], named: [{ key: '2:102', words: [30, 30] }], card: [s] },
-      { id: 'misr', name: 'مصر', aliases: ['مصر'], named: [], card: [s] },
-    ],
+    communities: [{ id: 'munafiqun', name: 'المنافقون', aliases: ['المنافقون', 'المنافقين'], card: [s] }],
+    places: [{ id: 'babil', name: 'بابل', aliases: ['بابل'], named: [{ key: '2:102', words: [30, 30] }], card: [s] }],
   });
-  const found = (text: string) => idx.find(text).map((n) => `${n.id}=${text.slice(n.at, n.at + n.len)}`);
-  it('finds a group’s or a place’s name with a clitic, and an «ال» name as «لل»', () => {
-    expect(found('وصف المنافقين، وللمنافقين صفات، والمنافقون كذلك')).toEqual([
-      'community:munafiqun=المنافقين',
-      'community:munafiqun=للمنافقين',
-      'community:munafiqun=المنافقون',
+  const names = (text: string) => parseTokens(text).flatMap((t) => (t.kind === 'name' ? [`${t.id}=${plainText(t.children)}`] : []));
+  it('links only what is marked: a word that looks like a name is text, a marked name is the card it names', () => {
+    expect(names('ورُوي في تفسيرها: نوحّد ونخاف، وقال ابن عباس')).toEqual([]);
+    expect(names('قال ⟦n:ibn-abbas⟧ابن عباس⟦/n⟧ و⟦n:mujahid⟧مجاهد⟦/n⟧، ونزل الملكان ب⟦n:place:babil⟧بابل⟦/n⟧')).toEqual([
+      'ibn-abbas=ابن عباس',
+      'mujahid=مجاهد',
+      'place:babil=بابل',
     ]);
-    expect(found('نزل الملكان ببابل')).toEqual(['place:babil=بابل']);
-    // the writer's marks tell a word from a name: «مُصرّ» (persisting) is not Egypt; a name with marks inside is left
-    expect(found('وهو مُصرّ على ذنبه، ونزلا بِبَابِلَ')).toEqual([]);
-    expect(found('خرجوا من مصرَ إلى بابل')).toEqual(['place:misr=مصرَ', 'place:babil=بابل']);
-    // a place takes no «ًا»: «اهبطوا مصرًا» is any town
-    expect(found('أي: اهبطوا مصرًا من الأمصار، وكونوا منافقين')).toEqual([]);
-    expect(found('لن ترضى عنك المنافقين')).toEqual(['community:munafiqun=المنافقين']);
+    // the words stay as written, marks out
+    expect(unmarked('قال ⟦n:ibn-abbas⟧ابن عباس⟦/n⟧ في ⟦t:taqwa⟧التقوى⟦/t⟧')).toBe('قال ابن عباس في التقوى');
   });
-  it('finds «بني إسرائيل» wherever it stands, as the people and not يعقوب, and still finds يعقوب by his name', () => {
-    expect(found('خاطب الله بني إسرائيل، وهم ذرية يعقوب')).toEqual(['community:bani-israil=بني إسرائيل', 'yaqub=يعقوب']);
-    expect(found('قال بنو إسرائيل')).toEqual(['community:bani-israil=بنو إسرائيل']);
+  it('dots each name where the page shows it first, in the page’s order', () => {
+    const a = { text: 'قال ⟦n:ibn-abbas⟧ابن عباس⟦/n⟧.', cites: [] };
+    const b = { text: 'وقال ⟦n:ibn-abbas⟧ابن عباس⟦/n⟧ و⟦n:community:munafiqun⟧المنافقون⟦/n⟧.', cites: [] };
+    const c = { connections: { verses: [] }, summary: [a], points: [{ q: 'س؟', sentences: [b] }], lessons: [], eloquence: [] };
+    const ids = new Map<object, string>([
+      [a, 's0'],
+      [b, 'p0'],
+    ]);
+    const sights = firstSights(c as unknown as Parameters<typeof firstSights>[0], ids);
+    expect([...sights].map(([k, v]) => `${k}:${[...v].join(',')}`)).toEqual(['s0:ibn-abbas', 'p0:community:munafiqun']);
   });
   it('opens each name’s own card', () => {
     expect(idx.card('community:munafiqun')).toEqual({ kind: 'community', id: 'munafiqun' });
     expect(idx.card('place:babil')).toEqual({ kind: 'place', id: 'babil' });
     expect(idx.card('ibn-abbas', 'ابن عباس')).toEqual({ kind: 'person', id: 'ibn-abbas', tapped: 'ابن عباس' });
   });
-  it('keeps the people’s rules: no source author, no everyday word', () => {
-    expect(found('قال الطبري: هذا قول علي')).toEqual([]);
+  it('finds a scholar’s quoted words across marks, so a name inside them keeps the scholars’ face', () => {
+    const flat = 'قال الطبري: «قال ابن عباس كذا» ثم مضى';
+    const [[from, to]] = scholarRanges(flat) as [[number, number]];
+    expect(flat.slice(from, to)).toBe('«قال ابن عباس كذا»');
   });
 });
 

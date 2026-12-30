@@ -28,6 +28,12 @@ _Avoid_: citation, evidence
 The tie from one sentence of the explanation to its quote.
 _Avoid_: reference, source, footnote
 
+**Mark**:
+The writer's tag around words in a sentence that the reader can tap: a name (`⟦n:ibn-abbas⟧ابن عباس⟦/n⟧`, opening a
+person's, a group's or a place's card) or a term (`⟦t:taqwa⟧التقوى⟦/t⟧`, opening its definition). The app links only
+what is marked (ADR 0023).
+_Avoid_: tag, link, underline (that is how a mark looks)
+
 **Books' texts** (نصوص الكتب):
 The segments shown under the explanation; also all a verse shows when its explanation failed the checks.
 _Avoid_: originals (the word in the code), sources

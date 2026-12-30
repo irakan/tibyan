@@ -178,19 +178,18 @@ function peopleData(): { people: Person[]; ready: { s: number; a: number; v: Peo
   return { people, ready };
 }
 
-/** A Companion named in a verse's summary by a name of two words or more (a single word may be a common word). */
+/** A Companion the writer marked in a verse's summary (⟦n:id⟧…⟦/n⟧, D92), with the words as written. */
 export function companionInSummary(): { s: number; a: number; alias: string; person: Person } {
   const { people, ready } = peopleData();
-  const word = (alias: string) => new RegExp(`(^|[^\\u0621-\\u064a])[وفبكل]?${alias}(?![\\u0621-\\u064a])(?!\\s+(?:بن|ابن)\\s)`);
+  const byId = new Map(people.map((p) => [p.id, p]));
   for (const { s, a, v } of ready) {
     const text = v.summary.map((x) => x.text).join(' ');
-    for (const person of people) {
-      if (person.kind !== 'companion') continue;
-      const alias = person.aliases.find((x) => x.includes(' ') && word(x).test(text));
-      if (alias) return { s, a, alias, person };
+    for (const m of text.matchAll(/⟦n:([a-z0-9-]+)⟧([^⟦]+)⟦\/n⟧/g)) {
+      const person = byId.get(m[1]!);
+      if (person?.kind === 'companion') return { s, a, alias: m[2]!, person };
     }
   }
-  throw new Error('no Companion named in a summary in the build');
+  throw new Error('no Companion marked in a summary in the build');
 }
 
 /** A «قال به» holder whose card is a Companion's, found as the app finds it (people.ts `holder`): the longest alias
