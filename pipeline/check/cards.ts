@@ -10,6 +10,7 @@
 //   card-cites       a story intro, group or place sentence, or a glossary definition, whose cite does not quote its
 //                    segment exactly (K8, D92)
 //   holder-card      a view's holder or preferredBy name that opens no card, a person's or a glossary group's (D92)
+//   card-marks       a glossary definition whose name mark names no card, or is left open (D92)
 //   story-file       a story whose range runs outside the finished verses, names a person with no card, or whose title
 //                    or intro breaks a verse rule (isr-phrase and the rest of rules.ts)
 //   place-file       a place named at a verse that is not finished or at words outside it, or disputed at a point that
@@ -40,16 +41,26 @@ import {
   type VerseContent,
 } from '../../src/lib/content/schema.ts';
 import { spanFree, type Spanned } from '../../src/lib/content/takhrij-text.ts';
-import { withoutNameMarks } from '../../src/lib/content/tokens.ts';
+import { nameMarkErrors, withoutNameMarks } from '../../src/lib/content/tokens.ts';
 
 export type CardRule =
-  'card-yasir' | 'card-unnamed' | 'card-source' | 'card-cites' | 'holder-card' | 'story-file' | 'place-file' | 'place-dispute' | 'community-scope';
+  | 'card-yasir'
+  | 'card-unnamed'
+  | 'card-source'
+  | 'card-cites'
+  | 'holder-card'
+  | 'card-marks'
+  | 'story-file'
+  | 'place-file'
+  | 'place-dispute'
+  | 'community-scope';
 export const CARD_RULES: CardRule[] = [
   'card-yasir',
   'card-unnamed',
   'card-source',
   'card-cites',
   'holder-card',
+  'card-marks',
   'story-file',
   'place-file',
   'place-dispute',
@@ -163,8 +174,19 @@ export async function checkCards(input: CardsInput, ctx: CardsContext): Promise<
     });
   }
 
-  // the glossary (D92): each definition quotes its book exactly
-  for (const t of input.glossary ?? []) await cited(`glossary:${t.id}.definition`, t.definition);
+  // the glossary (D92): each definition quotes its book exactly, and each name it marks opens a card
+  const cardIds = new Set([
+    ...input.people.map((p) => p.id),
+    ...(input.communities ?? []).map((c) => `community:${c.id}`),
+    ...(input.places ?? []).map((p) => `place:${p.id}`),
+  ]);
+  for (const t of input.glossary ?? []) {
+    await cited(`glossary:${t.id}.definition`, t.definition);
+    for (const e of nameMarkErrors(t.definition, cardIds, `glossary:${t.id}.definition`)) {
+      const at = e.indexOf(': ');
+      add('card-marks', e.slice(0, at), e.slice(at + 2), t.label);
+    }
+  }
 
   // the holders (D92): every name a view is held or preferred by opens a card, by the app's own lookup: a person's
   // (names.ts holder: «مالك في رواية» is Malik), or for a group («الأئمة الأربعة») the glossary entry whose `holders`

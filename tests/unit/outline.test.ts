@@ -187,10 +187,15 @@ describe('library index', () => {
     expect(books.at(-1)!.group).toBe('samarrai');
     // Ibn 'Uthaymin's books quoted for the glossary alone (D92)
     expect(groups.get('uthaymin-terms')!.map((b) => [b.id, b.roles])).toEqual(
-      ['sharh-wasitiyya', 'sharh-safariniyya', 'sharh-thalathat-al-usul', 'usul-min-ilm-al-usul', 'mustalah-hadith', 'sharh-mumti'].map((id) => [
-        id,
-        ['terms'],
-      ]),
+      [
+        'sharh-wasitiyya',
+        'sharh-safariniyya',
+        'sharh-thalathat-al-usul',
+        'usul-min-ilm-al-usul',
+        'mustalah-hadith',
+        'sharh-mumti',
+        'majmu-fatawa-uthaymin',
+      ].map((id) => [id, ['terms']]),
     );
   });
 });

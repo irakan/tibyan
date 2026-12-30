@@ -159,6 +159,25 @@ describe('community-scope (groups)', () => {
   });
 });
 
+describe('card-cites, card-marks, holder-card (the glossary, D92)', () => {
+  const term = (text: string, quote?: string) => ({ id: 'baqara-qissa', label: 'قصة البقرة', definition: [s(text, quote)] });
+  const held = (holders: string[]) =>
+    new Map([['2:67', verse('2:67', [{ q: 'س؟', views: [{ label: 'قول', holders, sentences: [s('ج.')] }] }] as VerseContent['points'])]]);
+  it('fails a definition whose quote is not in its segment, or whose name mark names no card', async () => {
+    expect(await run({ glossary: [term('قصة البقرة.')] })).toEqual([]);
+    expect((await run({ glossary: [term('قصة البقرة.', 'قصة الحوت')] })).map((i) => i.rule)).toEqual(['card-cites']);
+    expect((await run({ glossary: [term('رواها ⟦n:nobody⟧فلان⟦/n⟧.')] })).map((i) => [i.rule, i.where])).toEqual([
+      ['card-marks', 'glossary:baqara-qissa.definition[0].text'],
+    ]);
+    expect(await run({ people: [person()], glossary: [term('رواها ⟦n:x⟧فلان⟦/n⟧.')] })).toEqual([]);
+  });
+  it('fails a holder that opens neither a person nor a glossary entry listing it', async () => {
+    expect((await run({ verses: held(['المالكية']) })).map((i) => [i.rule, i.text])).toEqual([['holder-card', 'المالكية']]);
+    expect(await run({ verses: held(['المالكية']), glossary: [{ ...term('قصة البقرة.'), holders: ['المالكية'] }] })).toEqual([]);
+    expect(await run({ verses: held(['فلان']), people: [person()] })).toEqual([]);
+  });
+});
+
 describe('the cards as content/ holds them', () => {
   it('passes every card (A1 named al-Yasir in the 16 sources spec §1 listed; A7 wrote the groups and places)', async () => {
     expect((await cardIssues()).filter((i) => i.level === 'error')).toEqual([]);

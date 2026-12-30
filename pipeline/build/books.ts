@@ -39,15 +39,22 @@ export const SHAMELA_BOOKS: Record<string, { shamela: number; pages: number[]; o
   // that no tafsir book of the library defines, sects included, in his words.
   // «شرح العقيدة الواسطية», two volumes: Ahl al-Sunna, the sects, تحريف، تعطيل، تكييف، تمثيل، تأويل، تفويض، البدعة،
   // الخلفاء الراشدون.
-  'sharh-wasitiyya': { shamela: 11250, pages: [30, 50, 52, 84, 85, 87, 88, 89, 91, 95, 96, 100, 109, 522, 523, 526, 531, 532, 767, 769], volumes: true },
-  // «مصطلح الحديث»: الإسناد، المتواتر، المرسل، المنقطع، المرفوع، الموقوف. Printed = Shamela + 2.
-  'mustalah-hadith': { shamela: 21581, pages: [4, 9, 11, 12, 28, 30, 34], offset: 2 },
-  // «شرح ثلاثة الأصول»: مراتب الدين، الإحسان.
-  'sharh-thalathat-al-usul': { shamela: 11257, pages: [50, 173, 174] },
-  // «الأصول من علم الأصول»: الإجماع. Printed = Shamela + 5.
-  'usul-min-ilm-al-usul': { shamela: 9942, pages: [59], offset: 5 },
-  // «شرح العقيدة السفارينية»: الأئمة الأربعة, each named. Printed = Shamela + 15.
-  'sharh-safariniyya': { shamela: 9725, pages: [731], offset: 15 },
+  'sharh-wasitiyya': {
+    shamela: 11250,
+    pages: [30, 50, 52, 84, 85, 87, 88, 89, 91, 95, 96, 100, 109, 373, 382, 522, 523, 526, 531, 532, 752, 767, 769],
+    volumes: true,
+  },
+  // «مصطلح الحديث»: الصحيح، الحسن، الضعيف، الإسناد، المتواتر، المرسل، المنقطع، المرفوع، الموقوف، الصحابي، التابعي.
+  // Printed = Shamela + 2.
+  'mustalah-hadith': { shamela: 21581, pages: [4, 6, 7, 8, 9, 10, 11, 12, 28, 30, 31, 33, 34], offset: 2 },
+  // «شرح ثلاثة الأصول»: مراتب الدين، آيات الأنبياء، الإحسان.
+  'sharh-thalathat-al-usul': { shamela: 11257, pages: [50, 109, 173, 174] },
+  // «الأصول من علم الأصول»: الإجماع، القياس. Printed = Shamela + 5.
+  'usul-min-ilm-al-usul': { shamela: 9942, pages: [59, 63], offset: 5 },
+  // «شرح العقيدة السفارينية»: المعجزة, and the four imams, each named (the offset varies: 10, 12, 15).
+  'sharh-safariniyya': { shamela: 9725, pages: [545, 630, 731] },
+  // «مجموع فتاوى ورسائل العثيمين»: التوسل (2/335).
+  'majmu-fatawa-uthaymin': { shamela: 12293, pages: [607], volumes: true },
   // «الشرح الممتع»: الحنابلة, «أصحاب الإمام أحمد» (7/220).
   'sharh-mumti': { shamela: 10649, pages: [2785], volumes: true },
   // al-Shinqiti's «أضواء البيان»: المالكية (5/116) and الشافعية (5/527), each beside its imam's school, in his own words
