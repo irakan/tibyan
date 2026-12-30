@@ -4,6 +4,9 @@
 // rules.ts LAYER_ERRORS is turned on:
 //   card-yasir       a person card whose source cites `ibn-kathir:` without naming «اليسير في اختصار تفسير ابن كثير» (D82)
 //   card-unnamed     a person card with `identifies` that does not say the Quran did not name him («لم يسمِّ»; K5)
+//   card-source      a person card that shows the reader no source (every part of its `source` is a repo file), unless
+//                    it is an author's card made from the library's record of his book; and never one that speaks of
+//                    creed: a word on anyone's creed rests on a book the reader can check (ADR 0006)
 //   card-cites       a story intro, group or place sentence whose cite does not quote its segment exactly (K8)
 //   story-file       a story whose range runs outside the finished verses, names a person with no card, or whose title
 //                    or intro breaks a verse rule (isr-phrase and the rest of rules.ts)
@@ -33,8 +36,17 @@ import {
 } from '../../src/lib/content/schema.ts';
 import { spanFree, type Spanned } from '../../src/lib/content/takhrij-text.ts';
 
-export type CardRule = 'card-yasir' | 'card-unnamed' | 'card-cites' | 'story-file' | 'place-file' | 'place-dispute' | 'community-scope';
-export const CARD_RULES: CardRule[] = ['card-yasir', 'card-unnamed', 'card-cites', 'story-file', 'place-file', 'place-dispute', 'community-scope'];
+export type CardRule = 'card-yasir' | 'card-unnamed' | 'card-source' | 'card-cites' | 'story-file' | 'place-file' | 'place-dispute' | 'community-scope';
+export const CARD_RULES: CardRule[] = [
+  'card-yasir',
+  'card-unnamed',
+  'card-source',
+  'card-cites',
+  'story-file',
+  'place-file',
+  'place-dispute',
+  'community-scope',
+];
 const WARN_ONLY = new Set<CardRule>(['place-dispute', 'community-scope']);
 export type CardIssue = { rule: CardRule; level: 'error' | 'warning'; where: string; message: string; text: string };
 
@@ -56,6 +68,10 @@ export type CardsContext = {
 };
 
 const YASIR = 'اليسير في اختصار تفسير ابن كثير';
+/** the parts of a card's source a reader sees: the repo's own files are left out (ExSheet sourceOf) */
+const shown = (source: string) => source.split('؛').filter((x) => x.trim() && !x.includes('src/'));
+/** words on someone's creed or school («أبو موسى الأشعري» is a name, not a school, so «الأشعري» is not here) */
+const CREED = /السلف|العقيد|عقيدت|أهل السن|بدع|الخوارج|الأشاعرة|المعتزل|الجهمي|الرافض|المرجئ|القدري|الماتريدي|التأويل/;
 const TODAY = /(?:^|[^\u0621-\u064a])(?:[وف]?اليوم|في زماننا|[وف]?الان)(?![\u0621-\u064a])/;
 const order = (key: string) => key.split(':').map(Number) as [number, number];
 const own = (text: string) =>
@@ -87,6 +103,15 @@ export async function checkCards(input: CardsInput, ctx: CardsContext): Promise<
   input.people.forEach((p) => {
     if (p.source.includes('ibn-kathir:') && !p.source.includes(YASIR))
       add('card-yasir', `people:${p.id}.source`, `cites ibn-kathir: as «ابن كثير»: name the book it quotes, «${YASIR}» (D82)`, p.source);
+    if (!shown(p.source).length && (p.kind !== 'author' || CREED.test(p.card)))
+      add(
+        'card-source',
+        `people:${p.id}.source`,
+        CREED.test(p.card)
+          ? 'speaks of creed with no source a reader can check: quote a named scholar with book and page, or say only what is proven'
+          : 'shows the reader no source: name the book and page it comes from',
+        p.source,
+      );
     if (p.identifies?.length && !fold(p.card).includes('لم يسم'))
       add(
         'card-unnamed',

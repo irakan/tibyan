@@ -51,6 +51,21 @@ describe('card-yasir, card-unnamed (person cards)', () => {
     });
     expect(r.map((i) => [i.rule, i.where])).toEqual([['card-unnamed', 'people:armiya.card']]);
   });
+  it('fails a card that shows no source, or speaks of creed on our own files only (card-source)', async () => {
+    const r = await run({
+      people: [
+        person({ id: 'a', source: 'src/lib/content/books.ts' }),
+        person({ id: 'b', kind: 'author', source: 'src/lib/content/books.ts' }),
+        person({ id: 'c', kind: 'author', card: 'فلان: عالم يخالف منهج السلف.', source: 'src/lib/content/books.ts (قرار)' }),
+        person({ id: 'd', card: 'فلان: قال الذهبي إنه تلبّس ببدعة.', source: 'الذهبي، سير أعلام النبلاء، ج٧ ص٣٦١؛ src/x.ts' }),
+        person({ id: 'e', card: 'أبو موسى الأشعري: صحابي.' }),
+      ],
+    });
+    expect(r.map((i) => [i.rule, i.where])).toEqual([
+      ['card-source', 'people:a.source'],
+      ['card-source', 'people:c.source'],
+    ]);
+  });
   it('makes a switched card rule an error', async () => {
     const was = LAYER_ERRORS['card-yasir'];
     LAYER_ERRORS['card-yasir'] = true;

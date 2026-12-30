@@ -155,6 +155,20 @@ describe('people: who a name in the text is', () => {
     expect(ids('هذا قول علي')).toEqual([]);
     expect(ids('قال مجاهد بن فلان')).toEqual([]);
   });
+  it('reads a mark as part of its word: «نوحّد» is not Noah, «بِنوحٍ» is, with its marks', () => {
+    expect(ids('ورُوي في تفسيرها: نوحّد ونخاف')).toEqual([]);
+    expect(ids('تَنوحُ الحمامة')).toEqual([]);
+    const spans = (text: string) => idx.find(text).map((n) => text.slice(n.at, n.at + n.len));
+    expect(spans('أرسلنا نوحًا، وقصة نوحٍ، وكفر قومُ نوحٍ بِنوحٍ، وقال مجاهدًا')).toEqual(['نوحًا', 'نوحٍ', 'نوحٍ', 'نوحٍ', 'مجاهدًا']);
+    // the Quran script's letters are letters: «ٱلۡعُرۡوَة» is not ʿUrwa
+    expect(ids('ٱستمسك بٱلعروة')).toEqual([]);
+  });
+  it('leaves a surah’s name, the second half of a longer name, and names that are everyday words', () => {
+    expect(ids('كما قال في سورة يوسف، وفي سورة يونس')).toEqual([]);
+    expect(ids('وهو قول أبي حنيفة وأبي يوسف، وقال فلان بن كعب، وعيسى ابن مريم، وأم موسى')).toEqual(['abu-hanifa', 'abu-yusuf', 'isa', 'umm-musa']);
+    expect(ids('فمن عبد الله وحده، وهو عبد الله ورسوله، وأمسك شيئًا له عروة')).toEqual([]);
+    expect(ids('قال يوسف لأبيه، وقال عبد الرحمن بن أبي بكر')).toEqual(['yusuf']);
+  });
   it('knows the holders of a view, «الإمام» or not', () => {
     expect(idx.holder('الإمام أحمد')?.id).toBe('ahmad');
     expect(idx.holder('ابن عباس في رواية')?.id).toBe('ibn-abbas');
@@ -183,7 +197,10 @@ describe('names: people, groups of people and places in the text (knowledge-laye
       { id: 'munafiqun', name: 'المنافقون', aliases: ['المنافقون', 'المنافقين'], card: [s] },
       { id: 'bani-israil', name: 'بنو إسرائيل', aliases: ['بني إسرائيل', 'بنو إسرائيل'], card: [s] },
     ],
-    places: [{ id: 'babil', name: 'بابل', aliases: ['بابل'], named: [{ key: '2:102', words: [30, 30] }], card: [s] }],
+    places: [
+      { id: 'babil', name: 'بابل', aliases: ['بابل'], named: [{ key: '2:102', words: [30, 30] }], card: [s] },
+      { id: 'misr', name: 'مصر', aliases: ['مصر'], named: [], card: [s] },
+    ],
   });
   const found = (text: string) => idx.find(text).map((n) => `${n.id}=${text.slice(n.at, n.at + n.len)}`);
   it('finds a group’s or a place’s name with a clitic, and an «ال» name as «لل»', () => {
@@ -193,6 +210,12 @@ describe('names: people, groups of people and places in the text (knowledge-laye
       'community:munafiqun=المنافقون',
     ]);
     expect(found('نزل الملكان ببابل')).toEqual(['place:babil=بابل']);
+    // the writer's marks tell a word from a name: «مُصرّ» (persisting) is not Egypt; a name with marks inside is left
+    expect(found('وهو مُصرّ على ذنبه، ونزلا بِبَابِلَ')).toEqual([]);
+    expect(found('خرجوا من مصرَ إلى بابل')).toEqual(['place:misr=مصرَ', 'place:babil=بابل']);
+    // a place takes no «ًا»: «اهبطوا مصرًا» is any town
+    expect(found('أي: اهبطوا مصرًا من الأمصار، وكونوا منافقين')).toEqual([]);
+    expect(found('لن ترضى عنك المنافقين')).toEqual(['community:munafiqun=المنافقين']);
   });
   it('finds «بني إسرائيل» wherever it stands, as the people and not يعقوب, and still finds يعقوب by his name', () => {
     expect(found('خاطب الله بني إسرائيل، وهم ذرية يعقوب')).toEqual(['community:bani-israil=بني إسرائيل', 'yaqub=يعقوب']);

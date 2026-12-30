@@ -218,6 +218,8 @@
         urls: x.match(/https?:\/\/[^\s؛،]+/g) ?? [],
       }));
   }
+  /** a source link's words: the Shamela library by name, any other site as the source's link */
+  const linkLabel = (url: string) => (/^https?:\/\/(?:www\.)?shamela\.ws\//.test(url) ? 'في المكتبة الشاملة' : 'رابط المصدر');
   /** the people, groups of people and places a sentence names, for «في هذه الجملة»: each with the card it opens */
   function namesIn(s: Sentence): { id: string; name: string }[] {
     const n = ex.people;
@@ -355,10 +357,15 @@
     <p class="cx-rel"><span class="quiet">كتابه الذي يُؤخذ منه الشرح:</span> «{@render bookBtn(books[0]!.id, books[0]!.title)}»</p>
   {/if}
   <p class="sh-note cx-note">
-    تعريف قصير بعبارة الذكاء الاصطناعي، من:
-    {#each sourceOf(p) as s, i (i)}{#if i}{'؛ '}{/if}{s.text}{#each s.urls as url (url)}{' '}<a href={url} target="_blank" rel="noopener noreferrer">
-          في المكتبة الشاملة
-        </a>{/each}{/each}
+    {#if sourceOf(p).length}
+      تعريف قصير بعبارة الذكاء الاصطناعي، من:
+      {#each sourceOf(p) as s, i (i)}{#if i}{'؛ '}{/if}{s.text}{#each s.urls as url (url)}{' '}<a href={url} target="_blank" rel="noopener noreferrer">
+            {linkLabel(url)}
+          </a>{/each}{/each}
+    {:else}
+      <!-- an author's card made from the library's own record of the book (books.ts), as the method page shows it -->
+      تعريف قصير بعبارة الذكاء الاصطناعي، من بيانات كتابه في صفحة «كيف كُتب الشرح».
+    {/if}
   </p>
 {/snippet}
 

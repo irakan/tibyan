@@ -774,6 +774,8 @@ WP A6 confirms each against D46: a Prophetic hadith only via al-Yasir's kept tex
 - **Gate:**
   - `card-unnamed` (error): a card with `identifies` contains «لم يسمِّ».
   - `card-yasir` (error): a source citing `ibn-kathir:` names «اليسير في اختصار تفسير ابن كثير» (D82; 16 cards now).
+  - `card-source` (error): a card shows the reader a source (not only a repo file), except an author's card made from the library's record of his book; and a card that speaks of anyone's creed always does.
+- **A word on someone's creed or standing is never ours.** It reports a named scholar, with book and page («قال الذهبي إنه…»). Where no scholar's statement was found, the card says only that, and what is taken from the person's books (ADR 0006).
 - **Fixes:** §6.
 
 ### 4.7 Similar-wording verses (al-Samarra'i)

@@ -183,6 +183,7 @@ export type LayerRule =
   | 'card-cites'
   | 'card-yasir'
   | 'card-unnamed'
+  | 'card-source'
   | 'story-file'
   | 'place-file';
 export const LAYER_ERRORS: Record<LayerRule, boolean> = {
@@ -202,6 +203,7 @@ export const LAYER_ERRORS: Record<LayerRule, boolean> = {
   'card-cites': true,
   'card-yasir': true,
   'card-unnamed': true,
+  'card-source': true,
   'story-file': true,
   'place-file': true,
 };

@@ -6,6 +6,9 @@
 // «الحسن») are not looked for in running text; in a «قال به» line, where nothing else is meant, they are. The names
 // of groups and places are looked for wherever they stand, like the Quran's figures: «بني إسرائيل» is a name in any
 // sentence. A name may carry a clitic (و ف ب ك ل), and one that starts with «ال» may stand as «لل» («للمنافقين»).
+// A mark is part of its word: «نوحّد» is not Noah, «تَنوح» is not either, and a name with marks inside it is not
+// looked for, since the writer's marks are what tell «مُصِرّ» from «مصر»; after a name, marks («نوحٍ») and the
+// accusative «ًا» («مجاهدًا») may stand.
 // Loaded once the explanation is on screen; the files are kept by the service worker. A card file not written yet
 // gives no names of its kind.
 import type { Community, Person, Place, Point, Story, VerseContent } from '../content/schema.ts';
@@ -24,15 +27,19 @@ export const honored = (name: string, p?: Person | null): string => (p?.honorifi
 
 /** the source books' authors: never dotted in running text */
 const SOURCE_AUTHORS = new Set(['tabari', 'ibn-kathir', 'saadi', 'ibn-uthaymin', 'muyassar']);
-/** one-word names that are also everyday words, or a book's short name */
-const COMMON = new Set(
-  (
+/** names that are also everyday words («عروة»: a handle; «عبد الله»: Allah's servant, or «مَن عبد الله»), or a book's short name */
+const COMMON = new Set([
+  ...(
     'علي عليا عمر جابر عطاء مالك أحمد مسلم الأسود الصديق أنس الحسن الحكم الخليل إسرائيل عامر أبي زر الحاكم هاجر يحيى ' +
     'نافع مسروق عطية حمزة مروان وهب سعد أيوب عبيدة أبان الليث شقيق معمر القاسم مصعب اليسير سارة البراء الموفق سالم ' +
-    'حماد منصور حميد ربيعة زفر سمرة الربيع الميسر المختصر محمد معاذ مقسم'
+    'حماد منصور حميد ربيعة زفر سمرة الربيع الميسر المختصر محمد معاذ مقسم عروة'
   ).split(' '),
-);
-const LETTER = '\u0621-\u064a';
+  'عبد الله',
+]);
+/** the letters, the Quran script's own among them («ٱ») */
+const LETTER = '\u0621-\u063f\u0641-\u064a\u066e\u066f\u0671-\u06d3\u06d5\u06ee\u06ef\u06fa-\u06ff';
+/** the harakat, shadda and sukun, the small alif, the Quran script's small signs, and the stretching tatweel */
+const MARK = '\u0640\u064b-\u065f\u0670\u06d6-\u06ed\u08d3-\u08ff';
 
 export type Names = {
   /** the person cards */
@@ -64,14 +71,22 @@ export function indexNames(cards: NameCards): Names {
   const own = new Map<string, string>();
   for (const c of communities) for (const a of c.aliases) if (!own.has(a)) own.set(a, `community:${c.id}`);
   for (const pl of places) for (const a of pl.aliases) if (!own.has(a)) own.set(a, `place:${pl.id}`);
-  const named = new Map([...own, ...[...alias].filter(([a]) => !SOURCE_AUTHORS.has(alias.get(a)!) && !(COMMON.has(a) && !a.includes(' ')) && !own.has(a))]);
+  const named = new Map([...own, ...[...alias].filter(([a]) => !SOURCE_AUTHORS.has(alias.get(a)!) && !COMMON.has(a) && !own.has(a))]);
+  // a kunya as it stands after «عن» or «يا»: «أبي يوسف», «أبا هريرة»
+  for (const [a, id] of named) for (const k of ['أبي', 'أبا']) if (a.startsWith('أبو ') && !named.has(`${k}${a.slice(3)}`)) named.set(`${k}${a.slice(3)}`, id);
   // «ال» names also as «لل» («للمنافقين», «للملائكة»): «ل» before «ال» drops its alif (an entry added here starts
   // with «لل», so the loop, which visits it too, adds nothing more)
   for (const [a, id] of named) if (a.startsWith('ال') && !named.has(`لل${a.slice(2)}`)) named.set(`لل${a.slice(2)}`, id);
   const inText = [...named.keys()].toSorted((x, y) => y.length - x.length);
-  // a name after a word boundary, with a clitic («و», «ف», «ب», «ك», «ل») allowed before it; not when the text
-  // carries the name on with «بن» (a longer name the cards do not know)
-  const re = new RegExp(`(^|[^${LETTER}])([وفبكل]?)(${inText.map(esc).join('|')})(?![${LETTER}])(?!\\s+(?:بن|ابن)\\s)`, 'g');
+  // a name after a word boundary, with a clitic («و», «ف», «ب», «ك», «ل», with its mark) allowed before it; then the
+  // word's end, which the name's span takes in: marks only, or the accusative «ًا»; not when the text carries the
+  // name on with «بن» (a longer name the cards do not know). Not a surah's name («سورة يوسف»), and not the second
+  // half of a longer name the cards do not know: «أبي يوسف» is not يوسف, «فلان بن كعب» not كعب, «ابن مريم» not مريم.
+  const re = new RegExp(
+    `(^|[^${LETTER}${MARK}])((?:[وفبكل][${MARK}]*)?)(?<!(?:سورة|سورتي|أبو|أبي|أبا|أم|ابن|بن|بنت|ابنة)[${MARK}]*\\s+)(${inText.map(esc).join('|')})` +
+      `((?:\u064bا|ا\u064b|[${MARK}]*)(?![${MARK}]*[${LETTER}]))(?!\\s+(?:بن|ابن)\\s)`,
+    'g',
+  );
   return {
     byId,
     communities: new Map(communities.map((c) => [c.id, c])),
@@ -85,7 +100,12 @@ export function indexNames(cards: NameCards): Names {
     find(text) {
       if (!inText.length) return [];
       const out: { at: number; len: number; id: string }[] = [];
-      for (const m of text.matchAll(re)) out.push({ at: m.index + m[1]!.length + m[2]!.length, len: m[3]!.length, id: named.get(m[3]!)! });
+      for (const m of text.matchAll(re)) {
+        const id = named.get(m[3]!)!;
+        // a place takes no «ًا»: «مصرًا» is any town, not Egypt (a group may: «يهودًا»)
+        if (m[4]!.includes('ا') && id.startsWith('place:')) continue;
+        out.push({ at: m.index + m[1]!.length + m[2]!.length, len: m[3]!.length + m[4]!.length, id });
+      }
       return out;
     },
     card(id, tapped) {
