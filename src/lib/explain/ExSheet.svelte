@@ -21,8 +21,8 @@
   import BookText from './BookText.svelte';
   import { rolesText } from '../content/roles.ts';
   import type { Segment, Sentence } from '../content/schema.ts';
-  import { parseTokens } from '../content/tokens.ts';
-  import { loadFihris, peekSurah } from '../quran/data.ts';
+  import { parseTokens, quranTokens } from '../content/tokens.ts';
+  import { loadFihris, loadSurah, peekSurah } from '../quran/data.ts';
   import { parseKey, surahInfo } from '../quran/surahs.ts';
   import { resolvedTheme, SCALES, settings } from '../settings.svelte.ts';
   import { normaliseLoose } from '../text/normalise.ts';
@@ -68,6 +68,16 @@
   const place = $derived(card.kind === 'place' ? ex.people?.places.get(card.id) : undefined);
   const story = $derived(card.kind === 'story' ? ex.people?.stories.get(card.id) : undefined);
   const explainer = $derived(card.kind === 'explainer' ? explainers.find((x) => x.id === card.id) : undefined);
+  /** a device's or an explainer's text quotes verses of any surah: those not loaded yet are loaded, then the card is
+   *  drawn again (peekSurah is not reactive), so a verse never shows as raw code or «…» */
+  const cardTexts = $derived(
+    card.kind === 'device' ? [deviceById.get(card.id)?.plain ?? ''] : card.kind === 'explainer' ? (explainer?.body.map((x) => x.text) ?? []) : [],
+  );
+  let quotedLoaded = $state(0);
+  $effect(() => {
+    const want = [...new Set(cardTexts.flatMap((t) => quranTokens(parseTokens(t)).map((q) => q.s)))].filter((n) => !peekSurah(n));
+    if (want.length) void Promise.allSettled(want.map((n) => loadSurah(n))).then(() => quotedLoaded++);
+  });
   /** the sentences of the card on top, when it is one of these */
   const cardSentences = $derived(community?.card ?? place?.card ?? story?.intro ?? []);
   /** the texts those sentences cite: other verses' sources, loaded when the card opens (not «نصوص الكتب»'s own) */
@@ -556,7 +566,7 @@
         {const def = $derived(d.definition)}
         {const by = $derived(def ? bookById.get(def.book) : undefined)}
         <p class="cx-from"><span class="cx-kind">اسم أسلوب</span></p>
-        <p class="cx-line"><Rich text={d.plain} plain /></p>
+        {#key quotedLoaded}<p class="cx-line"><Rich text={d.plain} plain /></p>{/key}
         <p class="sh-note cx-note">
           الشرح أعلاه بعبارة الذكاء الاصطناعي{def && by ? `، والتعريف تحته من كلام ${by.by ?? by.author} بحروفه` : ''}. واسم الأسلوب زيادة لمن يريده، ويُفهم
           الجواب دونه. واختاره {appNamePlain} ليجد القارئ مواضعه الأخرى في الفهرس.
@@ -656,7 +666,7 @@
         <p class="sh-note">الجواب بعبارة الذكاء الاصطناعي، وتحت كل جملة كلام العالم الذي بُنيت عليه بحروفه.</p>
         {#each explainer.body as x, i (i)}
           <div class="ans-s">
-            <p class="sh-text">{x.text}</p>
+            {#key quotedLoaded}<p class="sh-text"><Rich text={x.text} /></p>{/key}
             <ul class="quotes">
               {#each x.quotes as d, j (j)}
                 <li>

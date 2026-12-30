@@ -189,7 +189,26 @@ test.describe('C6: what the Quran leaves unnamed; what comes from the books of t
     await verse(page, 2, 6);
     const pt = await openPoint(page, 'p3');
     await pt.getByRole('button', { name: xTitle('conflict') }).click();
-    await expect(page.getByRole('dialog', { name: xTitle('conflict') })).toBeVisible();
+    const card = page.getByRole('dialog', { name: xTitle('conflict') });
+    await expect(card).toBeVisible();
+    // the verses it quotes are drawn, never left as their codes (outsider review 2026-12-30)
+    await expect(card.locator('.qr .dk').first()).toBeVisible();
+    await expect(card).not.toContainText('⟦');
+  });
+
+  test('2:29: «هل في القرآن آيات لا يُفهم معناها؟» draws the verses of other surahs it quotes', async ({ page }) => {
+    // a point that carries it (content/verses/2/29.json, `explainer: "muhkam"`)
+    await verse(page, 2, 29);
+    const pt = await openPoint(page, 'p1');
+    const open = pt.getByRole('button', { name: xTitle('muhkam') });
+    await open.scrollIntoViewIfNeeded();
+    await open.click();
+    const card = page.getByRole('dialog', { name: xTitle('muhkam') });
+    await expect(card).toBeVisible();
+    await expect(card).not.toContainText('⟦');
+    // 5:64, 42:11 and 20:5 are loaded when the card opens: none is left as «…»
+    await expect(card.locator('.qr .dk', { hasText: /^…$/ })).toHaveCount(0);
+    expect(await card.locator('.qr .dk').count()).toBeGreaterThanOrEqual(3);
   });
 });
 
