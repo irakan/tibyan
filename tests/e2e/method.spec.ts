@@ -34,9 +34,12 @@ test('al-Samarra’i’s books are one entry, last, with what they are used for 
   await expect(page.getByText(his[0]!.note!)).toHaveCount(1);
   await expect(entry.locator('dd').first()).toHaveText('ما قاله العلماء في ألفاظ الآية');
 
-  // the rules say he is the exception, and lead to the entry
-  const rule = page.locator('.rules li', { hasText: 'مؤلفو الكتب كلهم' });
-  await expect(rule).toContainText(`إلا ${his[0]!.author}`);
+  // the rules say what his books are about and what is taken from them, with no word on his creed either way (ADR 0006), and
+  // lead to the entry
+  const rule = page.locator('.rules li', { hasText: 'مؤلفو الكتب التي يُؤخذ منها المعنى' });
+  await expect(rule).toContainText(`أما كتب ${his[0]!.author} فهي في بيان ألفاظ القرآن وأسلوبه`);
+  await expect(page.locator('main')).not.toContainText('لم نجد للعلماء');
+  await expect(page.locator('main')).not.toContainText('كتب السامرائي.');
   await rule.getByRole('link', { name: 'كتبه' }).click();
   await expect(page).toHaveURL(/#samarrai$/);
   await expect(entry).toBeInViewport();
