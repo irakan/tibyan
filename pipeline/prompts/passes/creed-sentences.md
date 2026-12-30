@@ -18,6 +18,7 @@ Read it alone and ask:
    - Anything eternal beside Allah, or creation without a beginning.
    - Negations that lost their condition, so the sentence says too much.
    - A sentence that reports a deviant view (the Mu'tazila, the Jahmiyya, the philosophers) but, read alone, sounds like Tibyan's own view.
+   - A sentence marked `refutes` (D92): the content check does not read it for wording that explains an attribute away, trusting the writer's mark that it reports such a view only to say it is wrong. Check that it does say so, in its own words, so a reader who lands on it alone cannot take the view as Tibyan's. If it does not, either make it say so or take the mark off.
 2. **Is a disputed creed claim stated in Tibyan's own voice?** Examples are a claim of consensus, or a judgement of kufr. It must name the scholar who makes it.
 3. **Does it misreport its source?**
    - Only check this where something reads wrong.

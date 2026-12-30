@@ -41,6 +41,9 @@ export const Sentence = v.object({
   /** a story detail reported from the books of the Jews and Christians (D47): the app shows «منقول من كتب اليهود
    *  والنصارى» after it (labels.ts ISR_TAG). Kept only as al-Yasir reports it, with a verdict in the same point. */
   isr: v.optional(v.literal(true)),
+  /** the writer's mark (D92): the sentence reports a view that explains an attribute of Allah away, in order to say it is
+   *  wrong (ADR 0007). The creed check then reads it as a refutation; the creed pass checks that it says the view is wrong. */
+  refutes: v.optional(v.literal(true)),
 });
 
 /** One view in a disagreement (D26). */

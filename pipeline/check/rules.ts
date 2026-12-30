@@ -216,7 +216,7 @@ export const formatIssue = (i: Issue) => `${i.where}: [${i.rule}] ${i.message}: 
 
 // Structural types: the parts of the content schema these rules read.
 type Cite = { seg: string; quote: string; full?: true };
-type Sentence = { text: string; cites: Cite[]; isr?: true };
+type Sentence = { text: string; cites: Cite[]; isr?: true; refutes?: true };
 type View = { label: string; holders: string[]; sentences: Sentence[]; isr?: true };
 type Point = {
   q: string;
@@ -871,12 +871,10 @@ async function dropsAttribution(cite: Cite, sentence: string, ctx: RulesContext)
  * Always an error: a figure of speech («مجاز», «استعارة», «كناية عن»), «استولى/الاستيلاء» for الاستواء,
  * «علو مكانة لا علو مكان». About Allah: «هذا تمثيل/تخييل», an attribute given as its effect («اليد: القدرة/النعمة», «الرحمة:
  * إرادة الإنعام», «الغضب: الانتقام/العقوبة», «المحبة: الثواب», «الوجه: الذات», «الحياء: الترك», «ينزل أمره/رحمته/ملك»
- * in the descent, «يأتي أمره/عذابه» in His coming (2:210)). A sentence that refutes the view passes («فقد حرّفه»,
- * «وهذا باطل», «المعطّلة»). «معكم بعلمه» (المعية) is the Salaf's own wording and passes.
+ * in the descent, «يأتي أمره/عذابه» in His coming (2:210)). A sentence that reports such a view to refute it carries the
+ * writer's mark `refutes` and is not read here (D92: no list of refuting words decides it; the creed pass checks that
+ * it says the view is wrong). «معكم بعلمه» (المعية) is the Salaf's own wording and passes.
  */
-const TAWIL_REFUTED = re(
-  'باطل|ابطل|تحريف|‹(?:فقد |وقد |قد )?حرف(?:ه|ها|وا|وه|وها)?›(?! (?:جر|عطف|نفي|الجر|العطف|النفي))|‹[وف]?(?:قد )?(?:اخطا|اخطاوا|الخطا|خطا|غلط|الغلط)›|بلا علم|بغير علم|بلا دليل|عن ظاهر|خلاف الظاهر|انكر|ينكر|ينفي|‹نفي›|نفاه|معطله|ممثله|مشبهه|جهميه|اشاعره|معتزله|متكلمين|اهل التاويل|اهل التعطيل|‹[وف]?(?:اولها|اوله|اولوا|اولوه|اولوها)›|تاويل|لا يجوز|ضلال|بدعه|مبتدع|ليس كذلك|والصواب|والصحيح ان|‹[وف]?(?:رده|ردوه|ردها|ردوا)›',
-);
 const TAWIL_ALWAYS = [
   re('(?<!‹(?:ذو|ذي|ذا|وذو) )‹[وفب]?(?:ال)?مجاز(?:ا|ي|يا)?›|‹[وفب]?المجازيه›'),
   re('‹[وفب]?(?:ال)?استعار(?:ه|ات|يه)›'),
@@ -924,7 +922,6 @@ function negatedBefore(own: string, at: number): boolean {
 /** Wording that explains an attribute away (attribute-tawil), or null. `key` is the verse's, for 2:210. */
 export function attributeTawil(text: string, key?: string): string | null {
   const raw = fold(plain(text));
-  if (TAWIL_REFUTED.test(raw)) return null;
   const own = raw.replace(/«[^»]*»/g, ' «» ');
   for (const r of TAWIL_ALWAYS) {
     const m = r.exec(own);
@@ -2504,7 +2501,7 @@ export async function checkRules(c: RulesContent, ctx: RulesContext): Promise<Is
   // ⟦token⟧ or «…», which the checks leave out)
   // creed wording: an attribute explained away, in Tibyan's own words and the word meanings
   for (const [where, text] of [
-    ...sentences.map((x) => [x.where, x.s.text] as const),
+    ...sentences.filter((x) => !x.s.refutes).map((x) => [x.where, x.s.text] as const),
     ...inline,
     ...(c.hardWords ?? []).map((h, i) => [`hardWords[${i}].gloss`, `${h.text}: ${h.gloss}`] as const),
   ]) {
@@ -2513,7 +2510,7 @@ export async function checkRules(c: RulesContent, ctx: RulesContext): Promise<Is
       add(
         'attribute-tawil',
         where,
-        `an attribute of Allah explained away («${tawil}»): affirm it as He described Himself (D64, the Salaf's creed); if this reports another's view, say it is wrong`,
+        `an attribute of Allah explained away («${tawil}»): affirm it as He described Himself (D64, the Salaf's creed); if this reports another's view to refute it, say it is wrong and mark the sentence \`refutes\``,
         text,
       );
   }

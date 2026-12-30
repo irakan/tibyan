@@ -58,7 +58,8 @@ words **the first time it appears in the verse**, in the same sentence.
 - «نُسخ حكمها» → «رُفع حكمها وجاء حكم آخر مكانه (وهذا يسمى النسخ)».
 - «سبب النزول» → «الحادثة التي نزلت الآية بسببها».
 - «أهل الكتاب» → «اليهود والنصارى»; «بنو إسرائيل» → «بنو إسرائيل، وهم ذرية يعقوب عليه السلام» (once per verse).
-- «الإسرائيليات» → «أخبار منقولة عن كتب اليهود والنصارى، لا يُعرف صدقها».
+- «الإسرائيليات» → «أخبار منقولة عن كتب اليهود والنصارى». The verdict on such a report has one form, Ibn Kathir's (F12):
+  «…، فلا يُصدَّق ولا يُكذَّب»; never «لا يُعرف صدقها», which is not what he says.
 - Hadith: «رواه البخاري» is fine (the app's name card explains who al-Bukhari is). Grades and chain terms (إسناده ضعيف،
   مرسل، موقوف، منكر) become plain words: «في إسناده ضعف، أي: في رواته من لا يُعتمد على حفظه».
 - Fiqh: «واجب، مستحب، مكروه، حرام» are known; anything else (فرض كفاية، المحصَر، الإحصار، التمتع، القِران، الخُلع، العِدّة…)

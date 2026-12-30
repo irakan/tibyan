@@ -824,21 +824,16 @@ describe('attribute-tawil (D64: the Salaf creed in our own words)', () => {
     ] as const)
       expect(attributeTawil(s, key), s).not.toBeNull();
   });
-  it('passes the Salaf wording, a refuted view, and the same words where they are not an attribute', () => {
+  it('passes the Salaf wording, and the same words where they are not an attribute', () => {
     for (const [s, key] of [
       // 2:210 and 2:255 as written now
       ['يأتي الله يوم القيامة للفصل بين عباده إتيانًا حقيقيًا يليق بجلاله، لا تُعلم كيفيته ولا يُسأل عنها، كسائر صفاته.', '2:210'],
-      ['من جعل المراد بإتيان الله إتيانَ أمره فقد حرّف الكلام عن مواضعه، وصرفه عن ظاهره بلا دليل.', '2:210'],
       ['فما أضافه الله إلى نفسه فهو إتيانه بنفسه، وما أضافه إلى أمره فهو إتيان أمره، لأن الصفات لا يُثبت منها إلا ما ورد.', '2:210'],
       ['لا تعارض بين إتيان الله وإتيان أمره', '2:210'],
       ['أي: له العلو على جميع خلقه: فهو العلي بذاته فوق عرشه، والعلي بقهره لجميع المخلوقات، والعلي بقدره لكمال صفاته.', '2:255'],
       ['الكرسي عند عامة أهل السنة والجماعة موضع قدمي الله عز وجل، ولا يعلم كيفيته إلا الله.', '2:255'],
       // المعية: Ibn Kathir's own wording
       ['وهو معكم بعلمه أينما كنتم، وهو فوق عرشه.', undefined],
-      // reported as wrong
-      ['وأوّلها الأشاعرة بالقدرة، فقالوا: يد الله: قدرته، وهذا باطل.', undefined],
-      ['وأخطأ المعطّلة، ففسّروا الرحمة بالإنعام أو بإرادة الإنعام، وأنكروا حقيقتها.', undefined],
-      ['ومن فسّر ⟦7:54:12-14⟧ بأن معناها: استولى عليه، فقد نفى بلا علم أن يكون الاستواء على حقيقته.', undefined],
       // not an attribute
       ['كانت عكاظ ومجنّة وذو المجاز أسواقًا في الجاهلية.', undefined],
       ['ومجازاة كل أحد بعمله.', undefined],
@@ -858,9 +853,29 @@ describe('attribute-tawil (D64: the Salaf creed in our own words)', () => {
       ['وهذا ليس كناية عن القدرة، بل هو إثبات اليد لله.', undefined],
       ['ويُثبت أهل السنة لله ما أثبته لنفسه بلا تمثيل وتخييل.', undefined],
       ['يثبتون صفات الله من غير تكييف ولا تمثيل، ولا تماثل بينه وبين خلقه، بلا تشبيه.', undefined],
-      ['وقالت الممثّلة: يده كأيدينا، وفسّر المعطّلة اليد بالقدرة.', undefined],
     ] as const)
       expect(attributeTawil(s, key), s).toBeNull();
+  });
+  it('reads no word as a refutation: a refuted view is flagged, and «من غير تحريف» does not turn the check off (D92)', () => {
+    for (const s of ['وأوّلها الأشاعرة بالقدرة، فقالوا: يد الله: قدرته، وهذا باطل.', 'ويد الله: قدرته، من غير تحريف.', 'والصحيح أن غضب الله: العقوبة.'])
+      expect(attributeTawil(s), s).not.toBeNull();
+  });
+  it('passes a sentence the writer marked as refuting the view (`refutes`), and only that one', async () => {
+    const refuting = 'من جعل المراد بإتيان الله إتيانَ أمره فقد حرّف الكلام عن مواضعه، وصرفه عن ظاهره بلا دليل.';
+    const c: RulesContent = {
+      key: '2:210',
+      points: [
+        {
+          q: 'هل يأتي الله يوم القيامة؟',
+          sentences: [
+            { ...sen(refuting, 'ibn-uthaymin:2:210', 'فقد حرف الكلم عن مواضعه'), refutes: true },
+            sen(refuting, 'ibn-uthaymin:2:210', 'فقد حرف الكلم عن مواضعه'),
+          ],
+        },
+      ],
+    };
+    const r = (await run(c)).filter((i) => i.rule === 'attribute-tawil');
+    expect(r.map((i) => i.where)).toEqual(['points[0].sentences[1]']);
   });
   it('is an error through the gate, on sentences, labels and word meanings, never on a quote', async () => {
     const c: RulesContent = {
