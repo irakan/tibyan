@@ -399,7 +399,7 @@ fixtures.push(
     { kind: 'meant', point: 'p3', words: [9, 9] },
     { kind: 'meant', point: 'p8', words: [21, 22] },
   ]),
-  // a disagreement on who is meant: «في المقصود بـ﴿…﴾ ثلاثة أقوال ←», which opens p0
+  // a disagreement on who is meant: «للعلماء في المقصود بـ﴿…﴾ ثلاثة أقوال ←», which opens p0
   withWho('2:6', () => [{ kind: 'meant', point: 'p0', words: [2, 3] }]),
   // the addressee, from a lesson that already says it (l5)
   withWho('2:120', (c) => [{ kind: 'addressee', point: 'l5', line: S('الكلام هنا موجَّه إلى النبي ﷺ، وأمته داخلة فيه.', firstCite(c, 'l5')) }]),

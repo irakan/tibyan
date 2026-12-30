@@ -21,8 +21,8 @@ test('a verse opens its explanation; a sentence highlights its words and shows i
   await expect(panel.locator('.src-line').first()).toHaveText(
     /^\s*من:\s*«التفسير الميسر» \((المجلد [٠-٩]+، )?الصفح[^)]+\)\s*«تيسير الكريم الرحمن في تفسير كلام المنان» للسعدي \(المجلد [٠-٩]+، الصفح[^)]+\)\s*بعبارة الذكاء الاصطناعي\.\s*نصوص هذه الإجابة\s*$/,
   );
-  // a disagreement says how many views it has, and who preferred one
-  await expect(panel.locator('.pt', { hasText: 'فيها ثلاثة أقوال' })).toBeVisible();
+  // a disagreement says how many views the scholars hold, and who preferred one
+  await expect(panel.locator('.pt .tag', { hasText: /^للعلماء فيها ثلاثة أقوال$/ })).toBeVisible();
   await expect(panel.locator('.who.pref', { hasText: 'اختاره الطبري' })).toBeVisible();
 
   // a sentence that explains words 1–7: tap it
@@ -186,4 +186,14 @@ test('the Quran’s words stand apart, and a quote inside our sentences is unmis
   expect(quote.spacing).toBeGreaterThan(0);
   expect(quote.quoteInk, 'the quote in the verse’s ink').toBe(true);
   expect(quote.ownInk, 'our sentence a step softer').toBe(true);
+});
+
+test('a question says what it is in words that stand alone: a ruling is named, and views say whose they are', async ({ page }) => {
+  await page.goto('/2/196');
+  const panel = page.locator('.panel');
+  await expect(panel.getByRole('heading', { level: 1 })).toBeFocused();
+  // never a bare «فيها …», whose «فيها» points to nothing the reader can see
+  await expect(panel.locator('.pt .tag', { hasText: /^حكم شرعي$/ }).first()).toBeVisible();
+  await expect(panel.locator('.pt .tag', { hasText: /^للعلماء فيها قولان$/ }).first()).toBeVisible();
+  await expect(panel.locator('.pt .tag', { hasText: /^فيها/ })).toHaveCount(0);
 });

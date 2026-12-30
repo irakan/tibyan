@@ -47,9 +47,10 @@
     if (w.kind === 'unnamed') return w.words ? { text: `لم يسمِّ القرآن المقصود بـ${tokenOf(w.words)}`, point: w.point } : null;
     if (!p?.views?.length) return null;
     const n = viewsLabel(p.views.length);
-    if (w.kind === 'speaker') return { text: `في القائل هنا ${n}`, point: w.point };
-    if (w.kind === 'addressee') return { text: `في مَن يخاطبه الله هنا ${n}`, point: w.point };
-    return { text: w.words ? `في المقصود بـ${tokenOf(w.words)} ${n}` : `في المقصود هنا ${n}`, point: w.point };
+    // who holds the views is said, as on the question itself (labels.ts SCHOLARS_HOLD)
+    if (w.kind === 'speaker') return { text: `للعلماء في القائل هنا ${n}`, point: w.point };
+    if (w.kind === 'addressee') return { text: `للعلماء في مَن يخاطبه الله هنا ${n}`, point: w.point };
+    return { text: w.words ? `للعلماء في المقصود بـ${tokenOf(w.words)} ${n}` : `للعلماء في المقصود هنا ${n}`, point: w.point };
   }
   // svelte-ignore state_referenced_locally
   const lines = [storyLine(), ...(c.who ?? []).map(line)].filter((x): x is Line => !!x).slice(0, 3);

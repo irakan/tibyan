@@ -30,6 +30,7 @@
   import { disputeAt } from './dispute.ts';
   import { jump } from './fold.ts';
   import { HEADINGS } from './glance.ts';
+  import { SCHOLARS_HOLD } from '../content/labels.ts';
   import { glossesIn, type GlossGroup } from './glosses.ts';
   import { honored, type Person } from './names.ts';
   import { appNamePlain } from '../config.ts';
@@ -708,7 +709,7 @@
               <li>
                 <a href="#{prefix}{i}" onclick={(e) => go(e, `${prefix}${i}`)}>
                   <span><Rich text={list[i]!.q} plain /></span>{#if list[i]!.views}<span class="quiet">
-                      فيها {viewsLabel(list[i]!.views!.length)}
+                      {SCHOLARS_HOLD(viewsLabel(list[i]!.views!.length))}
                     </span>{/if}
                 </a>
               </li>

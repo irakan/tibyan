@@ -2,7 +2,7 @@
   // Questions and their answers (D25, D68, spec §5). Each is a <details>: the question in an h3 inside the summary,
   // the tag on its own line under it, the chevron; at least 52 px, one tab stop. A long verse starts with every
   // question closed (fold.ts); find-in-page still opens them. A reason for revelation comes first.
-  // A disagreement says how many views it has («فيها قولان»); from three views a numbered map of them comes first,
+  // A disagreement says how many views the scholars hold («للعلماء فيها قولان»); from three views a numbered map of them comes first,
   // each row a jump to its view; from five, each view's body folds under its label. Each view says who held it
   // («قال به», the names tappable but not dotted, then «مَن هؤلاء؟») and who chose it («اختاره»). Every answer ends
   // with its source line. An introduction's points (fold: false) stay open, under the page's h1 (level 2).
@@ -12,7 +12,7 @@
   // label when the whole view is one, after the sentences that are (Marked.svelte).
   import Icon from '../components/Icon.svelte';
   import { explainers, type ExplainerId } from '../content/explainers.ts';
-  import { ISR_TAG, READING_TAG, UNNAMED_FOLD, UNNAMED_TAG } from '../content/labels.ts';
+  import { ISR_TAG, READING_TAG, RULING_TAG, SCHOLARS_HOLD, UNNAMED_FOLD, UNNAMED_TAG } from '../content/labels.ts';
   import type { Point, Sentence, View } from '../content/schema.ts';
   import { ar } from '../text/arabic.ts';
   import { normaliseLoose } from '../text/normalise.ts';
@@ -45,8 +45,8 @@
   /** what a closed question says under it: a reason's tag follows al-Muharrar's verdict (glance.ts reasonTag) */
   function tag(p: Point): string {
     if (p.unnamed) return UNNAMED_TAG[p.unnamed];
-    if (p.views?.length) return `فيها ${viewsLabel(p.views.length)}`;
-    return p.kind === 'ruling' ? 'فيها حكم شرعي' : p.kind === 'reason' ? (reasonTag(p) ?? '') : p.kind === 'reading' ? READING_TAG : '';
+    if (p.views?.length) return SCHOLARS_HOLD(viewsLabel(p.views.length));
+    return p.kind === 'ruling' ? RULING_TAG : p.kind === 'reason' ? (reasonTag(p) ?? '') : p.kind === 'reading' ? READING_TAG : '';
   }
   const GLOSS: Partial<Record<Point['kind'], string>> = {
     reason: 'ما رُوي في الحادثة التي نزلت الآية بسببها، وما قاله العلماء في صحة روايته.',

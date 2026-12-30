@@ -119,7 +119,7 @@ test.describe('C5: who speaks, who is addressed, who is meant', () => {
     await expect(lines(page)).toHaveCount(3);
     await expect(lines(page).nth(0)).toHaveText(/^هذه الآية من قصة آدم عليه السلام والملائكة وإبليس \(الآيات ٣٠–٣٩\)/);
     await expect(lines(page).nth(1)).toContainText('القائل هنا: الملائكة، يخاطبون ربهم.');
-    await expect(lines(page).nth(2)).toContainText(/^في المقصود بـ?﴿.+﴾ أربعة أقوال/);
+    await expect(lines(page).nth(2)).toContainText(/^للعلماء في المقصود بـ?﴿.+﴾ أربعة أقوال/);
   });
   test('1:7: who is meant, as written', async ({ page }) => {
     await verse(page, 1, 7);
@@ -130,7 +130,7 @@ test.describe('C5: who speaks, who is addressed, who is meant', () => {
   test('2:6: the disagreement line opens p0 and goes there', async ({ page }) => {
     await verse(page, 2, 6);
     const line = lines(page).first();
-    await expect(line).toContainText(/^في المقصود بـ?﴿.+﴾ ثلاثة أقوال/);
+    await expect(line).toContainText(/^للعلماء في المقصود بـ?﴿.+﴾ ثلاثة أقوال/);
     await expect(line).toHaveAttribute('href', /#p0$/);
     await line.click();
     await expect(page.locator('.panel #p0')).toHaveAttribute('open', '');

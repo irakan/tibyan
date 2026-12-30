@@ -171,7 +171,7 @@ const Span = v.pipe(
 /**
  * One who/what line under «الخلاصة» (spec §4.1): a plain sentence that sums up a cited point and links to it.
  * Fixed frames; the fills are authored and cited. `line` is absent where the app writes the line itself: for a
- * disagreement point («في المقصود بـ﴿…﴾ قولان ←») and for kinds 'unnamed' and 'story'.
+ * disagreement point («للعلماء في المقصود بـ﴿…﴾ قولان ←») and for kinds 'unnamed' and 'story'.
  */
 export const WhoLine = v.object({
   kind: v.picklist(['speaker', 'addressee', 'meant', 'asked', 'unnamed', 'story']),
