@@ -366,11 +366,17 @@ describe('the lists of people, and of the groups of people', () => {
     ]);
     expect(list(r, 'person')?.groups[1]!.rows[0]).toMatchObject({ words: [3, 3], label: expect.stringMatching(/^⟪.+⟫$/) });
   });
-  it('gives a group of people the verses that name it and those whose who line names it (that row opens the line’s point)', () => {
-    const line = { text: 'المقصود بـ⟦2:8:3-4⟧ هنا: المنافقون.', cites: sentence.cites };
+  it('gives a group of people the verses that name it and those whose who line marks it (that row opens the line’s point)', () => {
+    const line = { text: 'المقصود بـ⟦2:8:3-4⟧ هنا: ⟦n:community:munafiqun⟧المنافقون⟦/n⟧.', cites: sentence.cites };
+    // the same words with no mark name no group (D92): the list never reads a who line's words
+    const unmarked = { text: 'الكلام هنا موجَّه إلى النصارى.', cites: sentence.cites };
     const r = buildLists(
       {
-        verses: [...verses.filter((c) => c.key !== '2:8'), verse('2:8', { points: [point('meaning')], who: [{ kind: 'meant', point: 'p0', line }] })],
+        verses: [
+          ...verses.filter((c) => c.key !== '2:8' && c.key !== '2:9'),
+          verse('2:8', { points: [point('meaning')], who: [{ kind: 'meant', point: 'p0', line }] }),
+          verse('2:9', { points: [point('meaning')], who: [{ kind: 'addressee', point: 'p0', line: unmarked }] }),
+        ],
         communities: [
           { id: 'munafiqun', name: 'المنافقون', aliases: ['المنافقون', 'المنافقين'], card: [sentence] },
           { id: 'bani-israil', name: 'بنو إسرائيل', aliases: ['بني إسرائيل', 'بنو إسرائيل'], card: [sentence] },
