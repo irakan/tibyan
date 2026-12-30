@@ -48,8 +48,9 @@
 // Pure functions: the verse's content in, issues out. Segment and full-text lookups are injected.
 import { normaliseLoose, normaliseStrict, normaliseStrictMapped } from '../../src/lib/text/normalise.ts';
 import { looseIndex } from '../lib/anchors.ts';
-import { cardsByKey, findPeople, holderNameKey, type Card } from '../tools/people-check.ts';
+import { cardsByKey, holderNameKey, type Card } from '../tools/people-check.ts';
 import { qfold } from '../../src/lib/content/lists.ts';
+import { withoutNameMarks } from '../../src/lib/content/tokens.ts';
 
 export type RuleId =
   | 'excluded-author'
@@ -254,7 +255,28 @@ export type RulesContext = {
   verseWords?: string[];
   /** the stories' ranges (content/stories.json), for the story mark; none yet means a story mark has no story */
   stories?: { id: string; from: string; to: string }[];
+  /** the people each text marks, by the text with its name marks taken out (namesByText): the rules read content
+   *  unmarked, so a rule that asks who a sentence names looks its marks up here (D92) */
+  names?: ReadonlyMap<string, Marked[]>;
 };
+
+/** A person a text marks: the card id and the words marked. */
+export type Marked = { id: string; form: string };
+/**
+ * The people each string of content marks (⟦n:id⟧…⟦/n⟧; a person, not a group or a place), keyed by the string with
+ * its name marks taken out, as the rules read it.
+ */
+export function namesByText(raw: unknown, into = new Map<string, Marked[]>()): Map<string, Marked[]> {
+  if (typeof raw === 'string') {
+    const found = [...raw.matchAll(/⟦n:([a-z0-9-]+)⟧(.*?)⟦\/n⟧/g)].map((m) => ({ id: m[1]!, form: m[2]! }));
+    if (found.length) {
+      const key = withoutNameMarks(raw);
+      into.set(key, [...(into.get(key) ?? []), ...found]);
+    }
+  } else if (Array.isArray(raw)) for (const x of raw) namesByText(x, into);
+  else if (raw && typeof raw === 'object') for (const x of Object.values(raw)) namesByText(x, into);
+  return into;
+}
 
 // --- text helpers --------------------------------------------------------------------------------
 
@@ -1415,19 +1437,24 @@ const HADITH_SOURCE = re(
  * A grade with no collection: «ثبت عن النبي ﷺ», «صحّ عنه», «في الحديث الصحيح», «حديث حسن», «إسناده جيد», «من طرق يشد
  * بعضها بعضا», and a verdict against it («لا أصل له», «موضوع», «لا يصح عن»). «حسن» only in a grading phrase, because
  * the bare word is an everyday adjective («عدل حسن»). It is a grade only in a scholar's mouth: the sentence names him
- * (GRADER, or a scholar's card), or points back to him («صحّ عنده»). In Tibyan's own voice it is a warning.
+ * (one of the five tafsir authors, or a scholar's or author's card it marks), or points back to him («صحّ عنده»). In
+ * Tibyan's own voice it is a warning.
  */
 const OWN_GRADE = re(
   '‹(?:[وف]?صحيح|(?<!في )الصحيح|[وف]?صح|حسن صحيح|حديث حسن|اسناده حسن|سنده حسن|بسند حسن|باسناد حسن|حسن لغيره|' +
     '[وف]?ثبت عن|[وف]?ثبت في|يشد بعضها بعضا|اسناده جيد|بسند جيد|باسناد جيد|اسناده صحيح|بسند صحيح|باسناد صحيح|' +
     'حسن غريب|صحيح غريب|لا اصل له|حديث موضوع|انه موضوع|وهو موضوع|(?:لا|لم) (?:يصح|يثبت) (?:عن|رفعه|اسناده|سنده))›',
 );
-/** Graders named in a sentence when no person cards are given: the tafsir authors and the hadith critics, or a pronoun
- *  back to one («عنده», «صححه»). */
-const GRADER = re(
-  '‹[وفل]?(?:ابن كثير|الطبري|ابن جرير|السعدي|ابن سعدي|ابن عثيمين|العثيمين|الشنقيطي|المزيني|الترمذي|الحاكم|الالباني|ابن حجر|الذهبي|النووي|ابن تيميه|' +
-    'ابن القيم|ابن عبد البر|البيهقي|الدارقطني|ابن حبان|ابن خزيمه|ابو حاتم|ابي حاتم|ابن معين|ابن المديني|ابن الجوزي|احمد|ابن باز|عنده|عندهما|عندهم)›',
-);
+/**
+ * The authors of the five tafsir books every verse is explained from (al-Tabari, Ibn Kathir, al-Sa'di, «التفسير
+ * الميسر», Ibn 'Uthaymin): never marked as names (writer.md «Names»), so they are read by their names. The rule itself
+ * is this list. Every other person is read from the writer's marks (D92, `RulesContext.names`), never from a list of words.
+ */
+const FIVE_AUTHORS = ['ابن كثير', 'الطبري', 'ابن جرير', 'السعدي', 'ابن سعدي', 'ابن عثيمين', 'العثيمين', 'التفسير الميسر'];
+let fiveAuthorsRe: RegExp | undefined;
+const fiveAuthors = { test: (f: string) => (fiveAuthorsRe ??= re(`‹[وفل]?(?:${FIVE_AUTHORS.map((n) => escapeRe(fold(n))).join('|')})›`)).test(f) };
+/** A pronoun back to a grader named before («صحّ عنده»). */
+const GRADER_BACK = re('‹(?:عنده|عندهما|عندهم)›');
 
 /** A sentence that is only a hadith's grade or collection («رواه البخاري ومسلم.», «وإسناده صحيح.»): it opens
  *  with one and quotes nothing. */
@@ -1877,27 +1904,12 @@ const verseOrder = (k: string) => k.split(':').map(Number) as [number, number];
 // one-answer point in «ما قاله العلماء في ألفاظ الآية» (eloquence), and «لماذا / ما الحكمة / ما سر / ما فائدة / ما وجه»
 // points and lessons elsewhere. A point with views names its holders already.
 const WHY_HEADING = re('^ ?(?:لماذا|ما الحكمه|ما سر|ما فايده|ما وجه)›');
-const WHY_NAMES = [
-  'ابن كثير',
-  'الطبري',
-  'السعدي',
-  'ابن عثيمين',
-  'العثيمين',
-  'السامرائي',
-  'التفسير الميسر',
-  'الشنقيطي',
-  'المزيني',
-  'ابن تيمية',
-  'المختصر في التفسير',
-  'اللجنة',
-  'قيل',
-  'العلماء',
-  'المفسرون',
-  'المفسرين',
-];
+/** Who a reason may open with, besides a person the sentence marks: the five tafsir authors (never marked) and the
+ *  scholars spoken of as a body. */
+const WHY_NAMES = [...FIVE_AUTHORS, 'اللجنة', 'قيل', 'العلماء', 'المفسرون', 'المفسرين'];
 let whyNames: RegExp | undefined;
 function whyAttribution(c: RulesContent, ctx: RulesContext, add: Add) {
-  whyNames ??= re(`‹[وف]?(?:${WHY_NAMES.map((n) => escapeRe(fold(n))).join('|')})›`);
+  whyNames ??= re(`‹[وفل]?(?:${WHY_NAMES.map((n) => escapeRe(fold(n))).join('|')})›`);
   for (const [name, , list] of sectionsOf(c))
     list.forEach((p, i) => {
       if (p.views?.length || !p.sentences.length) return;
@@ -1905,7 +1917,9 @@ function whyAttribution(c: RulesContent, ctx: RulesContext, add: Add) {
       const first = p.sentences[0]!;
       const text = fold(plain(first.text.replace(/⟦[^⟧]*⟧/g, ' ')));
       if (whyNames!.test(` ${text} `)) return;
-      if (ctx.people && findPeople(ctx.people, [{ where: '', data: { text: first.text } }]).found.some((x) => x.card)) return;
+      // a person the sentence marks, if he is one who could give a reason: not a prophet or another man of the Quran's stories
+      const kind = new Map((ctx.people ?? []).map((x) => [x.id, x.kind]));
+      if (ctx.names?.get(first.text)?.some((x) => !QURAN_FIGURE.has(kind.get(x.id) ?? ''))) return;
       add(
         'why-attribution',
         `${name}[${i}].sentences[0]`,
@@ -2214,12 +2228,13 @@ export async function checkRules(c: RulesContent, ctx: RulesContext): Promise<Is
   /** cites whose surroundings show an excluded author: they support no holder */
   const tainted = new Set<Cite>();
 
-  /** Does a sentence name a scholar who could grade a hadith: a grader by name, or a scholar's or author's card? */
+  /** Does a sentence name a scholar who could grade a hadith: one of the five tafsir authors, a pronoun back to a
+   *  grader, or a scholar's or author's card it marks (D92: the marks, never a list of names)? */
+  const kinds = new Map((ctx.people ?? []).map((x) => [x.id, x.kind]));
   const graderNamed = (text: string) => {
-    if (GRADER.test(fold(plain(text)))) return true;
-    if (!ctx.people) return false;
-    const kinds = new Map(ctx.people.map((x) => [x.id, x.kind]));
-    return findPeople(ctx.people, [{ where: '', data: { text } }]).found.some((x) => x.card && /^(?:scholar|author)$/.test(kinds.get(x.card) ?? ''));
+    const f = fold(plain(text));
+    if (fiveAuthors.test(f) || GRADER_BACK.test(f)) return true;
+    return (ctx.names?.get(text) ?? []).some((x) => /^(?:scholar|author)$/.test(kinds.get(x.id) ?? ''));
   };
   for (const { where, s, list, at } of sentences) {
     const text = plain(s.text);
@@ -2425,20 +2440,15 @@ export async function checkRules(c: RulesContent, ctx: RulesContext): Promise<Is
     }
   }
 
-  // 2b. Names in the app's sentences («قال X», «رُوي عن X», «وهو قول X», «فسّره X»), found by people-check's lookup:
-  // a man named for words whose every route in the sentence's cites is a weak chain for him. A warning: a sentence
-  // may name him for a report it then rejects.
+  // 2b. Names in the app's sentences («قال X», «رُوي عن X», «وهو قول X», «فسّره X»), read from the writer's marks
+  // (D92): a man named for words whose every route in the sentence's cites is a weak chain for him. A warning: a
+  // sentence may name him for a report it then rejects.
   if (ctx.people) {
     const cited = sentences.filter((x) => x.s.cites.length);
-    // people-check reads a bare alias after «عن» or a reporting noun («ورُوي عن الضحاك», «قول الحسن») as a name only
-    // when most of its uses stand where names do. Over the whole content they do; one verse is too few to count, so a
-    // seed names each card once where a name stands.
-    const seed = { where: '#seed', data: { text: ctx.people.flatMap((x) => x.aliases.map((a) => `قال ${a}.`)).join(' ') } };
-    const { found } = findPeople(ctx.people, [seed, ...cited.map((x) => ({ where: x.where, data: { text: x.s.text } }))]);
     const cards = new Map(ctx.people.map((x) => [x.id, x]));
     for (const { where, s } of cited) {
       const named = new Map<string, string>();
-      for (const f of found) if (f.where === where && f.card && !named.has(f.card)) named.set(f.card, f.form);
+      for (const m of ctx.names?.get(s.text) ?? []) if (cards.has(m.id) && !named.has(m.id)) named.set(m.id, m.form);
       if (!named.size) continue;
       const cites = s.cites.filter((x) => !tainted.has(x));
       const books = new Set(cites.map((x) => familyOf(bookOf(x.seg))));

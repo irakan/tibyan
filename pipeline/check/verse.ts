@@ -22,7 +22,7 @@ import * as v from 'valibot';
 import { contentDir, sourcesDir } from '../lib/paths.ts';
 import { tafsirApp } from '../lib/sources.ts';
 import { verseCounts } from '../lib/quran-meta.ts';
-import { checkRules, formatIssue, type Issue, type RulesContent, type RulesContext } from './rules.ts';
+import { checkRules, formatIssue, namesByText, type Issue, type Marked, type RulesContent, type RulesContext } from './rules.ts';
 import type { Card } from '../tools/people-check.ts';
 import { VerseContent, SurahIntro, type Point, type Segment, type Sentence, type VerseSources } from '../../src/lib/content/schema.ts';
 import { normaliseStrict, normaliseLoose } from '../../src/lib/text/normalise.ts';
@@ -195,6 +195,7 @@ async function rules(
   errors: string[],
   warnings: string[],
   verse?: string[],
+  names?: ReadonlyMap<string, Marked[]>,
 ) {
   const issues = await checkRules(content, {
     segText,
@@ -202,6 +203,7 @@ async function rules(
     people: await people(),
     verseWords: verse,
     stories: await stories(),
+    names,
   });
   for (const i of issues) (i.level === 'error' ? errors : warnings).push(formatIssue(i));
   return issues;
@@ -216,6 +218,7 @@ async function checkIntro(key: string): Promise<GateResult> {
     return failed(key, [`cannot read content: ${(e as Error).message}`]);
   }
   const errors: string[] = [];
+  const names = namesByText(raw);
   raw = await unmarkedContent(raw, errors);
   const parsed = v.safeParse(SurahIntro, raw);
   if (!parsed.success)
@@ -243,7 +246,7 @@ async function checkIntro(key: string): Promise<GateResult> {
   await checkSentences(sentences, segById, null, new Set(), errors);
   const warnings: string[] = [];
   const segRaw = new Map(sources.segments.map((x) => [x.id, spanFree(x).text]));
-  const issues = await rules({ points: c.points }, (id) => segRaw.get(id) ?? null, errors, warnings);
+  const issues = await rules({ points: c.points }, (id) => segRaw.get(id) ?? null, errors, warnings, undefined, names);
   return { key, pass: errors.length === 0, errors, warnings, issues };
 }
 
@@ -466,6 +469,7 @@ export async function checkVerse(key: string): Promise<GateResult> {
   } catch (e) {
     return failed(key, [`cannot read content: ${(e as Error).message}`]);
   }
+  const names = namesByText(raw);
   raw = await unmarkedContent(raw, errors);
   const parsed = v.safeParse(VerseContent, raw);
   if (!parsed.success) {
@@ -583,6 +587,7 @@ export async function checkVerse(key: string): Promise<GateResult> {
     errors,
     warnings,
     (await verseWords(key)) ?? undefined,
+    names,
   );
   return { key, pass: errors.length === 0, errors, warnings, issues };
 }

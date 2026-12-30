@@ -198,7 +198,7 @@
    "kind": "meaning",
    "sentences": [
     {
-     "text": "أمر الله نبيه محمدًا ﷺ أن يطالبهم بإحضار برهانهم، أي دليلهم على صحة ما يدّعون.",
+     "text": "أمر الله نبيه ⟦n:muhammad⟧محمدًا⟦/n⟧ ﷺ أن يطالبهم بإحضار برهانهم، أي دليلهم على صحة ما يدّعون.",
      "cites": [
       {
        "seg": "tabari:2:111",
@@ -383,7 +383,7 @@
    "kind": "lesson",
    "sentences": [
     {
-     "text": "قول ⟦n:community:nasara⟧النصارى⟦/n⟧ إن ⟦n:community:yahud⟧اليهود⟦/n⟧ لن يدخلوا الجنة صحيح، لأن ⟦n:community:yahud⟧اليهود⟦/n⟧ كفروا ب⟦n:isa⟧عيسى⟦/n⟧ عليه السلام وبمحمد ﷺ، ومن كفر بهما لن يدخل الجنة.",
+     "text": "قول ⟦n:community:nasara⟧النصارى⟦/n⟧ إن ⟦n:community:yahud⟧اليهود⟦/n⟧ لن يدخلوا الجنة صحيح، لأن ⟦n:community:yahud⟧اليهود⟦/n⟧ كفروا ب⟦n:isa⟧عيسى⟦/n⟧ عليه السلام وب⟦n:muhammad⟧محمد⟦/n⟧ ﷺ، ومن كفر بهما لن يدخل الجنة.",
      "cites": [
       {
        "seg": "ibn-uthaymin:2:111",

@@ -21,9 +21,11 @@ import {
   type RulesContent,
   type RulesContext,
   type RuleId,
+  namesByText,
 } from './rules.ts';
 import type { Card } from '../tools/people-check.ts';
 import { qfold } from '../../src/lib/content/lists.ts';
+import { withoutNameMarks } from '../../src/lib/content/tokens.ts';
 
 type Sentence = { text: string; cites: { seg: string; quote: string }[] };
 const ctx = (segs: Record<string, string>, full: Record<string, string[]> = {}): RulesContext => ({
@@ -32,7 +34,8 @@ const ctx = (segs: Record<string, string>, full: Record<string, string[]> = {}):
 });
 const sen = (text: string, seg: string, quote: string): Sentence => ({ text, cites: [{ seg, quote }] });
 const one = (s: Sentence): RulesContent => ({ points: [{ q: 'ما معنى الآية؟', sentences: [s] }] });
-const run = async (c: RulesContent, x: RulesContext = ctx({})) => checkRules(c, x);
+/** As the gate runs the rules (verse.ts): the name marks read into `names`, then taken out of the content. */
+const run = async (c: RulesContent, x: RulesContext = ctx({})) => checkRules(withoutNameMarks(c), { names: namesByText(c), ...x });
 const hits = async (rule: RuleId, c: RulesContent, x?: RulesContext) => (await run(c, x)).filter((i) => i.rule === rule);
 
 describe('excluded-author (class A)', () => {
@@ -406,11 +409,13 @@ describe('named-weak-chain (a man named in a sentence)', () => {
   const s1 = (text: string, ...cites: [string, string][]): RulesContent => ({
     points: [{ q: 'ما الصبر؟', sentences: [{ text, cites: cites.map(([s, quote]) => ({ seg: s, quote })) }] }],
   });
+  /** names are read from the writer's marks (D92) */
+  const abbas = 'قال ⟦n:ibn-abbas⟧ابن عباس⟦/n⟧: الصبر عون على الطاعة.';
   it('warns when every route of the sentence’s cites to the man it names is a weak chain for him', async () => {
     for (const c of [
-      s1('قال ابن عباس: الصبر عون على الطاعة.', [T, 'الصبر عون على الطاعة']),
-      s1('ورُوي عن الضحاك أن الصبر الثبات.', [T, 'الصبر الثبات']),
-      s1('وهو قول ابن عباس، ذكره ابن كثير.', [K, 'الصَّبْرُ الِاعْتِرَافُ']),
+      s1(abbas, [T, 'الصبر عون على الطاعة']),
+      s1('ورُوي عن ⟦n:dahhak⟧الضحاك⟦/n⟧ أن الصبر الثبات.', [T, 'الصبر الثبات']),
+      s1('وهو قول ⟦n:ibn-abbas⟧ابن عباس⟦/n⟧، ذكره ابن كثير.', [K, 'الصَّبْرُ الِاعْتِرَافُ']),
     ]) {
       const h = await hits('named-weak-chain', c, x);
       expect(
@@ -418,20 +423,20 @@ describe('named-weak-chain (a man named in a sentence)', () => {
         c.points![0]!.sentences[0]!.text,
       ).toEqual(['points[0].sentences[0]']);
     }
-    expect(
-      (await run(s1('قال ابن عباس: الصبر عون على الطاعة.', [T, 'الصبر عون على الطاعة']), x)).filter((i) => i.rule === 'named-weak-chain')[0]!.message,
-    ).toContain('«ابن عباس»');
+    expect((await run(s1(abbas, [T, 'الصبر عون على الطاعة']), x)).filter((i) => i.rule === 'named-weak-chain')[0]!.message).toContain('«ابن عباس»');
   });
   it('passes a sound route, a man the weak chain is not weak for, a cite that names him soundly, and no cards', async () => {
-    expect(await hits('named-weak-chain', s1('قال مجاهد: الصبر الصوم.', [T, 'الصبر الصوم']), x)).toHaveLength(0);
-    expect(await hits('named-weak-chain', s1('وقال مجاهد: الصبر الصوم.', [K, 'وَقَالَ مُجَاهِدٌ: الصَّبْرُ الصَّوْمُ']), x)).toHaveLength(0);
-    const both = s1('قال ابن عباس: الصبر عون على الطاعة.', [T, 'الصبر عون على الطاعة'], ['saadi:2:153', 'قال ابن عباس: الصبر عون']);
+    expect(await hits('named-weak-chain', s1('قال ⟦n:mujahid⟧مجاهد⟦/n⟧: الصبر الصوم.', [T, 'الصبر الصوم']), x)).toHaveLength(0);
+    expect(await hits('named-weak-chain', s1('وقال ⟦n:mujahid⟧مجاهد⟦/n⟧: الصبر الصوم.', [K, 'وَقَالَ مُجَاهِدٌ: الصَّبْرُ الصَّوْمُ']), x)).toHaveLength(0);
+    const both = s1(abbas, [T, 'الصبر عون على الطاعة'], ['saadi:2:153', 'قال ابن عباس: الصبر عون']);
     expect(
       await hits('named-weak-chain', both, { ...x, segText: (id) => (id === 'saadi:2:153' ? 'قال ابن عباس: الصبر عون' : id === T ? seg : null) }),
     ).toHaveLength(0);
     // the book's own author is named for his own words
     expect(await hits('named-weak-chain', s1('وذكر ابن كثير أن الصبر الاعتراف.', [K, 'الصَّبْرُ الِاعْتِرَافُ']), x)).toHaveLength(0);
-    expect(await hits('named-weak-chain', s1('قال ابن عباس: الصبر عون على الطاعة.', [T, 'الصبر عون على الطاعة']), ctx({ [T]: seg }))).toHaveLength(0);
+    expect(await hits('named-weak-chain', s1(abbas, [T, 'الصبر عون على الطاعة']), ctx({ [T]: seg }))).toHaveLength(0);
+    // a name the writer did not mark is not read: the marks are the guarantee, not a list of words
+    expect(await hits('named-weak-chain', s1('قال ابن عباس: الصبر عون على الطاعة.', [T, 'الصبر عون على الطاعة']), x)).toHaveLength(0);
   });
   it('reads a man in a chain only by a whole name of his («ابن إسحاق»), never one word of it («حدثنا إسحاق»)', async () => {
     const T2 = 'tabari:2:126';
@@ -441,7 +446,7 @@ describe('named-weak-chain (a man named in a sentence)', () => {
     ].join('\n');
     const people2 = [...people, card('ibn-ishaq', 'ابن إسحاق', ['ابن إسحاق', 'محمد بن إسحاق'])];
     const x2: RulesContext = { ...ctx({ [T2]: s2 }), people: people2 };
-    const said = 'وذكر ابن إسحاق أن إبراهيم عدل الدعوة عمن أبى الله.';
+    const said = 'وذكر ⟦n:ibn-ishaq⟧ابن إسحاق⟦/n⟧ أن إبراهيم عدل الدعوة عمن أبى الله.';
     expect(await hits('named-weak-chain', s1(said, [T2, 'ومن كفر فأرزقه أيضًا']), x2)).toHaveLength(0);
     expect(await hits('named-weak-chain', s1(said, [T2, 'ومن كفر فأرزقه أيضًا'], [T2, 'لما قال إبراهيم ذلك عدل الدعوة']), x2)).toHaveLength(0);
     const view = (holders: string[]): RulesContent => ({
@@ -460,14 +465,14 @@ describe('named-weak-chain (a man named in a sentence)', () => {
     const k3 = `…\nعَنِ الرَّبِيعِ بْنِ أَنَسٍ: ${long} قَالَ: فَذَلِكَ كُلُّهُ مِنَ الْكَلِمَاتِ التِي ابْتُلِيَ بِهِنَّ إِبْرَاهِيمُ.`;
     const people3 = [...people, card('rabi', 'الربيع بن أنس', ['الربيع بن أنس', 'الربيع'])];
     const x3: RulesContext = { ...ctx({ [T3]: s3, [K3]: k3 }), people: people3 };
-    const said = 'وعدّ الربيع بن أنس منها آيات البيت بعدها.';
+    const said = 'وعدّ ⟦n:rabi⟧الربيع بن أنس⟦/n⟧ منها آيات البيت بعدها.';
     expect(await hits('named-weak-chain', s1(said, [T3, 'فذلك كله من الكلمات التي ابتلي بهن إبراهيم']), x3)).toHaveLength(1);
     expect(
       await hits('named-weak-chain', s1(said, [T3, 'فذلك كله من الكلمات التي ابتلي بهن إبراهيم'], [K3, 'فَذَلِكَ كُلُّهُ مِنَ الْكَلِمَاتِ التِي ابْتُلِيَ بِهِنَّ إِبْرَاهِيمُ']), x3),
     ).toHaveLength(0);
   });
   it('is a warning: the verse still passes', async () => {
-    const r = await run(s1('قال ابن عباس: الصبر عون على الطاعة.', [T, 'الصبر عون على الطاعة']), x);
+    const r = await run(s1(abbas, [T, 'الصبر عون على الطاعة']), x);
     expect(r.filter((i) => i.rule === 'named-weak-chain').map((i) => i.level)).toEqual(['warning']);
   });
 });
@@ -608,11 +613,12 @@ describe('hadith-unsourced (class B)', () => {
     const two = (a: string): RulesContent => ({ points: [{ q: 'ما الفقه؟', sentences: [s(a), s('وإسناده صحيح.')] }] });
     expect(await own(two('وذكر ابن كثير أن النبي ﷺ قال: «من يرد الله به خيرًا يفقهه في الدين».'))).toEqual([0, []]);
     expect(await own(two('وقال النبي ﷺ: «من يرد الله به خيرًا يفقهه في الدين».'))).toEqual([0, ['points[0].sentences[0]']]);
-    // a scholar's card names him too
-    const rajab = 'وذكر ابن رجب أنه صحّ عن النبي ﷺ أنه قال: «من يرد الله به خيرًا يفقهه في الدين».';
+    // a scholar's card the sentence marks names him too (D92); his name unmarked, or no card, does not
+    const rajab = 'وذكر ⟦n:ibn-rajab⟧ابن رجب⟦/n⟧ أنه صحّ عن النبي ﷺ أنه قال: «من يرد الله به خيرًا يفقهه في الدين».';
     expect(await own(one(s(rajab)))).toEqual([0, ['points[0].sentences[0]']]);
     const people: Card[] = [{ id: 'ibn-rajab', name: 'ابن رجب', full: 'ابن رجب', aliases: ['ابن رجب'], kind: 'scholar', card: '', source: '' }];
     expect(await own(one(s(rajab)), { ...ctx({}), people })).toEqual([0, []]);
+    expect(await own(one(s(rajab.replace(/⟦\/?n[^⟧]*⟧/g, ''))), { ...ctx({}), people })).toEqual([0, ['points[0].sentences[0]']]);
   });
   it('sees the Prophet’s ﷺ words after «ثم قال له:»', async () => {
     const s = sen('وأخذ النبي ﷺ بيد معاذ رضي الله عنه، ثم قال له: «يا معاذ، والله إني لأحبك».', K, 'يا معاذ والله إني لأحبك');
@@ -1261,8 +1267,11 @@ describe('why-attribution (D88): a reason for the wording names the scholar who 
         eloquence: [
           { q: 'لماذا جاءت الكلمة بلا «ال»؟', sentences: [s('جاءت الكلمة بلا «ال» لتدل على أنه هدى عظيم.')] },
           { q: 'لماذا قدّم المفعول؟', sentences: [s('ذكر ابن عثيمين أن تقديمه يدل على الحصر.')] },
-          { q: 'لماذا كرّر الكلمة؟', sentences: [s('يرى السامرائي أن التكرار للتوكيد.')] },
+          { q: 'لماذا كرّر الكلمة؟', sentences: [s('يرى ⟦n:samarrai⟧السامرائي⟦/n⟧ أن التكرار للتوكيد.')] },
           { q: 'لماذا جاء الفعل ماضيًا؟', sentences: [s('وفي «التفسير الميسر» أنه لتحقق وقوعه.')] },
+          { q: 'لماذا عطف بالواو؟', sentences: [s('يرى ⟦n:ibn-rajab⟧ابن رجب⟦/n⟧ أنها للجمع.')] },
+          { q: 'لماذا ذكر آدم؟', sentences: [s('لأن ⟦n:adam⟧آدم⟦/n⟧ أبو البشر.')] },
+          { q: 'لماذا أخّر الاسم؟', sentences: [s('لأن الأول هو الأصل؛ وهذا ما يظهر لابن عثيمين، والله أعلم.')] },
         ],
         points: [
           { q: 'لماذا ذكر الله الصبر هنا؟', sentences: [s('لأن الصبر عون على الطاعة.')] },
@@ -1274,9 +1283,16 @@ describe('why-attribution (D88): a reason for the wording names the scholar who 
           },
         ],
       };
-      expect((await hits('why-attribution', c)).map((i) => [i.where, i.level])).toEqual([
+      const people: Card[] = [
+        { id: 'ibn-rajab', name: 'ابن رجب', full: 'ابن رجب', aliases: ['ابن رجب'], kind: 'scholar', card: '', source: '' },
+        { id: 'adam', name: 'آدم', full: 'آدم', aliases: ['آدم'], kind: 'quran', card: '', source: '' },
+        { id: 'samarrai', name: 'السامرائي', full: 'السامرائي', aliases: ['السامرائي'], kind: 'author', card: '', source: '' },
+      ];
+      // a marked scholar names who gave it; a marked prophet does not
+      expect((await hits('why-attribution', c, { ...ctx({}), people })).map((i) => [i.where, i.level])).toEqual([
         ['points[0].sentences[0]', 'error'],
         ['eloquence[0].sentences[0]', 'error'],
+        ['eloquence[5].sentences[0]', 'error'],
       ]);
     } finally {
       LAYER_ERRORS['why-attribution'] = was;

@@ -29,7 +29,7 @@
    ]
   },
   {
-   "text": "وقال ⟦2:113:18-20⟧ مثل قول ⟦n:community:yahud⟧اليهود⟦/n⟧ و⟦n:community:nasara⟧النصارى⟦/n⟧، واختُلف فيهم: قيل: هم ⟦n:community:nasara⟧النصارى⟦/n⟧، وقيل: أمم كانت قبلهم، وقيل: مشركو العرب.",
+   "text": "وقال ⟦2:113:18-20⟧ مثل قول ⟦n:community:yahud⟧اليهود⟦/n⟧ و⟦n:community:nasara⟧النصارى⟦/n⟧، واختُلف فيهم: قيل: هم ⟦n:community:nasara⟧النصارى⟦/n⟧، وقيل: أمم كانت قبلهم، وقيل: ⟦n:community:mushrikun⟧مشركو⟦/n⟧ العرب.",
    "cites": [
     {
      "seg": "tabari:2:113",
@@ -308,7 +308,7 @@
        ]
       },
       {
-       "text": "ولم يُرد كل فريق عنده أن الآخر ضلّ لأنه أنكر نبوة محمد ﷺ، فالفريقان كلاهما كانا ينكران نبوته.",
+       "text": "ولم يُرد كل فريق عنده أن الآخر ضلّ لأنه أنكر نبوة ⟦n:muhammad⟧محمد⟦/n⟧ ﷺ، فالفريقان كلاهما كانا ينكران نبوته.",
        "cites": [
         {
          "seg": "tabari:2:113",
@@ -325,7 +325,7 @@
        ]
       },
       {
-       "text": "وقال ⟦n:mujahid⟧مجاهد⟦/n⟧: «قد كانت أوائل ⟦n:community:yahud⟧اليهود⟦/n⟧ و⟦n:community:nasara⟧النصارى⟦/n⟧ على شيء»، وزاد ⟦n:qatada⟧قتادة⟦/n⟧: «ولكنهم ابتدعوا وتفرقوا».",
+       "text": "وقال ⟦n:mujahid⟧مجاهد⟦/n⟧: «قد كانت أوائل ⟦n:community:yahud⟧اليهود⟦/n⟧ و⟦n:community:nasara⟧النصارى⟦/n⟧ على شيء»، وزاد ⟦n:qatada⟧قتادة⟦/n⟧: «ولكنهم ⟦t:bida⟧ابتدعوا⟦/t⟧ وتفرقوا».",
        "cites": [
         {
          "seg": "tabari:2:113",
@@ -523,7 +523,7 @@
      ],
      "sentences": [
       {
-       "text": "قال الربيع و⟦n:qatada⟧قتادة⟦/n⟧: «قالت ⟦n:community:nasara⟧النصارى⟦/n⟧ مثل قول ⟦n:community:yahud⟧اليهود⟦/n⟧ قبلهم».",
+       "text": "قال ⟦n:rabi⟧الربيع⟦/n⟧ و⟦n:qatada⟧قتادة⟦/n⟧: «قالت ⟦n:community:nasara⟧النصارى⟦/n⟧ مثل قول ⟦n:community:yahud⟧اليهود⟦/n⟧ قبلهم».",
        "cites": [
         {
          "seg": "tabari:2:113",
@@ -556,7 +556,7 @@
      ],
      "sentences": [
       {
-       "text": "قال عطاء: «أمم كانت قبل ⟦n:community:yahud⟧اليهود⟦/n⟧ و⟦n:community:nasara⟧النصارى⟦/n⟧، وقبل التوراة والإنجيل».",
+       "text": "قال ⟦n:ata⟧عطاء⟦/n⟧: «أمم كانت قبل ⟦n:community:yahud⟧اليهود⟦/n⟧ و⟦n:community:nasara⟧النصارى⟦/n⟧، وقبل التوراة والإنجيل».",
        "cites": [
         {
          "seg": "tabari:2:113",
@@ -583,7 +583,7 @@
      ],
      "sentences": [
       {
-       "text": "قال ⟦n:suddi⟧السدي⟦/n⟧: «فهم العرب، قالوا: ليس محمد ﷺ على شيء».",
+       "text": "قال ⟦n:suddi⟧السدي⟦/n⟧: «فهم العرب، قالوا: ليس ⟦n:muhammad⟧محمد⟦/n⟧ ﷺ على شيء».",
        "cites": [
         {
          "seg": "tabari:2:113",
@@ -613,7 +613,7 @@
        ]
       },
       {
-       "text": "وهم عند السعدي و«التفسير الميسر» مشركو العرب وغيرهم.",
+       "text": "وهم عند السعدي و«التفسير الميسر» ⟦n:community:mushrikun⟧مشركو⟦/n⟧ العرب وغيرهم.",
        "cites": [
         {
          "seg": "saadi:2:113",
@@ -677,7 +677,7 @@
        ]
       },
       {
-       "text": "فيجوز أن يكونوا مشركي العرب، ويجوز أن يكونوا أمة كانت قبل ⟦n:community:yahud⟧اليهود⟦/n⟧ و⟦n:community:nasara⟧النصارى⟦/n⟧.",
+       "text": "فيجوز أن يكونوا ⟦n:community:mushrikun⟧مشركي⟦/n⟧ العرب، ويجوز أن يكونوا أمة كانت قبل ⟦n:community:yahud⟧اليهود⟦/n⟧ و⟦n:community:nasara⟧النصارى⟦/n⟧.",
        "cites": [
         {
          "seg": "tabari:2:113",
