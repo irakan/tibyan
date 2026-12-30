@@ -29,7 +29,7 @@ import { REASON_TAG, REASON_TAG_LEGACY, REASON_UNPROVEN_GROUP } from '../../src/
 import { Places, Stories, SurahIntro, type Point, type VerseContent as Verse } from '../../src/lib/content/schema.ts';
 import { RULING_TOPICS, topicLabels } from '../../src/lib/content/topics.ts';
 import { listsOf, quranData, releasedIntros, releasedVerses } from '../../vite.content.ts';
-import { root } from './data.ts';
+import { root, surah } from './data.ts';
 
 const dir = path.join(root, 'content');
 const quran = quranData(dir);
@@ -58,30 +58,96 @@ describe('qfold', () => {
 });
 
 describe('verseCalls', () => {
-  it('finds each call of the closed list with its words', () => {
-    expect(verseCalls(W('2:104'))).toEqual([{ group: 'believers', span: [1, 3] }]);
-    expect(verseCalls(W('2:21'))).toEqual([{ group: 'people', span: [1, 2] }]);
-    expect(verseCalls(W('2:40'))).toEqual([{ group: 'israel', span: [1, 2] }]);
-    expect(verseCalls(W('2:54'))).toEqual([{ group: 'other', span: [5, 5] }]);
-    expect(verseCalls(W('2:132'))).toEqual([{ group: 'other', span: [6, 6] }]); // «يا بنيّ», not «يا بني إسرائيل»
-    expect(verseCalls(W('2:197'))).toEqual([{ group: 'other', span: [28, 29] }]);
+  it('finds each call from how it is written, with whom it calls', () => {
+    expect(verseCalls(W('2:104'))).toEqual([{ to: 'ايها الذين ءامنوا', span: [1, 3] }]);
+    expect(verseCalls(W('2:21'))).toEqual([{ to: 'ايها الناس', span: [1, 2] }]);
+    expect(verseCalls(W('2:40'))).toEqual([{ to: 'بني اسراءيل', span: [1, 2] }]);
+    expect(verseCalls(W('2:54'))).toEqual([{ to: 'قوم', span: [5, 5] }]);
+    expect(verseCalls(W('2:132'))).toEqual([{ to: 'بني', span: [6, 6] }]); // «يا بنيّ», not «يا بني إسرائيل»
+    expect(verseCalls(W('2:197'))).toEqual([{ to: 'اولي الالباب', span: [28, 29] }]);
+    expect(verseCalls(W('3:42')).map((c) => c.to)).toEqual(['مريم']);
+    expect(verseCalls(W('3:64'))[0]).toMatchObject({ to: 'اهل الكتاب', span: [2, 3] });
+    expect(verseCalls(W('3:26'))[0]).toMatchObject({ to: 'اللهم' });
+    expect(verseCalls(W('55:31'))[0]).toMatchObject({ to: 'ايها الثقلان' }); // «أيها» with its «يا» left out
+    expect(verseCalls(W('20:94')).length).toBe(1); // «يبنؤم», the one call written without the small alif
   });
-  it('finds none where there is no call', () => {
+  it('finds none where there is no call: no «يا», a «يا» that calls no one, «أيها» that asks «which»', () => {
     expect(verseCalls(W('2:2'))).toEqual([]);
     expect(verseCalls(W('2:255'))).toEqual([]);
+    expect(verseCalls(W('78:40'))).toEqual([]); // «يا ليتني»
+    expect(verseCalls(W('18:19'))).toEqual([]); // «أيها أزكى طعامًا»
   });
 });
 
 describe('verseQuestions', () => {
   it('takes each question to its pause mark or the answer', () => {
-    expect(verseQuestions(W('2:189'))).toEqual([[1, 3]]);
-    expect(verseQuestions(W('2:219'))).toEqual([
+    expect(verseQuestions(quran.verse('2:189'))).toEqual([[1, 3]]);
+    expect(verseQuestions(quran.verse('2:219'))).toEqual([
       [1, 4],
       [15, 17],
     ]);
-    expect(verseQuestions(W('2:186'))).toEqual([[1, 4]]); // «وإذا سألك…», up to «فإني»
+    expect(verseQuestions(quran.verse('2:186'))).toEqual([[1, 4]]); // «وإذا سألك…», up to «فإني»
   });
-  it('finds none in a verse that puts no question', () => expect(verseQuestions(W('2:183'))).toEqual([]));
+  it('finds none in a verse that puts no question, nor «يسلك» (treads) nor «سألتك» (I asked you)', () => {
+    for (const k of ['2:183', '72:27', '18:76']) expect(verseQuestions(quran.verse(k)), k).toEqual([]);
+  });
+});
+
+describe('the lists drawn from the Quran text, over the whole Quran (D92: a closed list only where the text is closed)', () => {
+  const all = Array.from({ length: 114 }, (_, i) => surah(i + 1).verses.map((x) => x.key)).flat();
+  it('finds every call the mushaf writes with «يا», but those that call no one', () => {
+    const VOC = /^[وف]?\u064a\u064e\u0670/;
+    const missed = all.flatMap((k) => {
+      const ws = W(k);
+      const spans = verseCalls(ws).map((c) => c.span);
+      return ws
+        .filter((w) => VOC.test(w.dk.replace(/[\u06e1\u0640]/g, '')) && !spans.some(([a, b]) => a <= w.p && w.p <= b))
+        .map((w) => w.f.replace(/^[وف]?يا/, ''));
+    });
+    expect(
+      missed.every((x) => /^(?:ليت|ويل|حسر|اسف|بشر)/.test(x)),
+      missed.join(' '),
+    ).toBe(true);
+    expect(all.reduce((n, k) => n + verseCalls(W(k)).length, 0)).toBe(328);
+  });
+  it('finds the questions put to the Prophet ﷺ, all twenty-one', () => {
+    expect(all.flatMap((k) => verseQuestions(quran.verse(k)).map(() => k))).toEqual(
+      '2:186 2:189 2:215 2:217 2:219 2:219 2:220 2:222 4:127 4:153 4:176 5:4 7:187 7:187 8:1 10:53 17:85 18:83 20:105 33:63 79:42'.split(' '),
+    );
+  });
+  it('ends 507 verses with Allah’s names, in 149 endings, every one of them read', () => {
+    const found = all.flatMap((k) => nameEnding(W(k), k) ?? []);
+    expect([found.length, new Set(found.map((x) => x.key)).size]).toEqual([507, 149]);
+  });
+  it('takes no creature described after the same words for Him', () => {
+    // Nuh; «لقول رسول كريم»; a heart; Jibril; the listener; «مغفرة وأجر»; Pharaoh; Musa; mockery; man; Yusuf of
+    // himself; Qarun; the Prophet's character; «لقرآن كريم»; «لكتاب عزيز»; the angels («الملَك»)
+    for (const k of [
+      '17:3',
+      '69:40',
+      '40:35',
+      '53:7',
+      '50:37',
+      '67:12',
+      '79:24',
+      '20:68',
+      '44:49',
+      '100:7',
+      '12:55',
+      '28:79',
+      '68:4',
+      '56:77',
+      '41:41',
+      '89:22',
+    ])
+      expect(nameEnding(W(k), k), k).toBeNull();
+  });
+  it('reads «كان», «لهو», the «ل» of emphasis, the accusative and «رب» with a pronoun', () => {
+    expect(nameEnding(W('4:11'))?.key).toBe('عليما حكيما'); // «إن الله كان عليمًا حكيمًا»
+    expect(nameEnding(W('3:62'))?.key).toBe(nameEnding(W('2:129'))?.key); // «وإن الله لهو العزيز الحكيم»
+    expect(nameEnding(W('16:7'))?.key).toBe('رءوف رحيم'); // «إن ربكم لرءوف رحيم»
+    expect(nameEnding(W('11:61'))?.key).toBe('قريب مجيب'); // «إن ربي قريب مجيب»
+  });
 });
 
 describe('nameEnding', () => {
@@ -368,15 +434,14 @@ describe('the real content', () => {
   const rows = (id: List['id']) => list(lists, id)?.groups.reduce((n, g) => n + g.rows.length, 0) ?? 0;
   const verseCount = (id: List['id']) => new Set(keys(list(lists, id))).size;
 
-  it('calls: 11 «يا أيها الذين آمنوا», 2 «يا أيها الناس», 3 «يا بني إسرائيل», 8 others', () => {
+  it('calls: 11 «يا أيها الذين آمنوا», 3 «يا بني إسرائيل», 10 others (an addressee called fewer than three times)', () => {
     const call = list(lists, 'call')!;
     expect(call.groups.map((g) => g.rows.map((r) => r.key))).toEqual([
       ['2:104', '2:153', '2:172', '2:178', '2:183', '2:208', '2:254', '2:264', '2:267', '2:278', '2:282'],
-      ['2:21', '2:168'],
       ['2:40', '2:47', '2:122'],
-      ['2:33', '2:35', '2:54', '2:55', '2:61', '2:132', '2:179', '2:197'],
+      ['2:21', '2:33', '2:35', '2:54', '2:55', '2:61', '2:132', '2:168', '2:179', '2:197'],
     ]);
-    expect(call.groups[3]!.title).toBe(OTHER_CALLS);
+    expect(call.groups[2]!.title).toBe(OTHER_CALLS);
     expect(call.groups[0]!.title).toMatch(/^⟪[^⟫]+⟫$/);
   });
 
@@ -427,6 +492,9 @@ describe('the real content', () => {
   it('seeming conflicts: 47 in 42 verses (A6), 38 against another verse, 6 within one, 3 against a hadith', () => {
     const conflict = list(lists, 'conflict')!.groups[0]!.rows;
     expect([conflict.length, new Set(conflict.map((r) => r.key)).size]).toEqual([47, 42]);
+    // every row says what its verse is set against (conflictNote): a heading the rule cannot read is reworded to quote
+    // or name the other text, which tells the reader too (D92: the pins move with each surah, this does not)
+    expect(conflict.filter((r) => !r.note).map((r) => `${r.key}#${r.point}`)).toEqual([]);
     expect(conflict.filter((r) => r.note === CONFLICT_NOTES.verse)).toHaveLength(38);
     expect(conflict.filter((r) => r.note === CONFLICT_NOTES.hadith).map((r) => `${r.key}#${r.point}`)).toEqual(['2:253#p2', '2:260#l10', '2:270#l3']);
     expect(conflict.filter((r) => r.point?.startsWith('l')).map((r) => `${r.key}#${r.point}`)).toEqual([

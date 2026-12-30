@@ -1,8 +1,9 @@
 // The «فهرس» lists of the knowledge layer (knowledge-layer spec §2.3, D85): verses gathered by what they hold, so a
 // reader can find every prayer, every call, every verse that seems to conflict with another. Nothing is written by
 // hand here. Each list comes from one of three places, and from finished («ready») content only:
-//   - the Quran text itself, by a closed list of word patterns: the calls («يا أيها الذين آمنوا»…), the questions put
-//     to the Prophet ﷺ («يسألونك»), Allah's names at verse ends;
+//   - the Quran text itself, by how its words are written: the calls (the mushaf's «يَٰ»), the questions put to the
+//     Prophet ﷺ (a verb of asking with «ك»), Allah's names at verse ends. The Quran is closed, so each rule is run
+//     over all of it in the unit tests and what it finds there was read: nothing waits for a later surah to break it;
 //   - what the explanation already has: reason points, readings, ruling lessons, the points that reconcile two texts,
 //     al-Samarra'i's similar-wording points;
 //   - marks authored on cited points from controlled lists (schema.ts `lists`, `topic`, `prayers`; stories.json,
@@ -82,8 +83,9 @@ const NAMES: Record<Exclude<ListId, 'reason'>, { name: string; title?: string; s
 
 /** The conflict list's row notes: what the verse is set against (spec §3.11). */
 export const CONFLICT_NOTES = { verse: 'مع آية أخرى', within: 'داخل الآية نفسها', hadith: 'مع حديث' } as const;
-/** The call list's last group. */
+/** The call list's last group, and how many calls of one addressee make a group of their own. */
 export const OTHER_CALLS = 'نداءات أخرى';
+const OWN_GROUP = 3;
 
 /** A Quran word as content/quran/surah-{s}.json holds it. */
 export type QWord = { p: number; dk: string; end?: boolean };
@@ -121,90 +123,167 @@ export function qfold(dk: string): string {
 const genitive = (dk: string) => /[\u0650\u064d\u08f2]$/.test(dk.replace(/[^\u064b-\u0652\u08f0-\u08f2]/g, ''));
 /** A pause mark on a word (the mushaf's ۖ ۗ ۚ ۛ ۜ and the compulsory ۘ, ۙ): the end of a clause. */
 const PAUSE = /[\u06d6-\u06dc]/;
-/** A verse's word as the patterns read it: its position, folded (qfold), and whether a pause mark ends it. */
-export type W = { p: number; f: string; pause: boolean; gen: boolean };
-export const foldWords = (ws: readonly QWord[]): W[] => ws.filter((w) => !w.end).map((w) => ({ p: w.p, f: qfold(w.dk), pause: PAUSE.test(w.dk), gen: genitive(w.dk) }));
+/**
+ * The call's «يا» as the mushaf writes it, at the head of the word (after «و» or «ف»): «ي», fatha, small alif
+ * («يَٰقَوۡمِ», «وَيَٰٓـَٔادَمُ», «يَٰٓأَيُّهَا»). It is how every one of the Quran's 340 calls with «يا» is written but
+ * «يَبۡنَؤُمَّ» (20:94); the unit tests run it over the whole Quran.
+ */
+const VOC = /^[وف]?\u064a\u064e\u0670/;
+/** A call, from how the word is written: «يا» (VOC, or 20:94's «يبنؤم»), «أيها» standing alone, its «يا» left out
+ *  («أَيُّهَ ٱلۡمُؤۡمِنُونَ», «أَيَّتُهَا ٱلۡعِيرُ»), or «اللهم», whose «م» stands for «يا». */
+const isCall = (dk: string, f: string) => VOC.test(dk.replace(/[\u06e1\u0640]/g, '')) || /^(?:يبنوم|ايها|ايه|ايتها|[وف]?اللهم)$/.test(f);
+/**
+ * A called word joined to the word after it, so the call is both (a construct): its last vowel a fatha on a letter
+ * without shadda («يَٰٓأَهۡلَ ٱلۡكِتَٰبِ», «يَٰمَعۡشَرَ ٱلۡجِنِّ»), or its last letter «ي» without shadda («يَٰبَنِيٓ
+ * إِسۡرَٰٓءِيلَ», «يَٰٓأُوْلِي ٱلۡأَلۡبَٰبِ», «يَٰصَٰحِبَيِ ٱلسِّجۡنِ»), or «ذا» («يَٰذَا ٱلۡقَرۡنَيۡنِ»). Not «يَٰبَنِيَّ» (my sons,
+ * 2:132), whose «ي» has a shadda, nor «يَٰمُوسَىٰ», whose last letter is «ى».
+ */
+const joined = (dk: string, f: string) => {
+  const bare = dk.replace(/[\u0653\u06d6-\u06ed\u0640]/g, '');
+  return /[^\u0651]\u064e$/.test(bare) || /\u064a[\u064e\u0650]?$/.test(bare) || /^[وف]?ياذا$/.test(f);
+};
+/** A verse's word as the patterns read it: its position, folded (qfold), whether a pause mark ends it, whether it
+ *  is genitive, whether it is a call (isCall) and whether a called word is joined to the next (joined). */
+export type W = { p: number; dk: string; f: string; pause: boolean; gen: boolean; call: boolean; joins: boolean };
+export const foldWords = (ws: readonly QWord[]): W[] =>
+  ws
+    .filter((w) => !w.end)
+    .map((w) => {
+      const f = qfold(w.dk);
+      return { p: w.p, dk: w.dk, f, pause: PAUSE.test(w.dk), gen: genitive(w.dk), call: isCall(w.dk, f), joins: joined(w.dk, f) };
+    });
 const verseWords = (quran: QuranData, key: string): W[] => foldWords(quran.verse(key));
 const token = (key: string, [from, to]: [number, number]) => `⟦${key}:${from === to ? from : `${from}-${to}`}⟧`;
 const words = (quran: QuranData, key: string, span: [number, number]) => writeOut(token(key, span), quran.words);
 
-/** The calls (spec §3.9): a closed list of vocatives and their addressee, word by word (qfold). */
-const CALLS: { group: 'believers' | 'people' | 'israel' | 'other'; words: string[] }[] = [
-  { group: 'believers', words: ['ياايها', 'الذين', 'ءامنوا'] },
-  { group: 'people', words: ['ياايها', 'الناس'] },
-  { group: 'israel', words: ['يابني', 'اسراءيل'] },
-  { group: 'other', words: ['ياايها', 'النبي'] },
-  { group: 'other', words: ['ياايها', 'الرسول'] },
-  { group: 'other', words: ['ياادم'] },
-  { group: 'other', words: ['ياموسىا'] },
-  { group: 'other', words: ['ياقوم'] },
-  // after «يا بني إسرائيل»: Ibrahim's and Ya'qub's «يا بنيّ» (2:132)
-  { group: 'other', words: ['يابني'] },
-  { group: 'other', words: ['يااولي', 'الالباب'] },
-];
-const CALL_GROUPS = ['believers', 'people', 'israel', 'other'] as const;
-/** The calls in a verse: each with its group and its words. A «و» or «ف» may stand before the first word. */
-export function verseCalls(ws: readonly W[]): { group: (typeof CALL_GROUPS)[number]; span: [number, number] }[] {
-  const out: { group: (typeof CALL_GROUPS)[number]; span: [number, number] }[] = [];
-  for (let i = 0; i < ws.length; i++) {
-    const hit = CALLS.find((c) => c.words.every((x, k) => (k === 0 ? ws[i]?.f.replace(/^[وف](?=يا)/, '') : ws[i + k]?.f) === x));
-    if (!hit) continue;
-    out.push({ group: hit.group, span: [ws[i]!.p, ws[i + hit.words.length - 1]!.p] });
-    i += hit.words.length - 1;
-  }
-  return out;
-}
-
+/** What a «يا» calls when it calls no one: a wish («يا ليتني») or a cry of woe, regret or joy («يا ويلنا»,
+ *  «يا حسرتنا», «يا أسفى», «يا بشرى»). Not calls in the list's sense; all the Quran has (the unit tests). */
+const NO_ONE = /^(?:ليت|ويل|حسر|اسف|بشر)/;
 /**
- * The questions put to the Prophet ﷺ (spec §4.3): «يسألونك» (with «و» or «ف» before it), and «وإذا سألك». The span
- * runs to the clause's pause mark, or to the word before the answer («قل», «فإني»).
+ * The calls in a verse (spec §3.9), from how the words are written (isCall), each with its span and the words that
+ * name whom it calls, folded (`to`), which group the list: «يا أيها» with the word after it, and after «الذين»,
+ * «الذي» or «التي» the word after that too («يا أيها الذين آمنوا»); a called word joined to the next (joined) with it («يا بني إسرائيل»);
+ * else the called word alone («يا قوم», «يا موسى»). Outside it: a call whose «يا» is left out before a name or
+ * «ربّ» («يُوسُفُ أَعۡرِضۡ», «رَبَّنَا»; the latter are prayers, in their own list).
  */
-export function verseQuestions(ws: readonly W[]): [number, number][] {
-  const out: [number, number][] = [];
+export function verseCalls(ws: readonly W[]): { to: string; span: [number, number] }[] {
+  const out: { to: string; span: [number, number] }[] = [];
   for (let i = 0; i < ws.length; i++) {
-    let start = -1;
-    if (/^[وف]?يسلونك$/.test(ws[i]!.f)) start = i;
-    else if (ws[i]!.f === 'سالك' && /^[وف]?اذا$/.test(ws[i - 1]?.f ?? '')) start = i - 1;
-    if (start < 0) continue;
+    const w = ws[i]!;
+    if (!w.call) continue;
+    const stem = w.f.replace(/^[وف](?=يا|الل)/, '').replace(/^يا(?=..)/, '');
+    if (NO_ONE.test(stem)) continue;
+    const ayyuha = /^(?:ايها|ايه|ايتها)$/.test(stem);
+    // «أيها» alone calls only a noun with «ال» («أَيُّهَ ٱلثَّقَلَانِ»); before any other word it asks «which» (18:19)
+    if (ayyuha && w.f === stem && !/^ال/.test(ws[i + 1]?.f ?? '')) continue;
     let end = i;
-    for (let j = i; j < ws.length && j <= i + 8; j++) {
-      if (j > i && (ws[j]!.f === 'قل' || /^فان/.test(ws[j]!.f))) break;
-      end = j;
-      if (ws[j]!.pause) break;
-    }
-    out.push([ws[start]!.p, ws[end]!.p]);
+    if (ayyuha && ws[i + 1]) end = /^(?:الذين|الذي|التي)$/.test(ws[i + 1]!.f) && ws[i + 2] ? i + 2 : i + 1;
+    else if (w.joins && ws[i + 1]) end = i + 1;
+    const to = [stem.replace(/^اي(?:ه|ها|تها)$/, 'ايها'), ...ws.slice(i + 1, end + 1).map((x) => x.f)].map((x) => x.replace(/ىا$/, 'ى'));
+    out.push({ to: to.join(' '), span: [w.p, ws[end]!.p] });
     i = end;
   }
   return out;
 }
 
-/** Allah's names a verse may end with (spec §3.5), folded; and the words that say whose name it is. */
+/** A word with its vowels and marks off but its hamza kept (a hamza written as its seat and «ٔ» composed: «سَأَلَكَ»):
+ *  «يَسۡـَٔلُكَ» (asks you) is never «يَسۡلُكُ» (treads, 72:27). */
+const withHamza = (dk: string) => dk.normalize('NFC').replace(/[\u064b-\u0653\u0655-\u065f\u0670\u06d6-\u06ed\u0640]/g, '');
+/** A verb of asking (سأل، استفتى، استنبأ) whose object is «ك», the Prophet ﷺ: «يسألونك», «يسألك», «سألك», «يستفتونك»,
+ *  «يستنبئونك»; never «سألتك» (I asked you, 18:76). The unit tests run it over the whole Quran. */
+const ASKS_YOU = /^[وف]?(?:ي(?:س[\u0654أ]ل|ستفت|ستنب[\u0654ئ])(?:ون)?ك|س[\u0654أ]لك)$/;
+/**
+ * The questions put to the Prophet ﷺ (spec §4.3), from the verb that asks him (ASKS_YOU). The span runs to the
+ * clause's pause mark, or to the word before the answer («قل», «فإني»), at most nine words.
+ */
+export function verseQuestions(ws: readonly QWord[]): [number, number][] {
+  const all = ws.filter((w) => !w.end);
+  const folded = foldWords(all);
+  const out: [number, number][] = [];
+  for (let i = 0; i < all.length; i++) {
+    if (!ASKS_YOU.test(withHamza(all[i]!.dk))) continue;
+    const start = i > 0 && /^[وف]?اذا$/.test(folded[i - 1]!.f) ? i - 1 : i;
+    let end = i;
+    for (let j = i; j < folded.length && j <= i + 8; j++) {
+      if (j > i && (folded[j]!.f === 'قل' || /^فان/.test(folded[j]!.f))) break;
+      end = j;
+      if (folded[j]!.pause) break;
+    }
+    out.push([folded[start]!.p, folded[end]!.p]);
+    i = end;
+  }
+  return out;
+}
+
+/**
+ * Allah's names a verse may end with (spec §3.5), folded: every one the Quran ends a verse with after a word that
+ * names Him (ANCHOR). A closed list, the Quran being closed; the unit tests run nameEnding over the whole Quran, and
+ * every ending it finds there was read. Left out, because the Quran ends verses with them about others after the same
+ * words: «الكريم» («إِنَّهُۥ لَقَوۡلُ رَسُولࣲ كَرِيمࣲ», 69:40), «الأعلى» (Pharaoh's «أَنَا۠ رَبُّكُمُ ٱلۡأَعۡلَىٰ», 79:24; Musa,
+ * 20:68), «الملك» (written as «ٱلۡمَلَكُ», the angels, 89:22).
+ */
 const DIVINE_NAMES = new Set(
-  'عليم حكيم غفور رحيم سميع بصير عزيز قدير واسع خبير حليم تواب حميد شاكر رءوف علي عظيم لطيف غني حي قيوم قريب محيط وهاب'.split(' '),
+  [
+    'عليم حكيم غفور رحيم سميع بصير عزيز قدير واسع خبير حليم تواب حميد شاكر رءوف علي عظيم لطيف غني حي قيوم قريب محيط وهاب',
+    'قوي كبير متعال مجيد ودود فتاح غفار قهار واحد رقيب وكيل حفيظ مقيت حسيب شهيد شكور عفو مجيب رزاق متين خلاق رحمان',
+    'اكرم قدوس سلام مومن مهيمن جبار متكبر خالق باري مصور اول اخر ظاهر باطن بر علام',
+  ]
+    .join(' ')
+    .split(' '),
 );
-const isName = (f: string) => DIVINE_NAMES.has(f.replace(/^[وف]/, '').replace(/^ال/, ''));
-const ANCHOR = /^[وف]?(?:الله|بالله|لله|انه|انك|هو|ربك|ربنا)$/;
+/** A word's forms as a name: as it is, without «و», «ف» or the «ل» of emphasis before it («لَغَفُورٞ»), without
+ *  «ال», without the alif of an accusative («عَلِيمًا»). */
+const nameForms2 = (f: string) =>
+  [f, f.replace(/^[وفل](?=..)/, '')].flatMap((x) => [x, x.replace(/^ال(?=..)/, '')]).flatMap((x) => [x, x.replace(/(?<=..)ا$/, '')]);
+const isName = (f: string) => nameForms2(f).some((x) => DIVINE_NAMES.has(x));
+/** The name as an ending's key: without the «ل» of emphasis («لغفور» is «غفور»; «لطيف» stays). */
+const keyWord = (f: string) => (/^ل[^ل]/.test(f) && !DIVINE_NAMES.has(f) && !DIVINE_NAMES.has(f.replace(/ا$/, '')) && isName(f.slice(1)) ? f.slice(1) : f);
+const ANCHOR = /^[وف]?(?:الله|بالله|لله|انه|انك|هو|ربك|ربنا|ربي|ربكم|ربه|ربهم)$/;
+/** Words between the anchor and the ending that belong to neither: «أنت» («إنك أنت»), «كان» («إن الله كان»),
+ *  «لهو» («وإن الله لهو»). */
+const BETWEEN = /^(?:انت|كان|لهو)$/;
+/** How an ending that does not start with a name may start: a preposition («على كل شيء قدير», «بما تعملون بصير»,
+ *  «للأوابين غفورًا»); never the «ل» of emphasis before a noun («إِنَّهُۥ لَقَوۡلُ رَسُولࣲ كَرِيمࣲ», 69:40). */
+const LEADS = /^(?:علىا?|عما|لما|عن|لل\S+|ب\S+)$/;
+/** Is the anchor genitive: its own last vowel, or for «رب» with a pronoun the vowel on its «ب» («مِّن رَّبِّكُمۡ»);
+ *  «رَبِّي» is not, its kasra is the «ي»'s. */
+const anchorGen = (w: W) => (/^[وف]?رب(?:ك|كم|ه|هم|نا)$/.test(w.f) ? /^[وف]?\u0631[\u064b-\u0652]*\u0628\u0651?\u0650/.test(w.dk) : /^[وف]?ربي$/.test(w.f) ? false : w.gen);
+/** Verses whose ending reads as names of Allah's but is said of someone else, by the scholars' reading: 44:49
+ *  («ذُقۡ إِنَّكَ أَنتَ ٱلۡعَزِيزُ ٱلۡكَرِيمُ», said to the sinner in Hell, in mockery), 100:7 («وَإِنَّهُۥ عَلَىٰ ذَٰلِكَ
+ *  لَشَهِيدࣱ», of man by one reading, of Allah by another). */
+const NOT_HIS = new Set(['44:49', '100:7']);
 /**
  * A verse that ends with one of Allah's names: one of its last four words is a name, and an anchor (الله، إنه، إنك،
- * هو، ربك، ربنا) is in its last six. The ending is the words after the last anchor that a name follows («أنت» after
- * «إنك» is the anchor's own: «إنك أنت السميع العليم» ends «السميع العليم»), which groups the verses by ending.
- * Not an ending with a name: a word that describes something else, «ذُو ٱلۡفَضۡلِ ٱلۡعَظِيمِ» (the bounty is great,
- * 2:105), or the predicate of a noun that «الله» completes, «إِنَّ نَصۡرَ ٱللَّهِ قَرِيبٞ» (His help is near, 2:214): after
- * a genitive «ٱللَّهِ» a name stands in apposition, in the genitive too («بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ»).
+ * هو، ربك، ربنا…) is in its last six. The ending is the words after the last anchor that a name follows, past
+ * BETWEEN («إنك أنت السميع العليم» ends «السميع العليم»), which groups the verses by ending. So that a creature
+ * described after the same words is never taken for Him («إِنَّهُۥ كَانَ عَبۡدࣰا شَكُورࣰا», Nuh, 17:3), the ending:
+ *   - starts with the name, or with a preposition (LEADS) and then the name is a predicate: without «ال», not
+ *     genitive («عَلَىٰ كُلِّ شَيۡءࣲ قَدِيرࣱ»; not «عَلَىٰ كُلِّ قَلۡبِ مُتَكَبِّرࣲ جَبَّارࣲ», 40:35; not «بِٱلۡأُفُقِ ٱلۡأَعۡلَىٰ», Jibril, 53:7);
+ *   - after «هو» alone starts with a name with «ال» («وَهُوَ ٱلۡعَلِيمُ»; not «وَهُوَ شَهِيدࣱ», the listener, 50:37);
+ *   - joins no other noun or clause with «و» or «ف» («لَهُم مَّغۡفِرَةࣱ وَأَجۡرࣱ كَبِيرࣱ», 67:12);
+ *   - does not start with «ذو», which describes something else, «ذُو ٱلۡفَضۡلِ ٱلۡعَظِيمِ» (the bounty is great, 2:105);
+ *   - after a genitive anchor is genitive too: «إِنَّ نَصۡرَ ٱللَّهِ قَرِيبٞ» (His help is near, 2:214) is not an ending
+ *     with a name, «بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ» is.
  */
-export function nameEnding(ws: readonly W[]): { span: [number, number]; key: string } | null {
+export function nameEnding(ws: readonly W[], key?: string): { span: [number, number]; key: string } | null {
+  if (key && NOT_HIS.has(key)) return null;
   const last6 = ws.slice(-6);
   if (!ws.slice(-4).some((w) => isName(w.f))) return null;
   const anchors = last6.flatMap((w, i) => (ANCHOR.test(w.f) ? [i] : []));
   for (const a of anchors.toReversed()) {
     let from = a + 1;
-    while (from < last6.length && (last6[from]!.f === 'انت' || ANCHOR.test(last6[from]!.f))) from++;
+    while (from < last6.length && (BETWEEN.test(last6[from]!.f) || ANCHOR.test(last6[from]!.f))) from++;
     const ending = last6.slice(from);
-    const name = ending.find((w) => isName(w.f));
-    if (!name) continue;
-    if (/^(?:ذو|ذي|ذا)$/.test(ending[0]!.f)) return null;
-    if (last6[a]!.gen && !name.gen) return null;
-    return { span: [ending[0]!.p, ending.at(-1)!.p], key: ending.map((w) => w.f).join(' ') };
+    const at = ending.findIndex((w) => isName(w.f));
+    if (at < 0) continue;
+    const name = ending[at]!;
+    const first = ending[0]!;
+    if (/^[وفل]?(?:ذو|ذي|ذا)$/.test(first.f)) return null;
+    if (at > 0 && (!LEADS.test(first.f) || /^[وفل]?ال/.test(name.f) || name.gen)) return null;
+    if (at === 0 && /^[وف]?هو$/.test(last6[from - 1]!.f) && !/^[وفل]?ال/.test(name.f)) return null;
+    if (ending.some((w, i) => i > 0 && /^[وف]/.test(w.f) && !isName(w.f))) return null;
+    if (anchorGen(last6[a]!) && !name.gen) return null;
+    return { span: [first.p, ending.at(-1)!.p], key: ending.map((w) => keyWord(w.f)).join(' ') };
   }
   return null;
 }
@@ -373,28 +452,25 @@ export function buildLists(input: ListsInput, quran: QuranData): List[] {
   add('prayer', [{ rows: verses.flatMap((c) => (c.prayers ?? []).map((x) => ({ key: c.key, words: x.words, label: words(quran, c.key, x.words), ...(x.point ? { point: x.point } : {}) }))) }]);
   add('parable', [{ rows: marked('parable') }]);
 
-  // calls: by the closed pattern list, each group titled with the Quran's words from its first verse
+  // calls: grouped by whom they call (verseCalls `to`), each group titled with the Quran's words from its first verse;
+  // one called fewer than OWN_GROUP times goes to the last group, «نداءات أخرى», the commonest groups first
   {
-    const rows = new Map<(typeof CALL_GROUPS)[number], Row[]>(CALL_GROUPS.map((g) => [g, []]));
+    const rows = new Map<string, Row[]>();
     for (const c of verses)
       for (const call of verseCalls(verseWords(quran, c.key))) {
         const about = placed(c).find((x) => x.id.startsWith('e') && aboutSpan(x.p, c.key, call.span));
-        rows.get(call.group)!.push({ key: c.key, words: call.span, label: words(quran, c.key, call.span), ...(about ? { point: about.id } : {}) });
+        rows.set(call.to, [...(rows.get(call.to) ?? []), { key: c.key, words: call.span, label: words(quran, c.key, call.span), ...(about ? { point: about.id } : {}) }]);
       }
-    add(
-      'call',
-      CALL_GROUPS.map((g) => {
-        const list = rows.get(g)!;
-        return { title: g === 'other' || !list[0] ? OTHER_CALLS : list[0].label, rows: list };
-      }),
-    );
+    const own = [...rows.values()].filter((x) => x.length >= OWN_GROUP).toSorted((x, y) => y.length - x.length || order(x[0]!.key) - order(y[0]!.key));
+    const other = byVerse([...rows.values()].filter((x) => x.length < OWN_GROUP).flat());
+    add('call', [...own.map((list) => ({ title: list[0]!.label, rows: list })), ...(other.length ? [{ title: OTHER_CALLS, rows: other }] : [])]);
   }
 
   // asked: each question its own row (2:219 asks two)
   add('asked', [
     {
       rows: verses.flatMap((c) =>
-        verseQuestions(verseWords(quran, c.key)).map((span) => {
+        verseQuestions(quran.verse(c.key)).map((span) => {
           const about = placed(c).find((x) => x.id.startsWith('p') && ASKS_QUESTION.test(ownLoose(x.p.q)) && quotesSpan(x.p, c.key, span));
           return { key: c.key, words: span, label: words(quran, c.key, span), ...(about ? { point: about.id } : {}) };
         }),
@@ -408,7 +484,7 @@ export function buildLists(input: ListsInput, quran: QuranData): List[] {
   {
     const groups = new Map<string, Row[]>();
     for (const c of verses) {
-      const end = nameEnding(verseWords(quran, c.key));
+      const end = nameEnding(verseWords(quran, c.key), c.key);
       if (!end) continue;
       const why = placed(c).find((x) => asksEnding(x.p));
       groups.set(end.key, [...(groups.get(end.key) ?? []), { key: c.key, words: end.span, ...(why ? { point: why.id } : {}) }]);
