@@ -1,5 +1,5 @@
 <script lang="ts">
-  // A verse in a list (the saved verses, the continue card, search, «آيات في معناها»): the whole verse with its end
+  // A verse in a list (the saved verses, the continue card, search, «آيات استشهد بها العلماء»): the whole verse with its end
   // marker, or past `max` words the part up to a pause sign, with «…» outside ﴿﴾ (spec §2: never cut the Quran
   // mid-phrase). Words matched by a search are underlined in ink (`marked`, by position in the verse); a long verse
   // found by a search shows the phrases around the match (`at`: the index of its first matched word), «…» on the

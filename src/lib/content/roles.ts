@@ -6,7 +6,7 @@ export const roleNames: Record<string, string> = {
   eloquence: 'ما قاله العلماء في ألفاظ الآية',
   puzzles: 'الجواب عمّا يصعب فهمه',
   conflicts: 'الجمع بين آيات يُظن أنها تتعارض',
-  connections: 'صلتها بما قبلها، وآيات في معناها',
+  connections: 'صلتها بما قبلها، والآيات التي يستشهد بها العلماء',
   hardWords: 'معاني الكلمات',
   intro: 'عن السورة',
   reasons: 'الحادثة التي نزلت الآية بسببها',

@@ -21,7 +21,7 @@
   ).filter((x) => x[3].length);
   const more = [
     ['h-words', 'معاني الكلمات', 'words', c.hardWords.length],
-    ['h-links', 'آيات في معناها', 'links', c.connections.verses.length],
+    ['h-links', 'آيات استشهد بها العلماء', 'links', c.connections.verses.length],
     ['h-originals', 'نصوص الكتب', 'book', ex.segments.length],
   ] as const;
 

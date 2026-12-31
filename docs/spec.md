@@ -39,7 +39,7 @@ The surah reads like a mushaf. Each verse opens an explanation written in simple
    - **Reading points** («وفي قراءة أخرى») are clearly marked as not the reading you recite.
 4. **«ما استنبطه العلماء من الآية»**: rulings and lessons, each naming the scholar who drew it (ADR 0012).
 5. **«ما قاله العلماء في ألفاظ الآية»**: points on the wording, each naming the scholar (ADR 0012). Hidden when empty.
-6. **«آيات في معناها»**: the verses the scholars use to explain this one, as chips that open the linked verse in place, with a back control.
+6. **«آيات استشهد بها العلماء»**: the verses the scholars use to explain this one (a verse of the same meaning, or one cited as evidence or an example; each note says which), as chips that open the linked verse in place, with a back control.
 7. **«نصوص الكتب»**: one collapsible block per book, showing the author, the book, and «ج/ص» (volume/page). Cited spans are marked faintly. The spans of the tapped sentence are strongly highlighted and scrolled into view.
 8. The **«فهمتُها»** button, which can be undone, and the bookmark toggle.
 

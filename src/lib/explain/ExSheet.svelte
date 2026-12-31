@@ -715,7 +715,7 @@
         <h3>وفي الآية أيضًا</h3>
         <ul>
           {#if ex.hardWords.length}<li><a href="#h-words" onclick={(e) => go(e, 'h-words')}><span>معاني الكلمات</span></a></li>{/if}
-          {#if ex.content?.connections.verses.length}<li><a href="#h-links" onclick={(e) => go(e, 'h-links')}><span>آيات في معناها</span></a></li>{/if}
+          {#if ex.content?.connections.verses.length}<li><a href="#h-links" onclick={(e) => go(e, 'h-links')}><span>آيات استشهد بها العلماء</span></a></li>{/if}
           {#if ex.segments.length}<li><a href="#h-originals" onclick={(e) => go(e, 'h-originals')}><span>نصوص الكتب</span></a></li>{/if}
         </ul>
       </div>

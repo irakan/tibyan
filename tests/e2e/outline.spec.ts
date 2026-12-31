@@ -23,7 +23,7 @@ test('the explanation reads in its order, every answer ends with its source line
     'ما استنبطه العلماء من الآية',
     'ما قاله العلماء في ألفاظ الآية',
     'معاني الكلمات',
-    'آيات في معناها',
+    'آيات استشهد بها العلماء',
     'نصوص الكتب',
   ]);
 

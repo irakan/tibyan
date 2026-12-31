@@ -90,9 +90,10 @@ _Avoid_: glossary entry, jargon
 **Previous-verse link** (صلتها بما قبلها):
 How the verse follows from the one before it, as a book states it.
 
-**Verses in its meaning** (آيات في معناها):
-Other verses the scholars use to explain this one.
-_Avoid_: related verses, cross-references
+**Verses the scholars cite** (آيات استشهد بها العلماء):
+Other verses the scholars use to explain this one: a verse of the same meaning, or one they cite as evidence or an
+example. Its note says which, from the book.
+_Avoid_: related verses, cross-references, «آيات في معناها» (it promised the same meaning, D98)
 
 ### Creed and reports
 

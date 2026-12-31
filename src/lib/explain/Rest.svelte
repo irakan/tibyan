@@ -196,7 +196,7 @@
 
 {#if c.connections.verses.length}
   <section class={['sec', 'links', 'defer-layout', { all: allLinks }]} aria-labelledby="h-links">
-    <div class="sec-hw"><h2 class="sec-h" id="h-links" tabindex="-1">آيات في معناها</h2></div>
+    <div class="sec-hw"><h2 class="sec-h" id="h-links" tabindex="-1">آيات استشهد بها العلماء</h2></div>
     <ul>
       {#each c.connections.verses as link, i (i)}
         {const [ls, la] = $derived(link.key.split(':').map(Number) as [number, number])}
@@ -223,7 +223,7 @@
     {#if c.connections.verses.length > SHOW && !allLinks}
       <button type="button" class="more" onclick={() => (allLinks = true)}>اعرض الـ{ar(c.connections.verses.length - SHOW)} الباقية</button>
     {/if}
-    {#if notes.length}<SrcLine q="آيات في معناها" groups={[{ sentences: notes }]} />{/if}
+    {#if notes.length}<SrcLine q="آيات استشهد بها العلماء" groups={[{ sentences: notes }]} />{/if}
   </section>
 {/if}
 
