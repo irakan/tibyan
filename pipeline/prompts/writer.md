@@ -81,7 +81,7 @@ The reader wants to understand the verse. They are not reading a catalogue of wh
   - **No sentence contradicts another,** a card or another point; a heading asks exactly what its answer answers.
   - **A grave ruling** (that someone is a disbeliever, or an act is shirk) carries the conditions and context its source gives, or is left out.
   - **A story is told or not mentioned:** no hint the page leaves unexplained («فكان من أمرهما ما كان»), no hadith that starts mid-story; give the setup the source gives.
-  - **Everything in its place:** a lesson about the whole surah goes to the surah's introduction; «آيات في معناها» holds only verses with the same meaning, never supporting evidence.
+  - **Everything in its place:** a remark a book makes on the whole surah stays where the book puts it (often the surah's last verse), under a heading that names the surah, and is not said again in the introduction; a lesson several verses repeat is said once, on the verse where the book gives it in full; «آيات في معناها» holds only verses with the same meaning, never supporting evidence.
 
 ## Creed (D28–D30): affirm, never explain away
 - Allah's names and attributes are affirmed as they came, **without likening and without explaining them away**.
