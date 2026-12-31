@@ -7,7 +7,8 @@
 //  - Ibn 'Uthaymin: Quranpedia 27804, pages from Shamela 544 (both Dar Ibn al-Jawzi, 1st ed. 1423), which also
 //    completes the records Quranpedia cut short;
 //  - al-Shinqiti's «دفع إيهام الاضطراب»: tafsir.app's أضواء البيان, with its own page marks;
-//  - al-Muharrar: Quranpedia's asbab book 460.
+//  - al-Muharrar: Quranpedia's asbab book 460, pages from Shamela 95559 (both Dar Ibn al-Jawzi, 1st ed. 1427);
+//  - al-Mukhtasar's surah headers: tafsir.app, pages from Shamela 18102 (3rd ed. 1436).
 // Ibn Kathir is added separately from the al-Yasir selection (pipeline/build/ibn-kathir.ts).
 // Usage: node pipeline/build/sources.ts 1 2
 import { mkdir, writeFile, readFile } from 'node:fs/promises';
@@ -669,18 +670,24 @@ if (mainText) console.log(`saadi: ${mainText} groups from al-Luwayhiq's main tex
 }
 
 // al-Muharrar: reasons for revelation, with the author's grading (D45). Covers the verses quoted at its head.
+// Pages: Quranpedia 460 has none; its text is the Dar Ibn al-Jawzi print (1st ed. 1427, 2 vols), which Shamela
+// 95559 gives page by page («ترقيم الكتاب موافق للمطبوع»), so each line is located there.
 {
   const ay = await quranpediaAyahs('asbab-book-460');
+  const pages = PageIndex.fromPages(await shamelaPages(95559));
+  const st = (stats['muharrar-asbab'] = { entries: 0, lines: 0, located: 0 });
   const digits = (d: string) => Number(d.replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 0x660)));
   let count = 0;
-  for (const x of ay.filter((q) => surahs.includes(q.surah))) {
+  for (const x of ay.filter((q) => surahs.includes(q.surah)).sort((p, q) => p.surah - q.surah || p.ayah - q.ayah)) {
     const text = htmlToText(x.content.map((c) => c.text).join('\n'));
     const head = text.split(/سَبَبُ النُّزُولِ|سبب النزول/)[0] ?? '';
     const nums = [...head.matchAll(/\(([٠-٩]+)\)/g)].map((m) => digits(m[1]!)).filter((n) => n >= x.ayah && n <= x.ayah + 40);
     const last = nums.length ? Math.max(...nums) : x.ayah;
     const covers = [];
     for (let a = x.ayah; a <= last; a++) covers.push(`${x.surah}:${a}`);
-    const seg = { id: `muharrar-asbab:${x.surah}:${x.ayah}`, book: 'muharrar-asbab', text: text.trim(), covers };
+    const seg: Segment = { id: `muharrar-asbab:${x.surah}:${x.ayah}`, book: 'muharrar-asbab', text: text.trim(), covers };
+    locatePages(seg, pages, st);
+    st.entries++;
     for (const k of covers) get(k).segments.push(seg);
     count++;
   }
@@ -689,6 +696,11 @@ if (mainText) console.log(`saadi: ${mainText} groups from al-Luwayhiq's main tex
 
 // al-Mukhtasar: only its surah header (D45: the surah's aims): place of revelation, «مِن مقاصد السورة»,
 // and the naming sentence that opens «التفسير».
+// Pages: Shamela 18102 is the 3rd edition (1436) page by page («ترقيم الكتاب موافق للمطبوع»), from page 1
+// (al-Fatiha, page id 8): each header is located there. One volume (its card gives 617 pages and no parts), so
+// no volume: Shamela's «1» only sets the body apart from the preface.
+const mukhtasarPages = PageIndex.fromPages((await shamelaPages(18102, 8)).map((p) => ({ ...p, vol: undefined })));
+const stM = (stats['mukhtasar'] = { entries: 0, lines: 0, located: 0 });
 for (const s of surahs) {
   const e = await tafsirApp('mukhtasar', s, 1);
   if (!e) continue;
@@ -697,7 +709,10 @@ for (const s of surahs) {
   if (t < 0) continue;
   const header = lines.slice(0, t);
   const naming = lines[t + 1] && /^(سميت|تسمى)/.test(lines[t + 1]!.replace(/[\u064b-\u0652]/g, '')) ? [lines[t + 1]!] : [];
-  addIntro(s, { id: `mukhtasar:intro:${s}`, book: 'mukhtasar', text: [...header, ...naming].join('\n').trim(), covers: [] });
+  const seg: Segment = { id: `mukhtasar:intro:${s}`, book: 'mukhtasar', text: [...header, ...naming].join('\n').trim(), covers: [] };
+  locatePages(seg, mukhtasarPages, stM);
+  stM.entries++;
+  addIntro(s, seg);
 }
 for (const [s, segs] of intros) {
   const file = path.join(contentDir, 'sources', String(s), 'intro.json');

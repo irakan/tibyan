@@ -18,6 +18,8 @@ Tesseract 5 with the Arabic `tessdata_best` model.
    node pipeline/fetch/tafsirapp.ts --surahs S tabari saadi muyassar mukhtasar ibn-uthaymeen adwaa-albayan ibn-katheer almuyassar-ghareeb
    node pipeline/fetch/quranpedia.ts tafsir-book-3 tafsir-book-4 tafsir-book-32 tafsir-book-136 tafsir-book-27804 asbab-book-460 meanings
    node pipeline/fetch/shamela.ts 544 69-1347
+   node pipeline/fetch/shamela.ts 95559 191-296
+   node pipeline/fetch/shamela.ts 18102 8-10
    node pipeline/fetch/audio.ts S
    ```
    al-Yasir («اليسير في اختصار تفسير ابن كثير») comes from its PDF, rendered and read by OCR with
@@ -78,6 +80,9 @@ These were built for surahs 1 and 2 only, and need work first:
 
 - **Ibn 'Uthaymin:** the editions used (Quranpedia 27804, Shamela 544) do not cover Al Imran. A new edition, and its
   entry in `src/lib/content/books.ts` and `pipeline/build/sources.ts`, are needed.
+- **al-Muharrar and al-Mukhtasar pages:** the Shamela pages in step 1 (books 95559 and 18102) cover surahs 1 and 2.
+  Fetch the surah's pages the same way, their page ids from each book's table of contents on Shamela: a line not
+  found there gets no page.
 - **al-Yasir:** the OCR covers its pages to 320, and its hadith sources and print fixes
   (`pipeline/build/yasir-takhrij.json`, `yasir-print.json`) were typed by hand from the page images up to page 307.
   Al Imran needs the same for its pages. `pipeline/check/yasir-print.ts` and `pipeline/build/ibn-kathir.ts` also
