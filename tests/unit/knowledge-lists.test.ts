@@ -525,21 +525,15 @@ describe('the real content', () => {
     expect(groups.map((g) => g.title)).toEqual(RULING_TOPICS.map((t) => topicLabels[t]));
   });
 
-  it('seeming conflicts: 47 in 42 verses (A6), 38 against another verse, 6 within one, 3 against a hadith', () => {
+  it('seeming conflicts: 46 in 41 verses (A6), 38 against another verse, 6 within one, 2 against a hadith', () => {
     const conflict = list(lists, 'conflict')!.groups[0]!.rows;
-    expect([conflict.length, new Set(conflict.map((r) => r.key)).size]).toEqual([47, 42]);
+    expect([conflict.length, new Set(conflict.map((r) => r.key)).size]).toEqual([46, 41]);
     // every row says what its verse is set against, from the point's `against` (D92: the writer's field, which the gate
     // requires on every reconciling point; the pins move with each surah, this does not)
     expect(conflict.filter((r) => !r.note).map((r) => `${r.key}#${r.point}`)).toEqual([]);
     expect(conflict.filter((r) => r.note === CONFLICT_NOTES.verse)).toHaveLength(38);
-    expect(conflict.filter((r) => r.note === CONFLICT_NOTES.hadith).map((r) => `${r.key}#${r.point}`)).toEqual(['2:253#p2', '2:260#l10', '2:270#l3']);
-    expect(conflict.filter((r) => r.point?.startsWith('l')).map((r) => `${r.key}#${r.point}`)).toEqual([
-      '2:186#l0',
-      '2:194#l4',
-      '2:210#l4',
-      '2:260#l10',
-      '2:270#l3',
-    ]);
+    expect(conflict.filter((r) => r.note === CONFLICT_NOTES.hadith).map((r) => `${r.key}#${r.point}`)).toEqual(['2:253#p2', '2:260#l10']);
+    expect(conflict.filter((r) => r.point?.startsWith('l')).map((r) => `${r.key}#${r.point}`)).toEqual(['2:186#l0', '2:194#l4', '2:210#l4', '2:260#l10']);
     expect(conflict.filter((r) => r.note === CONFLICT_NOTES.within).map((r) => `${r.key}#${r.point}`)).toEqual([
       '2:17#p1',
       '2:29#p6',
