@@ -46,10 +46,11 @@ test.describe('a first visit', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('من أين يأتي الشرح');
     // how this differs from asking an AI about the verse
     await expect(page.locator('.wl-vs')).toHaveText(AI_DIFFERENCE);
-    // one real sentence and the book's words under it, with the book and page
+    // one real sentence and every quote under it, each with its book and page
     const card = page.getByRole('figure', { name: /جملة من الشرح/ });
-    await expect(card.locator('blockquote')).not.toBeEmpty();
-    await expect(card.locator('.src b')).not.toBeEmpty();
+    const sentence = builtVerse<{ summary: { cites: unknown[] }[] }>(1, 5).summary[0]!;
+    await expect(card.locator('blockquote')).toHaveCount(sentence.cites.length);
+    for (const b of await card.locator('.src b').all()) await expect(b).not.toBeEmpty();
     await expect(page.locator('.wl-books')).toContainText('ومن كتب فاضل السامرائي يُؤخذ ما يخص اختيار الألفاظ وحده');
     await expect(page.getByRole('link', { name: 'اعرض الكتب كلها' })).toHaveAttribute('href', '/method#books');
 

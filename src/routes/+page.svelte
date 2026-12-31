@@ -139,7 +139,7 @@
 <AppBar>
   {#snippet start()}
     <!-- the wordmark at 32 px: under 48 px, the one-ink version -->
-    <a class="home-mark" href="/" aria-label="{appNamePlain}، الرئيسية"><Logo mono label={null} /></a>
+    <a class="home-mark" href="/" aria-label="{appNamePlain}، الرئيسية"><Logo label={null} /></a>
   {/snippet}
   {#snippet tools()}
     <!-- only where the browser can install the app, and gone once it is installed (install.svelte.ts). «تثبيت», Google

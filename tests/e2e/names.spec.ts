@@ -79,7 +79,7 @@ test('the app’s pages name every book by its full title, say volume and page i
   await expect(page.locator('#ibn-kathir [data-edition-note]')).toHaveText(ibnKathir.editionNote!);
   // the welcome's example
   await page.goto('/welcome/2');
-  await expect(page.locator('.wl-card .src b')).not.toBeEmpty();
+  await expect(page.locator('.wl-card .src b').last()).not.toBeEmpty();
   await noFullTitle(page, '/welcome');
   await noShorthand(page.locator('main').first(), '/welcome');
 });

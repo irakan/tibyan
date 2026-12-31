@@ -23,8 +23,9 @@ The values below are the ones the app uses. The source of truth is the code: the
 | `brand/app-icon.svg` | the app icon |
 | `static/og.png` | the picture a shared link shows, written by `node pipeline/tools/og-image.ts` |
 
-- **Below 48 px tall,** and wherever only one ink is available, use the one-ink wordmark. It draws al-Khalil's
-  vowel strokes instead of the dots, so the vowels can never be read as the dots of letters.
+- **The red dots at every size,** the app icons and the browser tab included. Use the one-ink wordmark only where
+  one ink is all there is (one-colour print, and forced colours, where the browser removes the red). It draws
+  al-Khalil's vowel strokes instead of the dots, so the vowels can never be read as the dots of letters.
 - The wordmark files are written from the app's logo by `node pipeline/tools/brand.ts`. Change the logo in
   `Logo.svelte`, then run the tool; don't edit the files by hand.
 

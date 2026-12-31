@@ -2,7 +2,7 @@
   // «كيف يعمل تبيان» (spec §3, §4, UX 15, 16): two short screens, opened only when asked for, from home and settings;
   // a first visit goes straight to home, which links here in its one-line note. The first shows what a verse page holds, with a real one (al-Fatiha 5) in three numbered parts,
   // and says at once who wrote the wording and where it comes from, so skipping still tells the truth (decisions
-  // A3/F2). The second says how the wording is made and checked, with one real sentence and its quote.
+  // A3/F2). The second says how the wording is made and checked, with one real sentence and all its quotes.
   // Opening it marks the first visit over, so home's note doesn't show again.
   import { onMount } from 'svelte';
   import { appName, appNamePlain, appTagline } from '../config.ts';
@@ -27,7 +27,7 @@
   type Quote = { text: string; name: string; where: string };
   let verse = $state<Verse | null>(null);
   let content = $state<VerseContent | null>(null);
-  let quote = $state<Quote | null>(null);
+  let quotes = $state<Quote[]>([]);
 
   const runs = $derived(content ? hardWordRuns(content.hardWords) : []);
   const sample = $derived<Sentence | undefined>(content?.summary[0]);
@@ -48,22 +48,27 @@
       if (!s || c?.status !== 'ready') return;
       verse = s.verses[4] ?? null;
       content = c;
-      const cite = c.summary[0]?.cites[0];
-      const seg = cite && (await loadSources(1, 5).catch(() => null))?.segments.find((x) => x.id === cite.seg);
-      if (!cite || !seg) return;
-      const span = locate(seg, cite.quote);
-      const pages = pagesAt(seg, span?.start ?? 0);
-      quote = {
-        text: span ? quotedText(seg, span) : cite.quote,
-        name: bookName(seg.book),
-        where:
-          pages.length > 1
-            ? pagesRef(
-                pages[0]!.vol,
-                pages.map((p) => p.page!),
-              )
-            : volPage(pages[0]?.vol, pages[0]?.page),
-      };
+      // every quote under the sentence, as its sheet shows them: the card says what one sentence rests on
+      const segs = (await loadSources(1, 5).catch(() => null))?.segments ?? [];
+      quotes = (c.summary[0]?.cites ?? []).flatMap((cite) => {
+        const seg = segs.find((x) => x.id === cite.seg);
+        if (!seg) return [];
+        const span = locate(seg, cite.quote);
+        const pages = pagesAt(seg, span?.start ?? 0);
+        return [
+          {
+            text: span ? quotedText(seg, span) : cite.quote,
+            name: bookName(seg.book),
+            where:
+              pages.length > 1
+                ? pagesRef(
+                    pages[0]!.vol,
+                    pages.map((p) => p.page!),
+                  )
+                : volPage(pages[0]?.vol, pages[0]?.page),
+          },
+        ];
+      });
     })();
   });
 </script>
@@ -73,19 +78,22 @@
 <main id="main" class="welcome">
   {#if step === 1}
     <!-- the logo's two red dots, said once where they are seen, as the logo's caption (a first-time
-         reader may take them for stray dots). From the vetted telling (al-Dani,
-         «المحكم», pp. 4, 20). -->
+         reader may take them for stray dots), with where it is told: al-Dani, «المحكم في نقط المصاحف» (Dar al-Fikr,
+         2nd ed. 1407): p. 4 Abu al-Aswad's order «خذ المصحف وصبغا يخالف لون المداد… وإذا كسرتهما فاجعل النقطة في
+         أسفله»; p. 6 «إذ كان السابق إلى ذلك والمبتدئ به وهو الذي جعل الحركات والتنوين»; p. 19 a colour unlike the ink
+         «لا يحدث في المرسوم تغييرا ولا تخليطا». -->
     <figure class="wl-fig">
       <div class="wl-mark"><Logo /></div>
       <figcaption class="wl-dots">
-        النقطتان الحمراوان في الاسم: كسرةٌ تحت التاء وفتحةٌ فوق الياء، كما أمر أبو الأسود الدؤلي في القرن الأول للهجرة أن تُنقط حركات المصحف بلونٍ غير لون حروفه،
-        ولم يُغيَّر من حروفه شيء. وكذلك يشرح {appNamePlain} الآية ولا يغيّر من حروفها شيئًا.
+        النقطتان الحمراوان في الاسم: كسرةٌ تحت التاء وفتحةٌ فوق الياء، كما نقط أبو الأسود الدؤلي حركات المصحف، وهو أول من نقطها: أمر أن تُنقط بلونٍ غير لون حروفه،
+        فلا يُغيِّر النقطُ من حروفه شيئًا. وكذلك يشرح {appNamePlain} الآية ولا يغيّر من حروفها شيئًا.
+        <span class="wl-src">الداني، «المحكم في نقط المصاحف»، الصفحات ٤ و٦ و١٩</span>
       </figcaption>
     </figure>
     <h1 class="wl-h">
       {#if t2}<span class="nw">{t1}،</span> <span class="nw">{t2}.</span>{:else}{appTagline}.{/if}
     </h1>
-    <p class="wl-p">في صفحة كل آية: الآية، ثم خلاصة شرحها، ثم أسئلة عنها، تضغط السؤال فيظهر جوابه.</p>
+    <p class="wl-p">في صفحة كل آية مشروحة: الآية، ثم خلاصة شرحها، ثم أسئلة عنها، تحت كل سؤال جوابه، تفتحه وتغلقه بالضغط على السؤال.</p>
     <p class="wl-p ink">{AI_LINE}</p>
 
     <figure class="wl-page" aria-label="صفحة آية: الآية ومعاني كلماتها، ثم خلاصة شرحها، ثم الأسئلة">
@@ -151,16 +159,16 @@
     </p>
     <p class="wl-p wl-vs">{AI_DIFFERENCE}</p>
 
-    <figure class="wl-card" aria-label="مثال: جملة من الشرح، وتحتها نصّ الكتاب الذي أُخذت منه">
+    <figure class="wl-card" aria-label="مثال: جملة من الشرح، وتحتها نصوص الكتب التي أُخذت منها">
       <p class="para">
         {#if sample}<span class="s"><QText text={sample.text} /></span>{/if}
       </p>
-      {#if quote}
+      {#each quotes as quote, i (i)}
         <blockquote class="quote">{quote.text}</blockquote>
         <p class="src">
           <b>{quote.name}</b>{quote.where ? `، ${quote.where}` : ''}
         </p>
-      {/if}
+      {/each}
     </figure>
 
     <p class="wl-p">اضغط أي جملة في الشرح لترى نصوص الكتب التي أُخذت منها بحروفها، مع اسم كل كتاب ومكان النص فيه.</p>
@@ -200,6 +208,10 @@
     font-size: calc(0.8125rem * var(--r));
     line-height: 1.75;
     color: var(--ink-2);
+  }
+  .wl-src {
+    display: block;
+    margin-block-start: 2px;
   }
   .wl-h {
     margin-block-start: 20px;

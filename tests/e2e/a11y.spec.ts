@@ -58,7 +58,7 @@ const screens: { name: string; url: string; ready: (page: Page) => Promise<void>
     ready: (p) => p.getByRole('status').filter({ hasText: 'في الشرح' }).waitFor({ timeout: 30_000 }),
   },
   { name: 'welcome', url: '/welcome', ready: (p) => p.locator('.wl-qs li').first().waitFor() },
-  { name: 'welcome 2', url: '/welcome/2', ready: (p) => p.locator('.quote').waitFor() },
+  { name: 'welcome 2', url: '/welcome/2', ready: (p) => p.locator('.quote').last().waitFor() },
   { name: 'settings', url: '/settings', ready: (p) => p.locator('h1').waitFor() },
   { name: 'not found', url: '/999', ready: (p) => p.locator('h1').waitFor() },
   { name: 'host’s not found', url: '/content/none.json', ready: (p) => p.locator('h1').waitFor() },

@@ -88,3 +88,4 @@ Comments and briefs cite decisions as `D` numbers (`D82`, `D47`). They come from
 | D88 | A reason for Allah's wording names the scholar who gave it. | [0012](0012-a-reason-names-the-scholar.md) |
 | D92 | Rules are general: links are marked by the writer, never guessed; a check's fixed list is never the only guard. | [0023](0023-links-are-marked-never-guessed.md) |
 | D93 | No word on al-Samarra'i's creed, either way. | [0006](0006-al-samarrai-for-word-choice-only.md) |
+| D98 | The logo's red vowel dots at every size, the app icons and the browser tab included; one ink (al-Khalil's strokes) only where colour is impossible. | `docs/design.md`, «The name and the logo» |

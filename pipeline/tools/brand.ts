@@ -22,8 +22,8 @@ for (const [name, c] of Object.entries(themes)) {
   const body = [`<path fill="${c.ink}" d="${letters}"/>`, ...dots.map((d) => `<circle fill="${c.red}" ${d}/>`)];
   writeFileSync(path.join(repoRoot, 'brand', `${name}.svg`), `${head}${body.join('')}</svg>\n`);
 }
-// one ink: al-Khalil's vowel strokes instead of the dots, so the vowels never read as letter dots (below 48 px tall,
-// in print, and under forced colours)
+// one ink: al-Khalil's vowel strokes instead of the dots, so the vowels never read as letter dots (one-colour print and
+// forced colours only: every other use has the red dots, D98)
 const mono = [`<path fill="#1e1e1e" d="${letters}"/>`, ...strokes.map((r) => `<rect fill="#1e1e1e" ${r}/>`)];
 writeFileSync(path.join(repoRoot, 'brand', 'wordmark-mono.svg'), `${head}${mono.join('')}</svg>\n`);
 console.log('brand/wordmark.svg, brand/wordmark-dark.svg, brand/wordmark-mono.svg');

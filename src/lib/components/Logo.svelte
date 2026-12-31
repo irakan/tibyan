@@ -1,9 +1,9 @@
 <script lang="ts">
   // The wordmark «تبيان» (design A «الضبط»): the letters in ink, set in Fustat and drawn as outlines (no font file),
   // with two vowel dots in red, as Abu al-Aswad's dotting set the vowels in a colour unlike the ink and the Basran
-  // dotters after him used red (al-Dani, «المحكم», pp. 4, 20). Below 48 px tall, and under forced colours, the one-ink
-  // version draws al-Khalil's vowel strokes instead, so the vowels never read as letter dots in greyscale
-  // (identity M2, M3).
+  // dotters after him used red (al-Dani, «المحكم», pp. 4, 20). The red dots at every size (the owner’s decision, D98);
+  // only where one ink is all there is (forced colours, one-colour print) does the one-ink version draw al-Khalil's
+  // vowel strokes instead, so the vowels never read as letter dots.
   // Outlines from the designer's build_brand.py (brand.js), coordinates rounded to 0.1 unit.
   import { appNamePlain } from '../config.ts';
 
