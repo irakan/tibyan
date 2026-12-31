@@ -10,6 +10,7 @@ kept as they were used. Adapt them before a new surah: their verse lists, the wo
 | `plain-pass.md`, `plain-check.md` | rewrites the text in plain Arabic (D75), then checks it |
 | `samarrai-pass.md`, `samarrai-check.md` | adds al-Samarra'i's points on word choice, then checks them |
 | `creed-truth.md`, `creed-sentences.md` | checks every sentence on Allah's attributes and other creed points against the books |
+| `creed-books.md` | checks every creed sentence and grave ruling against the settled positions of the books of creed (no scholar reviews the text; these books stand in) |
 | `quote-screen.md` | checks that each quote backs its sentence |
 | `reader-redteam.md` | reads the explanations as a reader would, to find what confuses |
 | `a2-reason.md` | reasons for revelation, with «المحرر في أسباب نزول القرآن»'s verdicts |

@@ -132,6 +132,13 @@
   :global(.big-text) .ref {
     overflow-wrap: anywhere;
   }
+  /* a screen narrower than four long Quran words (a phone zoomed to 200%): short quotes wrap too */
+  @media (max-width: 260px) {
+    .qr.nw,
+    .ref {
+      white-space: normal;
+    }
+  }
   /* a person's name on first sight: the links' quiet line in the ink, not the red dotted one (red dots read as a
      spelling mistake, and red is A's mark for what explains a word; the coordinator's review of phase 2) */
   .pn.mk-u {

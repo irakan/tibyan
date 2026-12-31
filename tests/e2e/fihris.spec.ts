@@ -114,5 +114,5 @@ test('a device name, from its card, opens on its group: what it means, then its 
   // what the device is, in a scholar's words, with book and page
   await expect(group.locator('.definition figcaption')).toHaveText(/^تعريفه عند ابن عثيمين، في «شرح البلاغة من كتاب قواعد اللغة العربية»، الصفحة [٠-٩]+:$/);
   await expect(group.locator('.definition blockquote')).toHaveText(deviceById.get('itnab')!.definition!.quote);
-  await expect(group.locator('a[href="/1/7#e0"]')).toBeAttached();
+  await expect(group.locator('a[href="/2/255#e0"]')).toBeAttached();
 });

@@ -43,15 +43,15 @@ test('the explanation reads in its order, every answer ends with its source line
   await expect(sheet).toBeHidden();
 
   // «ما قاله العلماء في ألفاظ الآية» names its device; the name opens what it is, a scholar's definition, and the index
-  const named = deviceById.get('istifham')!;
-  const book = bookById.get(named.definition!.book)!;
+  const itnab = deviceById.get('itnab')!;
+  const book = bookById.get(itnab.definition!.book)!;
   await expect(panel.getByText('اسم الأسلوب عند العلماء:')).toBeVisible();
-  await panel.getByRole('button', { name: named.label }).click();
-  const device = page.getByRole('dialog', { name: named.label });
+  await panel.getByRole('button', { name: itnab.label }).click();
+  const device = page.getByRole('dialog', { name: itnab.label });
   await device.locator('.cx-def summary').click();
-  await expect(device.locator('blockquote')).toHaveText(named.definition!.quote);
-  await expect(device.locator('.cx-def .src')).toHaveText(`${book.by ?? book.author}، «${book.title}»، الصفحة ${ar(named.definition!.page)}`);
-  await expect(device.getByRole('link', { name: 'مواضعه في الفهرس' })).toHaveAttribute('href', '/fihris?by=device&d=istifham');
+  await expect(device.locator('blockquote')).toHaveText(itnab.definition!.quote);
+  await expect(device.locator('.cx-def .src')).toHaveText(`${book.by ?? book.author}، «${book.title}»، الصفحة ${ar(itnab.definition!.page)}`);
+  await expect(device.getByRole('link', { name: 'مواضعه في الفهرس' })).toHaveAttribute('href', '/fihris?by=device&d=itnab');
   await page.keyboard.press('Escape');
   await expect(device).toBeHidden();
 

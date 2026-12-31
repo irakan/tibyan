@@ -45,7 +45,9 @@ Tesseract 5 with the Arabic `tessdata_best` model.
    rules are in `docs/knowledge-layer.md`. Any pass that rewords sentences ends with the creed and quote checks again,
    on every sentence it changed (`git diff` since the pass began): the gate cannot see a qualifier dropped. In surah 2
    a reworded summary lost «من أشرك بالله» and read as if a Muslim who dies with a major sin stays in the Fire forever
-   (2:81); only reading it against the book caught it. The lists read marks and fields only, never words (D92, ADR 0023), so the
+   (2:81); only reading it against the book caught it. Last, every sentence on creed or a grave ruling is read against the
+   settled positions of the books of creed named on the method page (`creed-books.md`; their words and pages are
+   gathered in `../research/creed-reference.md`). The lists read marks and fields only, never words (D92, ADR 0023), so the
    lists pass also fills: on each person's (kinds `quran`, `story`) and group's card, `named`, the verses and words
    where the Quran names it (`cards.ts` warns of an alias it finds in a finished verse that `named` does not list);
    `against` on every point that reconciles two texts; `lists: ['virtue']` on the introduction's «ما ورد في فضلها؟»;
