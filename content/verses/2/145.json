@@ -167,7 +167,7 @@
      ]
     },
     {
-     "text": "وكيف يتبع قبلتهم وهي مختلفة: ف⟦n:community:yahud⟧اليهود⟦/n⟧ تستقبل بيت المقدس، و⟦n:community:nasara⟧النصارى⟦/n⟧ تستقبل المشرق؟",
+     "text": "وكيف يتبع قبلتهم وهي مختلفة: ف⟦n:community:yahud⟧اليهود⟦/n⟧ تستقبل ⟦n:place:bayt-maqdis⟧بيت المقدس⟦/n⟧، و⟦n:community:nasara⟧النصارى⟦/n⟧ تستقبل المشرق؟",
      "cites": [
       {
        "seg": "tabari:2:145",
@@ -197,7 +197,7 @@
      ]
     },
     {
-     "text": "ولم يتوجّه قبل ذلك إلى بيت المقدس، عند ابن كثير، إلا بأمر الله، لا لأنها قبلة ⟦n:community:yahud⟧اليهود⟦/n⟧.",
+     "text": "ولم يتوجّه قبل ذلك إلى ⟦n:place:bayt-maqdis⟧بيت المقدس⟦/n⟧، عند ابن كثير، إلا بأمر الله، لا لأنها قبلة ⟦n:community:yahud⟧اليهود⟦/n⟧.",
      "cites": [
       {
        "seg": "ibn-kathir:2:145",
@@ -707,7 +707,7 @@
      ]
     },
     {
-     "text": "فقبلة ⟦n:community:yahud⟧اليهود⟦/n⟧ بيت المقدس، وقبلة ⟦n:community:nasara⟧النصارى⟦/n⟧ المشرق.",
+     "text": "فقبلة ⟦n:community:yahud⟧اليهود⟦/n⟧ ⟦n:place:bayt-maqdis⟧بيت المقدس⟦/n⟧، وقبلة ⟦n:community:nasara⟧النصارى⟦/n⟧ المشرق.",
      "cites": [
       {
        "seg": "ibn-uthaymin:2:145",

@@ -236,6 +236,15 @@ test.describe('C7: the cards of a group of people, a place, a story', () => {
     await expect(sheet).toHaveAccessibleName('معنى الكلمة');
   });
 
+  test('2:8: a place the Quran does not name in these surahs («المدينة») opens its card, with no list of verses', async ({ page }) => {
+    await verse(page, 2, 8);
+    await page.locator('.panel .pn', { hasText: 'المدينة' }).first().click();
+    const sheet = page.getByRole('dialog', { name: 'المدينة' });
+    await expect(sheet.locator('.quote').first()).toBeVisible();
+    await expect(sheet.locator('.cx-named')).toHaveCount(0);
+    await expect(sheet).not.toContainText('التي فيها اسم هذا المكان');
+  });
+
   test('a disputed place says the scholars differ, and that line goes to the point', async ({ page }) => {
     await verse(page, 2, 125);
     await page.locator('.panel .pn', { hasText: 'مقام إبراهيم' }).first().click();

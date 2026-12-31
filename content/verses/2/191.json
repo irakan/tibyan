@@ -126,7 +126,7 @@
    "kind": "meaning",
    "sentences": [
     {
-     "text": "أي: أمرهم أن يخرجوهم من ديارهم في ⟦n:place:makka⟧مكة⟦/n⟧، كما أخرج ⟦n:community:mushrikun⟧المشركون⟦/n⟧ المهاجرين، وهم المسلمون الذين تركوا ⟦n:place:makka⟧مكة⟦/n⟧ إلى المدينة، من ديارهم ومنازلهم فيها.",
+     "text": "أي: أمرهم أن يخرجوهم من ديارهم في ⟦n:place:makka⟧مكة⟦/n⟧، كما أخرج ⟦n:community:mushrikun⟧المشركون⟦/n⟧ المهاجرين، وهم المسلمون الذين تركوا ⟦n:place:makka⟧مكة⟦/n⟧ إلى ⟦n:place:madina⟧المدينة⟦/n⟧، من ديارهم ومنازلهم فيها.",
      "cites": [
       {
        "seg": "tabari:2:191",
