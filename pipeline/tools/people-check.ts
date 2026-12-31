@@ -129,6 +129,7 @@ const NOT_NAMES = new Set<string>(
     'الامام',
     // ordinary words after a reporting word or «و»
     'اكتفاء',
+    'تقدم', // «أوحى الله إلى إبراهيم وتقدّم إليه بوحيه» (2:125)
     'قريبا',
     'باجماع',
     'ليلا',
