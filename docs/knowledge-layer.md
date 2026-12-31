@@ -86,7 +86,7 @@ The layer adds **no new book** for per-verse explanation. It makes what our book
 - about fourteen **place** cards, for places our books name;
 - the five **explainer** cards.
 
-Each card's sentences are cited, as `Sentence[]`. Person cards gain `identifies` for unnamed figures such as أورميا and عزير.
+Each card's sentences are cited, as `Sentence[]`. Person cards gain `identifies` for unnamed figures such as أورميا and عزير, and `isr` for the men whose cards say most of what they tell is from the books of the Jews and Christians (وهب بن منبه، كعب الأحبار): the content check reads it where it read their names.
 
 **K9. Rulings by topic** use a controlled list of 17 plain topic names. Each of the 655 ruling lessons gets one topic, classified in a checked pass like devices.
 

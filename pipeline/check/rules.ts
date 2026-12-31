@@ -1944,9 +1944,35 @@ const ISR_TALK = re('(?:‹الاسراييليات›|‹لا [يتن]صدق و
 const ISR_BOOKS = '‹(?:كتب|اخبار) (?:اليهود|بني اسراييل|اهل الكتاب)›|‹نقل(?:ه)? (?:اليهود|بني اسراييل|اهل الكتاب)›';
 const REPORT_WORD = re('‹(?:اخبار|اخبارا|روايات|روايه|ماخوذه|ماخوذ|منقوله|منقول|ياخذه|ياخذونه|نقله|ينقله|نقل|ترجع|يرجع|تات)›');
 const isrVerdict = (own: string) => ISR_TALK.test(own) || (re(ISR_BOOKS).test(own) && REPORT_WORD.test(own.replace(re(ISR_BOOKS, 'g'), ' ')));
-const WAHB_KAB = /^(?:وهب(?: بن منبه)?|كعب(?: الاحبار)?)$/;
-/** Wahb's or Ka'b al-Ahbar's account told: «ذكر وهب», «قال كعب الأحبار», «ورُوي عن كعب الأحبار» (not «كعب بن عجرة»). */
-const TELLS_WAHB = re('‹(?:[وف]?(?:ذكر|قال|نقل|روي|حكي|زعم|يذكر|يقول|ينقل|يروي|يحكي|يزعم)|[وف]?عن) (?:وهب|كعب)›(?! بن (?!منبه))');
+/** A report verb or «عن» right before a name: the sentence tells what he said («ذكر وهب», «ورُوي عن كعب الأحبار»), not
+ *  only names him among a view's holders («فالصابئ عند وهب بن منبه»). */
+const TELLS = re('‹(?:[وف]?(?:ذكر|قال|نقل|روي|حكي|زعم|يذكر|يقول|ينقل|يروي|يحكي|يزعم)|[وف]?عن) $');
+/**
+ * The men whose cards say most of what they tell is from the books of the Jews and Christians (`isr`: وهب بن منبه، كعب
+ * الأحبار). A view only they hold is checked as such a report; so is a sentence that tells what one of them said, by
+ * its name marks (D92), «وذكر وهب…», not «كعب بن عجرة», whose card is another.
+ */
+function isrPeople(ctx: RulesContext) {
+  const ids = new Set((ctx.people ?? []).filter((x) => x.isr).map((x) => x.id));
+  return {
+    /** every holder of the view opens only such cards */
+    holdView: (holders: readonly string[]) =>
+      holders.length > 0 &&
+      holders.every((h) => {
+        const cards = holderCards(h, ctx.people ?? []);
+        return cards.length > 0 && cards.every((x) => ids.has(x.id));
+      }),
+    /** the sentence tells what one of them said: a report verb right before the name it marks */
+    told: (text: string) => {
+      const own = fold(plain(text));
+      return (ctx.names?.get(text) ?? []).some((x) => {
+        if (!ids.has(x.id)) return false;
+        const at = own.indexOf(fold(x.form));
+        return at >= 0 && TELLS.test(own.slice(0, at));
+      });
+    },
+  };
+}
 
 // unnamed (K5; spec §3, F1–F9)
 /** «مَن…؟», «ما اسم», «ما هذه/هذا», «أيّ», «بأيّ», «كم»: the question asks who or which, not what is meant («من أين» asks
@@ -2039,11 +2065,12 @@ function layerRules(c: RulesContent, ctx: RulesContext, add: Add) {
       }
       // unnamed-fold, unnamed-lead (K5)
       const views = p.views ?? [];
+      const isr = isrPeople(ctx);
       if (p.kind === 'disagreement' && !p.unnamed && asksIdentity(q)) {
         const why =
           views.length >= 3
             ? `${views.length} views`
-            : views.some((vw) => vw.holders.length && vw.holders.every((h) => WAHB_KAB.test(loose(h))))
+            : views.some((vw) => isr.holdView(vw.holders))
               ? "a view held by Wahb or Ka'b alone"
               : views.some((vw) => vw.isr)
                 ? 'a view from the books of the Jews and Christians'
@@ -2074,7 +2101,7 @@ function layerRules(c: RulesContent, ctx: RulesContext, add: Add) {
       ];
       const told = new Set<View>();
       views.forEach((vw, k) => {
-        if (!vw.isr && !vw.sentences.some((x) => x.isr) && vw.holders.length && vw.holders.every((h) => WAHB_KAB.test(loose(h)))) {
+        if (!vw.isr && !vw.sentences.some((x) => x.isr) && isr.holdView(vw.holders)) {
           told.add(vw);
           add(
             'isr-holder',
@@ -2103,7 +2130,7 @@ function layerRules(c: RulesContent, ctx: RulesContext, add: Add) {
             x.text,
           );
         // the account told in a sentence; a verdict in the point covers it (2:102 p9, Harut and Marut, the model)
-        if (!marked && !phrase && !verdict && !(vw && told.has(vw)) && TELLS_WAHB.test(ownText(x.text)))
+        if (!marked && !phrase && !verdict && !(vw && told.has(vw)) && isr.told(x.text))
           add(
             'isr-holder',
             sw,

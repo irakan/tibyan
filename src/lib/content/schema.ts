@@ -370,6 +370,12 @@ export const Person = v.object({
    * card-unnamed) and attributes the identification.
    */
   identifies: v.optional(v.pipe(v.array(VerseKey), v.minLength(1))),
+  /**
+   * Most of what he tells is from the books of the Jews and Christians, as the card's source says (وهب بن منبه، كعب
+   * الأحبار). A view only such men hold, or a sentence that marks one of them, is checked as a report from those books
+   * (D47; gate rule isr-holder).
+   */
+  isr: v.optional(v.literal(true)),
 });
 
 export const People = v.pipe(

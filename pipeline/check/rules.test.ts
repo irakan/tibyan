@@ -1674,7 +1674,7 @@ describe('unnamed-fold, unnamed-lead', () => {
   type View = NonNullable<RulesContent['points'][number]['views']>[number];
   it('warns on an identity question with three views, a view of Wahb’s alone, or a marked view, not yet folded', async () => {
     expect(await hits('unnamed-fold', dis('مَن هذا النبي؟', [view('شمويل'), view('يوشع'), view('شمعون')]))).toHaveLength(1);
-    expect(await hits('unnamed-fold', dis('ما هذه الشجرة؟', [view('الكرمة'), view('السنبلة', ['وهب بن منبه'])]))).toHaveLength(1);
+    expect(await hits('unnamed-fold', dis('ما هذه الشجرة؟', [view('الكرمة'), view('السنبلة', ['وهب بن منبه'])]), withCards({}))).toHaveLength(1);
     expect(await hits('unnamed-fold', dis('بأيّ جزء ضربوه؟', [view('الفخذ'), view('اللسان', [], true)]))).toHaveLength(1);
     expect((await hits('unnamed-fold', dis('كم كان عددهم؟', [view('أربعة آلاف'), view('ثمانية آلاف'), view('ثلاثون ألفًا')])))[0]!.level).toBe('warning');
   });
@@ -1722,7 +1722,7 @@ describe('isr-phrase, isr-holder, isr-yasir, isr-wording', () => {
     expect(await hits('isr-phrase', { points: [pt('ما السكينة؟', { sentences: [s(hera), verdict] })] })).toHaveLength(0);
     expect(await hits('isr-phrase', { points: [pt('ما معنى ⟦2:8:11⟧؟', { sentences: [s('معناها: بمصدّقين فيما يزعمون أنهم مصدّقون به.')] })] })).toHaveLength(0);
   });
-  it('warns on a view of Wahb’s or Ka’b’s alone, or their account told, without the mark; not «كعب بن عجرة»', async () => {
+  it('warns on a view held only by men whose cards say they tell from those books (`isr`), or a sentence marking one, without the mark; not «كعب بن عجرة»', async () => {
     const c: RulesContent = {
       points: [
         pt('ما السكينة؟', {
@@ -1733,11 +1733,16 @@ describe('isr-phrase, isr-holder, isr-yasir, isr-wording', () => {
             { label: 'شيء آخر', holders: ['وهب بن منبه'], sentences: [s('قاله وهب.')], isr: true },
           ],
         }),
-        pt('ما لونها؟', { sentences: [s('وذكر وهب بن منبه أن الناظر إلى جلدها يُخيَّل إليه أن شعاع الشمس يخرج منه.'), s('ورُوي عن كعب الأحبار أن الحمد ثناء.')] }),
-        pt('ما الفدية؟', { sentences: [s('قال كعب بن عجرة: «فيّ نزلت هذه الآية».')] }),
+        pt('ما لونها؟', {
+          sentences: [
+            s('وذكر ⟦n:wahb⟧وهب بن منبه⟦/n⟧ أن الناظر إلى جلدها يُخيَّل إليه أن شعاع الشمس يخرج منه.'),
+            s('ورُوي عن ⟦n:kab⟧كعب الأحبار⟦/n⟧ أن الحمد ثناء.'),
+          ],
+        }),
+        pt('ما الفدية؟', { sentences: [s('قال ⟦n:kab-ujra⟧كعب بن عجرة⟦/n⟧: «فيّ نزلت هذه الآية».')] }),
       ],
     };
-    expect((await hits('isr-holder', c)).map((i) => [i.where, i.level])).toEqual([
+    expect((await hits('isr-holder', c, withCards({}))).map((i) => [i.where, i.level])).toEqual([
       ['points[0].views[0]', 'warning'],
       ['points[1].sentences[0]', 'warning'],
       ['points[1].sentences[1]', 'warning'],
