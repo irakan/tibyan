@@ -518,11 +518,12 @@ describe('the real content', () => {
     expect(reason.groups[0]!.rows).toHaveLength(28);
   });
 
-  it('rulings: 649 lessons in 162 verses, each filed under its topic (A4; four lessons that give no ruling re-kinded in the cleanup), in the topics.ts order', () => {
-    expect([rows('rulings'), verseCount('rulings')]).toEqual([649, 162]);
+  it('rulings: 754 lessons in 185 verses, each filed under its topic (A4; four lessons that give no ruling re-kinded in the cleanup; re-sorted by the ruling-or-lesson criterion in writer.md), in the topics.ts order', () => {
+    expect([rows('rulings'), verseCount('rulings')]).toEqual([754, 185]);
     const groups = list(lists, 'rulings')!.groups;
-    expect(groups.map((g) => g.rows.length)).toEqual([62, 20, 3, 57, 34, 32, 67, 23, 32, 32, 52, 70, 21, 27, 10, 25, 58, 22, 2]);
-    expect(groups.map((g) => g.title)).toEqual(RULING_TOPICS.map((t) => topicLabels[t]));
+    expect(groups.map((g) => g.rows.length)).toEqual([99, 39, 3, 57, 42, 33, 68, 25, 32, 34, 53, 72, 22, 26, 10, 28, 81, 30]);
+    // «أحكام أخرى» holds none now: the lightning and plague lessons are manners (2:20, 2:243), so its empty shelf is not shown
+    expect(groups.map((g) => g.title)).toEqual(RULING_TOPICS.filter((t) => t !== 'other').map((t) => topicLabels[t]));
   });
 
   it('seeming conflicts: 44 in 39 verses (A6), 38 against another verse, 4 within one, 2 against a hadith', () => {
@@ -549,7 +550,7 @@ describe('the real content', () => {
     expect(rows('similar')).toBe(pairs.length);
   });
 
-  it('readings as they stand; virtues, prayers, parables and abrogation as A6 marked them; no places yet', () => {
+  it('readings as they stand; virtues, prayers (each one a quote at its verse calls a prayer), parables and abrogation as A6 marked them; no places yet', () => {
     expect([rows('reading'), verseCount('reading')]).toEqual([29, 26]);
     expect(ids('virtue')).toEqual(['1:0#p5', '2:0#p4', '2:136#p11', '2:156#l2', '2:201#l1', '2:255#p0', '2:255#p1', '2:285#p8', '2:286#p9']);
     expect(ids('prayer')).toEqual([
@@ -559,7 +560,6 @@ describe('the real content', () => {
       '2:127#p6',
       '2:128#p0',
       '2:129#p1',
-      '2:156#p1',
       '2:201#p1',
       '2:250#p1',
       '2:260#p0',

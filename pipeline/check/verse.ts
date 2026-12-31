@@ -42,6 +42,7 @@ import { nameMarkErrors, withoutNameMarks } from '../../src/lib/content/tokens.t
 import { locate } from '../../src/lib/content/cites.ts';
 import { spanFree, type Spanned } from '../../src/lib/content/takhrij-text.ts';
 import { printCheckAvailable, printErrors } from './yasir-print.ts';
+import { isCleared, staleClears } from './cleared.ts';
 
 /** each segment's takhrij-shape errors and print errors (`yasir-print.ts`), in segment order */
 async function sourceErrors(segments: readonly Segment[]): Promise<string[]> {
@@ -220,7 +221,12 @@ async function rules(
     names,
     glossary: await glossaryEntries(),
   });
-  for (const i of issues) (i.level === 'error' ? errors : warnings).push(formatIssue(i));
+  // a warning read and cleared (cleared.ts) is dropped while it still reads as it did; an entry that matches nothing
+  // here any more is reported, to be removed
+  for (const i of issues) if (!isCleared(content.key, i)) (i.level === 'error' ? errors : warnings).push(formatIssue(i));
+  if (content.key)
+    for (const c of staleClears(content.key, issues))
+      warnings.push(`${c.where}: [${c.rule}] cleared in pipeline/check/cleared.ts, but no such warning arises now: remove the entry: «${c.text}»`);
   return issues;
 }
 

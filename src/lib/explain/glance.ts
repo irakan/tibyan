@@ -17,7 +17,6 @@ export const HEADINGS = { points: 'تفصيل المعاني', lessons: 'ما ا
 
 const POINTS: Forms = ['سؤال واحد', 'سؤالان', 'أسئلة', 'سؤالًا'];
 const LESSONS: Forms = ['فائدة واحدة', 'فائدتان', 'فوائد', 'فائدة'];
-const RULINGS: Forms = ['حكم واحد', 'حكمان', 'أحكام', 'حكمًا'];
 /** after «في»: «في موضع واحد»، «في موضعين»، «في ٣ مواضع»، «في ١١ موضعًا» */
 const PLACES: Forms = ['موضع واحد', 'موضعين', 'مواضع', 'موضعًا'];
 
@@ -57,16 +56,12 @@ export function reasonTag(p: Point): string | null {
 export function glance(c: VerseContent): { counts: GlanceItem[]; tags: GlanceItem[] } {
   const counts: GlanceItem[] = [];
   const disputed = c.points.filter((p) => p.views?.length).length;
-  const rulings = c.lessons.filter((p) => p.kind === 'ruling').length;
   const some = disputed === 1 ? 'واحد' : disputed === 2 ? 'اثنين' : ar(disputed);
   if (c.points.length)
     counts.push({ text: HEADINGS.points, aside: and(counted(c.points.length, POINTS), disputed > 0 && `في ${some} منها أكثر من قول`), target: 'h-points' });
   if (c.lessons.length)
-    counts.push({
-      text: HEADINGS.lessons,
-      aside: and(counted(c.lessons.length, LESSONS), rulings > 0 && `منها ${counted(rulings, RULINGS)}`),
-      target: 'h-lessons',
-    });
+    // how many lessons, never how many of them are rulings: which lesson is a ruling was the writer's own sorting
+    counts.push({ text: HEADINGS.lessons, aside: counted(c.lessons.length, LESSONS), target: 'h-lessons' });
   if (c.eloquence.length) counts.push({ text: HEADINGS.eloquence, aside: `في ${counted(c.eloquence.length, PLACES)}`, target: 'h-eloquence' });
   const tags: GlanceItem[] = [];
   // the first reason point that carries a tag: an established one, else one with no verdict yet

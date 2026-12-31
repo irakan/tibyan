@@ -44,12 +44,15 @@
 //   topic-required       a ruling without its topic («أحكام أخرى» warns)
 //   conflict-mark, conflict-heading  the conflict mark off a lesson that compares two texts; an al-Shinqiti point whose
 //                        heading does not say «يُجمع بين» (warning)
-//   prayer-span          a prayer's words outside the verse; not opening with «ربنا», «رب», «اهدنا», «إنا لله» (warning)
+//   prayer-span          a prayer's words outside the verse, or a prayer no quote at its verse calls one («دعاء», «سأل»)
+//   heading-judgment     a heading or view label that states a ruling or verdict its own quotes never say
+//   device-named         a style label no quote of its point names (devices.ts NAMED), or «مناسبة ختام الآية» off the verse's end
 // Pure functions: the verse's content in, issues out. Segment and full-text lookups are injected.
 import { normaliseLoose, normaliseStrict, normaliseStrictMapped } from '../../src/lib/text/normalise.ts';
 import { looseIndex } from '../lib/anchors.ts';
 import { cardsByKey, holderNameKey, type Card } from '../tools/people-check.ts';
-import { conflictPoint, foldWords, nameEnding, qfold, reconciles, verseQuestions } from '../../src/lib/content/lists.ts';
+import { conflictPoint, foldWords, nameEnding, reconciles, verseQuestions } from '../../src/lib/content/lists.ts';
+import { NAMED } from '../../src/lib/content/devices.ts';
 import { withoutNameMarks } from '../../src/lib/content/tokens.ts';
 import { bookById } from '../../src/lib/content/books.ts';
 
@@ -82,6 +85,8 @@ export type RuleId =
   | 'vague-label'
   | 'count-said-twice'
   | 'refutes-unmarked'
+  | 'heading-judgment'
+  | 'device-named'
   | 'attribute-tawil'
   | 'eloquence-too-long'
   | 'bare-term'
@@ -129,6 +134,8 @@ export const RULES: RuleId[] = [
   'vague-label',
   'count-said-twice',
   'refutes-unmarked',
+  'heading-judgment',
+  'device-named',
   'attribute-tawil',
   'eloquence-too-long',
   'bare-term',
@@ -1030,6 +1037,86 @@ const REFUTED_PARTY = re(
 const SAYS_WRONG = re(
   '‹(?:[وف]?(?:رد|الرد|ردا) (?:علي|عليهم|عليه|عليها)|[وف]?(?:باطل|باطله|باطلا)|لا حجه|[وف]?(?:اخطا|اخطاوا|اخطووا|اخطوا|خطا)|[وف]?(?:ال)?ضلال)›',
 );
+/**
+ * heading-judgment: the rulings and verdicts a heading may state, each with the words that bear it out in a quote. A
+ * heading is Tibyan's own: it may ask anything. But one that states a ruling or a verdict («تحريم إتيان المرأة في
+ * دبرها», «الكافر يخلد في النار») states the scholars' claim, so the point's own quotes (a view label: the view's) must
+ * say it, in one of the words the scholars use for it (the five rulings and their kin: «الأصول من علم الأصول» p. 10–12).
+ * Only verdict forms are read, without «ال»: «تعلّم السحر كفر», never «يودّون الكفر» or «الكفار», who are people
+ * named by what they are; and a question states nothing. Not «ردّة»: written without its marks it is «ردّه الطبري».
+ */
+const JUDGMENTS: { name: string; stated: string; said: string }[] = [
+  {
+    name: 'obligatory',
+    stated: 'وجوب|يجب|تجب|واجب|فرض|يلزم|يلزمه|يلزمهم|لازم',
+    said: 'وجوب|يجب|تجب|وجب|واجب|فرض|فريضة|فرضية|فرائض|فرضت|تفرض|يفرض|مفروض|افترض|يلزم|يلزمه|لازم|لزم|لزوم|إلزام|حتم|أمر|أمره|يؤمر|مأمور|يتعين|تعين|متعين',
+  },
+  {
+    name: 'forbidden',
+    stated: 'تحريم|يحرم|تحرم|حرام|محرم|محرمين|محرمان|لا يجوز|لا تجوز|لا يحل',
+    said: 'تحريم|يحرم|تحرم|حرم|حرام|أحرم|محرم|لا يجوز|لا تجوز|لا يحل|لم يحل|نهي|نهى|ينهى|ينهي|نهاهم|منهي|محظور|حظر',
+  },
+  {
+    name: 'allowed',
+    stated: 'جواز|يجوز|تجوز|جائز|يباح|مباح|إباحة|حلال',
+    said: 'جواز|يجوز|تجوز|جاز|جائز|يباح|مباح|أباح|إباحة|حلال|أحل|يحل|حل|لا بأس|لا جناح|رخص|رخصة',
+  },
+  {
+    name: 'recommended',
+    stated: 'استحباب|يستحب|مستحب|يسن|مشروعية|يشرع|مشروع',
+    said: 'استحباب|يستحب|مستحب|سنة|يسن|مسنون|مشروع|مشروعية|شرعية|يشرع|شرع|ندب|مندوب|يندب',
+  },
+  { name: 'disliked', stated: 'كراهة|يكره|مكروه', said: 'كراهة|يكره|مكروه|كره' },
+  { name: 'invalid', stated: 'باطل|بطلان|لا يصح|لا تصح|فاسد', said: 'باطل|بطل|يبطل|تبطل|بطلان|إبطال|لا يصح|لا تصح|غير صحيح|فاسد|فساد|لا يقبل|لا تقبل|مردود' },
+  { name: 'disbelief', stated: 'كفر|يكفر|تكفير|مرتد', said: 'كفر|يكفر|تكفير|كافر|كفار|ردة|مرتد|ارتد' },
+  { name: 'shirk', stated: 'شرك|يشرك', said: 'شرك|مشرك|يشرك|أشرك' },
+  { name: 'major sin', stated: 'كبيرة|كبائر', said: 'كبيرة|كبائر|موبقة|موبقات' },
+  { name: 'forever in the Fire', stated: 'يخلد|يخلدون|خلود|مخلد|مخلدون', said: 'خلود|يخلد|يخلدون|مخلد|خالد|خالدين|خالدون|أبدا|أبد|أبدي|لا يخرجون' },
+  { name: 'innovation', stated: 'بدعة|بدع|مبتدع', said: 'بدعة|بدع|مبتدع|محدث|محدثة|أحدث' },
+];
+// the families are written as the scholars spell them, and folded here as the text they are read in is (ئ، ؤ، أ، ة). A
+// heading's verdict takes «و» or «ف» at most («بتحريمه», «بفرض الزكاة» name a ruling, they do not give one); a quote's
+// word may take any prefix, and a «ة» turns «ت» before an ending («إباحته»).
+const tied = (forms: string) =>
+  fold(forms)
+    .split('|')
+    .map((w) => w.replace(/ه$/, '(?:ه|ت)'))
+    .join('|');
+const JUDGMENT_STATED = JUDGMENTS.map((j) => ({
+  name: j.name,
+  re: re(`‹[وف]?(?:${fold(j.stated)})(?:ا|ه)?›`),
+  back: re(`‹ا?[وفبل]?(?:ال|لل)?(?:${tied(j.said)})(?:ه|ها|هم|ا|ات|ين|ون|ت|تم)?›`),
+}));
+/** every quote under these sentences */
+const quotesOf = (ss: Sentence[]) => ss.flatMap((x) => x.cites.map((ct) => ct.quote));
+/** device-named: each style's naming words (devices.ts NAMED), read in a quote as a judgment's are */
+const DEVICE_NAMED = Object.entries(NAMED).map(([id, forms]) => ({
+  id,
+  // no «ا» before the word, as a judgment's may take («أنكر» is not «نكر», «أجمع» not «جمع»), and «ك» may («كالتأكيد»)
+  re: re(`‹[وفبلك]?(?:ال|لل)?(?:${tied(forms)})(?:ه|ها|هم|ا|ات|ين|ون|ت|تم)?›`),
+}));
+/** The style labels of a point that none of its quotes names (`khatm` and `ikhtiyar` are read otherwise). */
+export function unnamedDevices(devices: readonly string[], quotes: string[]): string[] {
+  const said = quotes.map(fold);
+  return devices.filter((id) => {
+    const d = DEVICE_NAMED.find((x) => x.id === id);
+    return d !== undefined && !said.some((q) => d.re.test(q));
+  });
+}
+/** The judgments a heading states that its quotes never say, by name and the heading's word. */
+export function unbackedJudgments(heading: string, quotes: string[]): string[] {
+  if (/[؟?]\s*$/.test(heading)) return [];
+  const own = fold(
+    plain(heading)
+      .replace(/«[^»]*»/g, ' ')
+      .replace(/⟦[^⟧]*⟧/g, ' '),
+  );
+  const said = quotes.map(fold);
+  return JUDGMENT_STATED.flatMap((j) => {
+    const hit = j.re.exec(own);
+    return hit && !said.some((q) => j.back.test(q)) ? [`${j.name} («${hit[0].trim()}»)`] : [];
+  });
+}
 /** A sentence that names a refuted party or its claim and says, in Tibyan's own words, that it is wrong, or null. */
 export function reportedToRefute(text: string): string | null {
   const own = tibyanWords(text);
@@ -2032,7 +2119,14 @@ const NOT_SPECIFIED = re('(?:لا يحدد|لم يحدد|لا يعلم|غير م
 
 // lists (K3, K10; spec §3.2–3.6, §3.11)
 const CONFLICT_LESSON = re('(?:ينافي|تنافي|تعارض)');
-const PRAYER_OPENING = /^[وف]?(?:ربنا|رب|اهدنا)$/;
+/**
+ * The scholars' own words for a prayer: a row of the list «دعاء» is one because a quote at its verse calls it one
+ * («فهذا الدعاء من أجمع الأدعية», «سألوا ربهم»), never because of the word it opens with. Opening words are not a
+ * source: «إنا لله وإنا إليه راجعون» (2:156) opens like a prayer in a word list, and no book there calls it one.
+ */
+const PRAYER_NAMED = re(
+  '‹[وفبل]?(?:ال)?(?:دعاء|ادعيه|دعا|دعوا|دعاهم|دعوه|دعوات|يدعو|يدعون|تدعو|ندعو|سؤال|سال|سالا|سالوا|سالوه|يسال|يسالون|نسال|نسالك|اسالك|مساله|طلب|طلبا|طلبوا|يطلب|يطلبون)›',
+);
 const verseOrder = (k: string) => k.split(':').map(Number) as [number, number];
 
 /** The knowledge layer's rules over one verse's content (pure). */
@@ -2362,15 +2456,16 @@ function layerRules(c: RulesContent, ctx: RulesContext, add: Add) {
     if (!verse) return;
     if (pr.words[1] > verse.length)
       return add('prayer-span', `${where}.words`, `words ${pr.words.join('-')} out of the verse (1–${verse.length})`, pr.words.join('-'));
-    const first = qfold(verse[pr.words[0] - 1]!);
-    const next = qfold(verse[pr.words[0]] ?? '');
-    if (!PRAYER_OPENING.test(first) && !(/^[وف]?انا$/.test(first) && next === 'لله'))
+    // its source: a quote anywhere at this verse that calls it a prayer (its own point, the summary or a lesson)
+    const quotes = [...(c.summary ?? []), ...sectionsOf(c).flatMap(([, , list]) => list.flatMap(allSentences))]
+      .flatMap((x) => x.cites)
+      .map((ct) => fold(ct.quote));
+    if (!quotes.some((q) => PRAYER_NAMED.test(q)))
       add(
         'prayer-span',
         `${where}.words`,
-        'a prayer that does not open with «ربنا», «رب», «اهدنا» or «إنا لله»: check the span',
+        "a prayer that no quote at this verse calls one («دعاء», «سأل», «طلب»): the list «دعاء» is the scholars' word, never the opening word's",
         verse.slice(pr.words[0] - 1, pr.words[1]).join(' '),
-        true,
       );
   });
 }
@@ -2773,6 +2868,51 @@ export async function checkRules(c: RulesContent, ctx: RulesContext): Promise<Is
         s.text,
       );
   }
+  // device-named: a style label is the scholars' name for the wording, so a quote of the point says it; «مناسبة ختام
+  // الآية» is about the verse's last words, so the point quotes them
+  const verseEnd = ctx.verseWords?.length;
+  const [vs, va] = (c.key ?? '0:0').split(':').map(Number);
+  c.eloquence?.forEach((p, i) => {
+    const quotes = quotesOf(allSentences(p));
+    for (const id of unnamedDevices(p.device ?? [], quotes))
+      add(
+        'device-named',
+        `eloquence[${i}].device`,
+        `the label \`${id}\` says the scholars name this wording so, and no quote of the point uses its name (devices.ts NAMED): drop the label`,
+        p.q,
+      );
+    if (!p.device?.includes('khatm') || !verseEnd) return;
+    // the heading asks about the ending in so many words («لماذا خُتمت الآية بذكر قدرة الله؟»), or the point quotes it
+    const ends =
+      re('‹[وف]?(?:ختم|ختمت|ختمها|ختما|يختم|تختم|ختام|خاتمه)›').test(fold(plain(p.q))) ||
+      [p.q, ...allSentences(p).map((x) => x.text)].some((x) =>
+        [...x.matchAll(/⟦(\d+):(\d+):(\d+)(?:-(\d+))?⟧/g)].some((m) => Number(m[1]) === vs && Number(m[2]) === va && Number(m[4] ?? m[3]) === verseEnd),
+      );
+    if (!ends)
+      add('device-named', `eloquence[${i}].device`, "the label `khatm` is for a point on the verse's last words, and the point quotes none of them", p.q);
+  });
+  // heading-judgment: a heading or view label that states a ruling or verdict says it from its own quotes
+  for (const [name, , list] of sectionsOf(c))
+    list.forEach((p, i) => {
+      const missing = unbackedJudgments(p.q, quotesOf(allSentences(p)));
+      if (missing.length)
+        add(
+          'heading-judgment',
+          `${name}[${i}].q`,
+          `the heading states ${missing.join(', ')} and no quote of its point says so: say it in the scholar's word, or ask it as a question`,
+          p.q,
+        );
+      p.views?.forEach((vw, k) => {
+        const gone = unbackedJudgments(vw.label, quotesOf(vw.sentences));
+        if (gone.length)
+          add(
+            'heading-judgment',
+            `${name}[${i}].views[${k}].label`,
+            `the label states ${gone.join(', ')} and no quote of its view says so: say the view in its scholar's word`,
+            vw.label,
+          );
+      });
+    });
   layerRules(c, ctx, add);
   return out;
 }

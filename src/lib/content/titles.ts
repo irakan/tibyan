@@ -20,6 +20,7 @@ export const titles: Record<string, { title: string; by?: string; holders?: stri
   'sharh-balagha': { title: 'شرح البلاغة من كتاب قواعد اللغة العربية', by: 'ابن عثيمين' },
   'usul-tafsir': { title: 'أصول في التفسير', by: 'ابن عثيمين' },
   'muqaddima-usul': { title: 'مقدمة في أصول التفسير', by: 'ابن تيمية' },
+  'qawaid-hisan': { title: 'القواعد الحسان لتفسير القرآن', by: 'السعدي' },
   'daf-iham': { title: 'دفع إيهام الاضطراب عن آيات الكتاب', by: 'الشنقيطي' },
   'siraj': { title: 'السراج في بيان غريب القرآن', by: 'الخضيري' },
   'muyassar-gharib': { title: 'الميسر في غريب القرآن' },

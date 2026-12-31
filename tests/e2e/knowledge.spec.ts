@@ -36,10 +36,11 @@ async function openPoint(page: Page, id: string) {
 }
 
 test.describe('C1: the reason tag follows al-Muharrar’s verdict', () => {
-  test('2:158 (established) carries «سبب نزول الآية», in the glance line and on its point', async ({ page }) => {
+  test('2:158 (established) carries «سبب نزول الآية» in the glance line, not again under its question', async ({ page }) => {
     await verse(page, 2, 158);
     await expect(page.locator('.panel .glance a.jump', { hasText: REASON_TAG })).toHaveCount(1);
-    await expect(page.locator('.panel #p0 .tag')).toHaveText(REASON_TAG);
+    // on its point the heading says it («ما الحادثة التي نزلت الآية بسببها؟»): no tag repeats it
+    await expect(page.locator('.panel #p0 .tag')).toHaveCount(0);
   });
   test('2:115 (not established) carries no tag at all', async ({ page }) => {
     await verse(page, 2, 115);

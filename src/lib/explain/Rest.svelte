@@ -13,6 +13,7 @@
   import Heading from '../fihris/Heading.svelte';
   import { peekSurah } from '../quran/data.ts';
   import { parseKey, surahInfo } from '../quran/surahs.ts';
+  import { repoUrl, siteUrl } from '../config.ts';
   import { afterPaint } from '../ready.ts';
   import { ar, minutesCount, verseRef } from '../text/arabic.ts';
   import { done } from '../user/progress.svelte.ts';
@@ -56,6 +57,16 @@
   });
   const cardList = (x: VersePlace) => (CARD_LISTS as readonly string[]).includes(x.id);
   /** a list's page in «فهرس», at its group */
+  /** a mistake in this verse's explanation, reported on the code's public page (the form content-mistake.yml), with
+   *  the verse already filled in: no person reviews the explanation before it is published (the method page), so a
+   *  reader who sees a mistake is told where to say so. GitHub needs an account, and the line says so. */
+  const reportHref = $derived(
+    `${repoUrl}/issues/new?${new URLSearchParams({
+      template: 'content-mistake.yml',
+      title: `[خطأ] سورة ${surahInfo(ex.s).name} الآية ${ar(ex.a)}`,
+      verse: `${surahInfo(ex.s).name} ${ar(ex.a)} (${siteUrl}/${ex.s}/${ex.a})`,
+    })}`,
+  );
   const listHref = (x: VersePlace) => `/fihris?by=${cardList(x) ? 'cards' : 'list'}&l=${x.id}&g=${x.group}`;
   /** a verse of the same list, keeping the list in the address */
   const stepHref = (key: string, x: VersePlace) => {
@@ -235,6 +246,11 @@
       </a>{/each}
   </nav>
 {/if}
+
+<p class="report">
+  رأيت في شرح هذه الآية خطأً، أو جملةً لا يقولها نصّ كتابها؟ <a class="jump" href={reportHref} rel="noopener">أبلغ عنه</a>
+  <span class="aside">(في موقع GitHub، ويحتاج حسابًا فيه)</span>
+</p>
 
 <style>
   .glance {
@@ -440,6 +456,13 @@
   .il-h {
     color: var(--ink-2);
     margin-inline-end: 4px;
+  }
+  /* where to report a mistake, after everything else */
+  .report {
+    margin-block-start: 24px;
+    font-size: calc(0.9375rem * var(--r));
+    line-height: 2;
+    color: var(--ink-2);
   }
   .more {
     display: inline-flex;

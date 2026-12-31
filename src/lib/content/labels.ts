@@ -5,9 +5,6 @@
 export const REASON_TAG = 'سبب نزول الآية';
 /** only while a reason point has no verdict yet (until the verdicts are written); never shown once every point has one */
 export const REASON_TAG_LEGACY = 'ما رُوي في سبب نزولها';
-/** the tag of a lesson that is a ruling of the religion (kind 'ruling'): a name for what the lesson is, never «فيها
- *  حكم شرعي», whose «فيها» points to nothing the reader can see (the heading is the ruling itself) */
-export const RULING_TAG = 'حكم شرعي';
 /** how many views the scholars hold on a question, said with who holds them, as docs/spec.md words it («للعلماء فيها أكثر
  *  من قول»): «للعلماء فيها قولان», never a bare «فيها قولان», which leaves the reader asking «in what, and whose?».
  *  `views` is point.ts viewsLabel («قولان», «ثلاثة أقوال»). */

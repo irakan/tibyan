@@ -73,7 +73,7 @@ describe('«في هذه الآية»', () => {
     });
     expect(glance(c).counts).toEqual([
       { text: 'تفصيل المعاني', aside: '١١ سؤالًا، في ٣ منها أكثر من قول', target: 'h-points' },
-      { text: 'ما استنبطه العلماء من الآية', aside: '٥ فوائد، منها حكمان', target: 'h-lessons' },
+      { text: 'ما استنبطه العلماء من الآية', aside: '٥ فوائد', target: 'h-lessons' },
       { text: 'ما قاله العلماء في ألفاظ الآية', aside: 'في ٣ مواضع', target: 'h-eloquence' },
     ]);
     // no dispute, no ruling: the count alone; one or two places agree with «في»
@@ -244,15 +244,17 @@ describe('the claim that the authors are of Ahl al-Sunna (method page)', () => {
 describe('device definitions', () => {
   it('quote a book of the library that defines device labels, with its page; the rest show their label alone', () => {
     const defined = devices.filter((d) => d.definition);
-    expect(defined).toHaveLength(12);
+    expect(defined).toHaveLength(14);
+    // Ibn 'Uthaymin's, but for the two his books do not define: al-Sa'di's rule on verse endings, Ibn Taymiyya's on words
+    const by: Partial<Record<string, string>> = { khatm: 'السعدي', ikhtiyar: 'ابن تيمية' };
     for (const d of defined) {
       const book = bookById.get(d.definition!.book);
       expect(book?.roles, d.id).toContain('definitions');
-      expect(book?.by, d.id).toBe('ابن عثيمين');
+      expect(book?.by, d.id).toBe(by[d.id] ?? 'ابن عثيمين');
       expect(d.definition!.page).toBeGreaterThan(0);
       expect(d.definition!.quote.length).toBeGreaterThan(20);
     }
-    expect(devices.filter((d) => !d.definition).map((d) => d.id)).toEqual(['taqdim', 'tarif', 'ifrad', 'tawkid', 'udul', 'khatm', 'ikhtiyar']);
+    expect(devices.filter((d) => !d.definition).map((d) => d.id)).toEqual(['taqdim', 'tarif', 'ifrad', 'tawkid', 'udul']);
   });
 });
 

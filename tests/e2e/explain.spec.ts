@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { builtVerse, highlighted, readerReady, tapInline, unpreparedVerse } from './helpers.ts';
+import { repoUrl } from '../../src/lib/config.ts';
 
 type Cited = { summary: { cites: { seg: string; quote: string }[] }[] };
 
@@ -188,12 +189,24 @@ test('the Quran’s words stand apart, and a quote inside our sentences is unmis
   expect(quote.ownInk, 'our sentence a step softer').toBe(true);
 });
 
-test('a question says what it is in words that stand alone: a ruling is named, and views say whose they are', async ({ page }) => {
+test('a question’s tag says only what its heading does not, in words that stand alone: views say whose they are', async ({ page }) => {
   await page.goto('/2/196');
   const panel = page.locator('.panel');
   await expect(panel.getByRole('heading', { level: 1 })).toBeFocused();
+  // never the writer's own sorting of a lesson («حكم شرعي», from no book), nor the heading said again
+  await expect(panel.locator('.pt .tag', { hasText: /حكم شرعي|قراءة أخرى|سبب نزول/ })).toHaveCount(0);
   // never a bare «فيها …», whose «فيها» points to nothing the reader can see
-  await expect(panel.locator('.pt .tag', { hasText: /^حكم شرعي$/ }).first()).toBeVisible();
   await expect(panel.locator('.pt .tag', { hasText: /^للعلماء فيها قولان$/ }).first()).toBeVisible();
   await expect(panel.locator('.pt .tag', { hasText: /^فيها/ })).toHaveCount(0);
+});
+
+test('a reader who sees a mistake is told where to report it, with the verse filled in', async ({ page }) => {
+  await page.goto('/2/196');
+  const link = page.locator('.panel .report a', { hasText: 'أبلغ عنه' });
+  await expect(link).toBeVisible();
+  const href = new URL((await link.getAttribute('href'))!);
+  expect(href.pathname).toBe(`${new URL(repoUrl).pathname}/issues/new`);
+  expect(href.searchParams.get('template')).toBe('content-mistake.yml');
+  expect(href.searchParams.get('verse')).toContain('البقرة ١٩٦');
+  await expect(page.locator('.panel .report')).toContainText('يحتاج حسابًا');
 });

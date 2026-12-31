@@ -285,13 +285,20 @@ export async function checkCards(input: CardsInput, ctx: CardsContext): Promise<
       else if (n != null && nm.words[1] > n) add('place-file', `${where}.named[${k}].words`, `words ${nm.words.join('-')} out of ${nm.key} (1–${n})`, pl.name);
       if (!c || pl.disputed) continue;
       const [ns, na] = order(nm.key);
+      // a question about the place itself: its heading asks what or where the place is, and nothing else («ما المقصود
+      // بـ⟦الطور⟧؟», «أين ⟦بابل⟧؟», «ما مقام إبراهيم؟»). A heading that only names the place while asking something
+      // else is not a dispute on where it is: «هل كانت مكة حرمًا آمنًا قبل دعاء إبراهيم؟», «إلى أين ينظر المصلي في
+      // قيامه؟», «أين يذبح هديَه من مُنع…؟», «ما المقصود بذكر ⟦المسجد الحرام⟧ هنا؟», «حكم السعي بين الصفا والمروة».
       const asksWhere = (q: string) => {
-        const f = ` ${own(q)} `;
-        if (/ [وف]?اين /.test(f) || names.some((x) => f.includes(` ${x} `))) return true;
-        // a heading quoting the place's own words in the verse
-        return [...q.matchAll(/⟦(\d+):(\d+):(\d+)(?:-(\d+))?⟧/g)].some(
+        const quran = [...q.matchAll(/⟦(\d+):(\d+):(\d+)(?:-(\d+))?⟧/g)].find(
           (m) => Number(m[1]) === ns && Number(m[2]) === na && Number(m[3]) <= nm.words[1] && Number(m[4] ?? m[3]) >= nm.words[0],
         );
+        const subject = ` ${own(q.replace(quran?.[0] ?? '\u0000', ' PLACE '))
+          .replace(/[؟?.،:]/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim()} `;
+        const place = `(?:PLACE|${names.map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`;
+        return new RegExp(`^ (?:ما المقصود ب(?:ـ)? ?|ما معني |ما |اين (?:كان |كانت |يقع |تقع )?|اي مكان )${place} $`).test(subject);
       };
       const point = [...c.points, ...c.lessons, ...c.eloquence].find((p) => (p.views?.length ?? 0) >= 2 && asksWhere(p.q));
       if (point)

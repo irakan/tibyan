@@ -4,7 +4,6 @@
   // is one), then its places. Loaded only when this tab is shown: the names and definitions are not first-screen code.
   import DeviceDefinition from '../components/DeviceDefinition.svelte';
   import DevicePlain from '../components/DevicePlain.svelte';
-  import { appNamePlain } from '../config.ts';
   import { deviceById, devices, type DeviceId } from '../content/devices.ts';
   import Groups from './Groups.svelte';
 
@@ -17,7 +16,10 @@
   );
 </script>
 
-<p class="note">اسم الأسلوب من اختيار {appNamePlain}، وشرحه بعبارة الذكاء الاصطناعي، وتحته تعريفه من كلام ابن عثيمين بحروفه إن وُجد.</p>
+<p class="note">
+  يُذكر اسم الأسلوب حيث يسمّيه العالم في النص المنقول، إلا «مناسبة ختام الآية» و«اختيار اللفظ»، فهما اسمان لما يسأل عنه السؤال. وشرح الاسم بعبارة الذكاء
+  الاصطناعي، وتحته تعريفه من كلام العلماء بحروفه إن وُجد.
+</p>
 {#if groups.length}
   <Groups kind="device" {groups} {open} {onopen}>
     {#snippet about(id)}

@@ -153,6 +153,13 @@ describe('place-file, place-dispute (places)', () => {
     ]);
     expect(await run({ verses: vs, places: [{ ...babil, named: [{ key: '2:102', words: [30, 30] }], disputed: { key: '2:102', point: 'p0' } }] })).toEqual([]);
   });
+  it('reads a dispute from a heading that asks what or where the place is, never from one that only names it', async () => {
+    const asked = (q: string) => new Map([['2:102', verse('2:102', [{ ...where.points[0]!, q }])]]);
+    const warns = async (q: string) => (await run({ verses: asked(q), places: [{ ...babil, named: [{ key: '2:102', words: [30, 30] }] }] })).length;
+    for (const q of ['أين ⟦2:102:30⟧؟', 'ما المقصود بـ⟦2:102:30⟧؟', 'ما ⟦2:102:30⟧؟', 'أين بابل؟']) expect(await warns(q), q).toBe(1);
+    for (const q of ['ما المقصود بذكر ⟦2:102:30⟧ هنا؟', 'هل كانت بابل بلد سحر؟', 'أين يتعلّم الناس السحر؟', 'حكم تعلّم السحر في بابل'])
+      expect(await warns(q), q).toBe(0);
+  });
   it('fails a place named at an unfinished verse or outside its words, or disputed at no point', async () => {
     const r = await run({
       verses: new Map([['2:102', where]]),
@@ -242,16 +249,11 @@ describe('the cards as content/ holds them', () => {
   it('passes every card (A1 named al-Yasir in the 16 sources spec §1 listed; A7 wrote the groups and places)', async () => {
     expect((await cardIssues()).filter((i) => i.level === 'error')).toEqual([]);
   });
-  // place-dispute is a warning to review (§3.10): these points have two or more views and name the place, but none is
-  // about where the place is, so a `disputed` link («اختلف العلماء في موضعها») would mislead. Reviewed in A7.
-  it('warns only on the place points A7 reviewed', async () => {
-    const warned = (await cardIssues()).filter((i) => i.level === 'warning').map((i) => `${i.where} ${/ at (\d+:\d+) /.exec(i.message)?.[1]}`);
-    expect(warned).toEqual([
-      'places:makka.disputed 2:126', // was Makkah a sanctuary before Ibrahim's prayer
-      'places:masjid-haram.disputed 2:144', // which part of it the qibla is
-      'places:masjid-haram.disputed 2:196', // where the pilgrim who is kept from finishing slaughters
-      'places:masjid-haram.disputed 2:217', // what «والمسجد الحرام» is joined to in the sentence
-      'places:safa.disputed 2:158', // the ruling on walking between al-Safa and al-Marwa
-    ]);
+  // place-dispute (§3.10) reads the heading: only a question about the place itself is a dispute on where it is. The
+  // points that only name the place while asking something else (2:126 Makkah a sanctuary before Ibrahim's prayer,
+  // 2:144 where the one praying looks, 2:196 where the one kept from finishing slaughters, 2:217 why «المسجد الحرام»
+  // is named there, 2:158 the ruling on the sa'y) once warned, and a `disputed` link would have misled.
+  it('warns on no card', async () => {
+    expect((await cardIssues()).filter((i) => i.level === 'warning')).toEqual([]);
   });
 }, 30_000);

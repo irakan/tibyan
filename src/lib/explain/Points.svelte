@@ -12,7 +12,7 @@
   // label when the whole view is one, after the sentences that are (Marked.svelte).
   import Icon from '../components/Icon.svelte';
   import { explainers, type ExplainerId } from '../content/explainers.ts';
-  import { ISR_TAG, READING_TAG, RULING_TAG, SCHOLARS_HOLD, UNNAMED_FOLD, UNNAMED_TAG } from '../content/labels.ts';
+  import { ISR_TAG, SCHOLARS_HOLD, UNNAMED_FOLD, UNNAMED_TAG } from '../content/labels.ts';
   import type { Point, Sentence, View } from '../content/schema.ts';
   import { bookHolder, titles } from '../content/titles.ts';
   import { ar } from '../text/arabic.ts';
@@ -45,11 +45,15 @@
   /** the devices' code, asked for when one of these points names a device */
   const devicesCode = settled(() => (list.some((p) => p.device?.length) ? import('./Devices.svelte') : null));
 
-  /** what a closed question says under it: a reason's tag follows al-Muharrar's verdict (glance.ts reasonTag) */
+  /** what a closed question says under it: only what its heading does not say, and only what the point's own cited
+   *  sentences bear out. That the Quran leaves it unnamed (the point leads with the cited «لم يسمِّ الله…»), and how
+   *  many views the scholars hold (each view below with who held it). Never the point's kind: «سبب نزول الآية» under
+   *  «ما الحادثة التي نزلت الآية بسببها؟» and «قراءة أخرى» under «هل في … قراءة أخرى؟» say the heading again, and «حكم
+   *  شرعي» was the writer's own sorting of a lesson, from no book. The glance line and «فهرس» still find those points. */
   function tag(p: Point): string {
     if (p.unnamed) return UNNAMED_TAG[p.unnamed];
     if (p.views?.length) return SCHOLARS_HOLD(viewsLabel(p.views.length));
-    return p.kind === 'ruling' ? RULING_TAG : p.kind === 'reason' ? (reasonTag(p) ?? '') : p.kind === 'reading' ? READING_TAG : '';
+    return '';
   }
   const GLOSS: Partial<Record<Point['kind'], string>> = {
     reason: 'ما رُوي في الحادثة التي نزلت الآية بسببها، وما قاله العلماء في صحة روايته.',

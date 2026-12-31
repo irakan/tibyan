@@ -34,8 +34,12 @@ export const SHAMELA_BOOKS: Record<string, { shamela: number; pages: number[]; o
   // «أصول في التفسير»: سبب النزول (/8–9), المحكم والمتشابه and موهم التعارض (/38–44), الإسرائيليات (/51–52), and the
   // two device definitions (الإظهار في موضع الإضمار /55, الالتفات /58). Printed = Shamela + 2 (spec §2.4).
   'usul-tafsir': { shamela: 21796, pages: [8, 9, 38, 39, 40, 41, 42, 43, 44, 51, 52, 55, 58], offset: 2 },
-  // «مقدمة في أصول التفسير»: the isra'iliyyat and what the Quran leaves unnamed (/41–42). Printed = Shamela + 1.
-  'muqaddima-usul': { shamela: 12081, pages: [41, 42], offset: 1 },
+  // «مقدمة في أصول التفسير»: the isra'iliyyat and what the Quran leaves unnamed (/41–42), and the near-synonyms of the
+  // Quran, «اختيار اللفظ»'s definition (/12). Printed = Shamela + 1 on /41–42 but + 5 on /12 (the front pages count
+  // apart), so no offset: each page is keyed by the number printed on it.
+  'muqaddima-usul': { shamela: 12081, pages: [12, 41, 42] },
+  // al-Sa'di's «القواعد الحسان لتفسير القرآن»: «مناسبة ختام الآية»'s definition, rule 19 (/48). Printed = Shamela + 5.
+  'qawaid-hisan': { shamela: 9077, pages: [48], offset: 5 },
   // Ibn 'Uthaymin's books quoted for the glossary (content/glossary.json, D92): the terms of creed, fiqh and hadith
   // that no tafsir book of the library defines, sects included, in his words.
   // «شرح العقيدة الواسطية», two volumes: Ahl al-Sunna, the sects, تحريف، تعطيل، تكييف، تمثيل، تأويل، تفويض، البدعة،

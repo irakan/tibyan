@@ -136,7 +136,7 @@ describe('the stored pages and the content', () => {
   });
   it('finds every device definition and every explainer quote on its page', async () => {
     const quotes = quotesToCheck();
-    expect(quotes.filter((x) => x.where.startsWith('devices.'))).toHaveLength(12);
+    expect(quotes.filter((x) => x.where.startsWith('devices.'))).toHaveLength(14);
     expect(new Set(quotes.filter((x) => x.where.startsWith('explainers.')).map((x) => x.where.split('.')[1]))).toEqual(
       new Set(['unnamed', 'isr', 'muhkam', 'conflict', 'naskh']),
     );

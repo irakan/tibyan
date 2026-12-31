@@ -24,6 +24,7 @@ export const library: BookRef[] = [
   { id: 'sharh-balagha' },
   { id: 'usul-tafsir' },
   { id: 'muqaddima-usul' },
+  { id: 'qawaid-hisan' },
   { id: 'daf-iham' },
   { id: 'siraj' },
   { id: 'muyassar-gharib' },

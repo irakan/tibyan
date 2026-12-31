@@ -15,6 +15,8 @@ import {
   vagueLabel,
   viewCount,
   reportedToRefute,
+  unbackedJudgments,
+  unnamedDevices,
   quotedSpans,
   quotesVerbatim,
   secondPerson,
@@ -1050,6 +1052,85 @@ describe('count-said-twice: a disagreement\u2019s framing never restates the cou
   });
 });
 
+describe('heading-judgment: a heading that states a ruling or verdict says it from its own quotes', () => {
+  it('passes a stated judgment its quotes say, in any of the words the scholars use for it', () => {
+    expect(unbackedJudgments('تحريم إتيان المرأة في دبرها', ['فلا يحل له أن يأتيها في دبرها'])).toEqual([]);
+    expect(unbackedJudgments('تعلّم السحر كفر', ['وتعلم السحر وتعليمه كفر'])).toEqual([]);
+    expect(unbackedJudgments('الكافر يخلد في النار', ['فأولئك أصحاب النار هم فيها خالدون أبدا'])).toEqual([]);
+    expect(unbackedJudgments('جواز التعاون على الخير', ['ولا بأس أن يتعاونا'])).toEqual([]);
+  });
+  it('fails a stated judgment no quote says, and names it', () => {
+    expect(unbackedJudgments('إخفاء العلم بلا ثمن كبيرة من الكبائر', ['ومن فوائد الآية: تحريم كتمان العلم'])).toEqual(['major sin («كبيره»)']);
+    expect(unbackedJudgments('لا يصح الزواج إلا برضا الطرفين', ['ومنها أنه لا بد من رضا الزوجين'])).toEqual(['invalid («لا يصح»)']);
+  });
+  it('reads only what a heading states: never a question, people named by what they are, or a quoted phrase', () => {
+    expect(unbackedJudgments('هل يكفر الساحر؟', ['قصة'])).toEqual([]);
+    expect(unbackedJudgments('حرص الكفار على ردّ المسلمين عن دينهم', ['قصة'])).toEqual([]);
+    expect(unbackedJudgments('يودّون الكفر للمسلمين', ['قصة'])).toEqual([]);
+    expect(unbackedJudgments('معنى «لا جناح» في ⟦2:158:9-10⟧', ['قصة'])).toEqual([]);
+  });
+  it('runs on headings and view labels, each against its own quotes', async () => {
+    const said = (quote: string) => [{ text: 'جملة.', cites: [{ seg: 'saadi:2:1', quote }] }];
+    const r = await run({
+      key: '2:1',
+      points: [],
+      lessons: [
+        { q: 'تحريم الربا', kind: 'ruling', sentences: said('فالربا محرم') },
+        { q: 'وجوب الوفاء بالعهد', kind: 'ruling', sentences: said('الوفاء بالعهد من صفات المؤمنين') },
+        {
+          q: 'ما حكم السحر؟',
+          kind: 'disagreement',
+          sentences: [],
+          views: [
+            { label: 'كفر', holders: [], sentences: said('السحر كفر') },
+            { label: 'كبيرة من الكبائر', holders: [], sentences: said('السحر محرم') },
+          ],
+        },
+      ],
+    } as never);
+    expect(r.filter((i) => i.rule === 'heading-judgment').map((i) => [i.where, i.level])).toEqual([
+      ['lessons[1].q', 'error'],
+      ['lessons[2].views[1].label', 'error'],
+    ]);
+  });
+});
+
+describe('device-named: a style label shows only where a quote of its point names the style', () => {
+  it('passes a label its quote names, in any of the words the books use for it', () => {
+    expect(unnamedDevices(['hasr'], ['وقدم المفعول على عامله ؛ لإفادة الحصر'])).toEqual([]);
+    expect(unnamedDevices(['hasr'], ['يفيد الاختصاص'])).toEqual([]);
+    expect(unnamedDevices(['tawkid'], ['وهذا من باب التوكيد'])).toEqual([]);
+    expect(unnamedDevices(['tarif'], ['ونكّر ﴿حياة﴾ ليفيد أنهم حريصون على أي حياة كانت'])).toEqual([]);
+    expect(unnamedDevices(['udul'], ['ولكنه أتى بصيغة الماضي لتحقق وقوعه'])).toEqual([]);
+  });
+  it('fails a label no quote names, and leaves the two that name the question, not the scholar\u2019s term', () => {
+    expect(unnamedDevices(['itnab', 'hasr'], ['فذكر العلماء بعد ذلك معنى الآية'])).toEqual(['itnab', 'hasr']);
+    expect(unnamedDevices(['khatm', 'ikhtiyar'], ['قصة'])).toEqual([]);
+  });
+  it('runs on eloquence points, and holds «مناسبة ختام الآية» to the verse\u2019s last words', async () => {
+    const said = (quote: string) => [{ text: 'جملة.', cites: [{ seg: 'ibn-uthaymin:2:40', quote }] }];
+    const at = { ...ctx({}), verseWords: quranWords('2:40') };
+    const n = quranWords('2:40').length;
+    const r = await run(
+      {
+        key: '2:40',
+        points: [],
+        eloquence: [
+          { q: 'لماذا قدّم ⟦2:40:12⟧؟', kind: 'eloquence', device: ['taqdim', 'hasr'], sentences: said('قدم المفعول للاهتمام') },
+          { q: `لماذا خُتمت الآية بـ⟦2:40:${n - 1}-${n}⟧؟`, kind: 'eloquence', device: ['khatm'], sentences: said('قصة') },
+          { q: 'لماذا قال ⟦2:40:1-2⟧؟', kind: 'eloquence', device: ['khatm'], sentences: said('قصة') },
+          { q: 'لماذا خُتمت الآية بذكر الرهبة؟', kind: 'eloquence', device: ['khatm'], sentences: said('قصة') },
+        ],
+      } as never,
+      at,
+    );
+    expect(r.filter((i) => i.rule === 'device-named').map((i) => [i.where, i.level, i.message.split(' ')[2]])).toEqual([
+      ['eloquence[0].device', 'error', '`hasr`'],
+      ['eloquence[2].device', 'error', '`khatm`'],
+    ]);
+  });
+});
+
 describe('refutes-unmarked: a sentence that reports a view to say it is wrong carries the mark', () => {
   it('finds a refuted party or its claim, and Tibyan\u2019s words saying it is wrong', () => {
     expect(reportedToRefute('وفي هذا ردّ على ⟦t:jabriyya⟧الجبرية⟦/t⟧، وهم الذين يقولون: إن الله مجبر العبد على عمله.')).toBe('الجبريه … رد علي');
@@ -1967,41 +2048,42 @@ describe('conflict-heading, conflict-mark', () => {
 });
 
 describe('prayer-span', () => {
-  it('passes a prayer opening with the call to Allah, real words from the data', async () => {
-    for (const [key, open] of [
-      ['2:201', 'ربنا'],
-      ['2:156', 'انا'],
-      ['1:6', 'اهدنا'],
-    ] as const) {
-      const n = quranWords(key).length;
+  /** a point whose one sentence cites `quote` */
+  const said = (quote: string) => pt('ما معناها؟', { sentences: [{ text: 'جملة.', cites: [{ seg: 'saadi:2:201', quote }] }] });
+  it('passes a prayer that a quote at its verse calls one, whatever word it opens with', async () => {
+    for (const quote of ['وهذا الدعاء من أجمع الأدعية', 'فزعوا إلى الله بالدعاء والضراعة', 'أي: نسألك غفرانك', 'فطلبوا من ربهم']) {
+      const w = quranWords('2:201');
       expect(
-        await hits('prayer-span', { key, points: [], prayers: [{ words: [wordAt(key, open), n] }] }, { ...ctx({}), verseWords: quranWords(key) }),
-        key,
+        await hits('prayer-span', { key: '2:201', points: [said(quote)], prayers: [{ words: [4, w.length], point: 'p0' }] }, { ...ctx({}), verseWords: w }),
+        quote,
       ).toEqual([]);
     }
   });
-  it('fails a span out of the verse or a missing point, and warns on one that opens otherwise', async () => {
+  it('fails a prayer no quote at its verse calls one, even one that opens with «ربنا» (the opening word is no source)', async () => {
     const w = quranWords('2:201');
     const r = await hits(
       'prayer-span',
-      { key: '2:201', points: [pt('ما الحسنة؟')], prayers: [{ words: [4, w.length + 1] }, { words: [1, 3], point: 'p0' }, { words: [4, 5], point: 'p3' }] },
+      { key: '2:201', points: [said('الحسنة في الدنيا العافية')], prayers: [{ words: [4, w.length], point: 'p0' }] },
+      { ...ctx({}), verseWords: w },
+    );
+    expect(r.map((i) => [i.where, i.level])).toEqual([['prayers[0].words', 'error']]);
+    // «إنا لله وإنا إليه راجعون» (2:156): a word list once took its opening for a prayer's
+    const v = quranWords('2:156');
+    expect(
+      (await hits('prayer-span', { key: '2:156', points: [], prayers: [{ words: [wordAt('2:156', 'انا'), v.length] }] }, { ...ctx({}), verseWords: v })).length,
+    ).toBe(1);
+  });
+  it('fails a span out of the verse or a missing point', async () => {
+    const w = quranWords('2:201');
+    const r = await hits(
+      'prayer-span',
+      { key: '2:201', points: [said('وهذا الدعاء من أجمع الأدعية')], prayers: [{ words: [4, w.length + 1] }, { words: [4, 5], point: 'p3' }] },
       { ...ctx({}), verseWords: w },
     );
     expect(r.map((i) => [i.where, i.level])).toEqual([
       ['prayers[0].words', 'error'],
-      ['prayers[1].words', 'warning'],
-      ['prayers[2].point', 'error'],
+      ['prayers[1].point', 'error'],
     ]);
-    const was = LAYER_ERRORS['prayer-span'];
-    LAYER_ERRORS['prayer-span'] = true;
-    try {
-      const levels = (
-        await hits('prayer-span', { key: '2:201', points: [], prayers: [{ words: [4, w.length + 1] }, { words: [1, 3] }] }, { ...ctx({}), verseWords: w })
-      ).map((i) => i.level);
-      expect(levels).toEqual(['error', 'warning']);
-    } finally {
-      LAYER_ERRORS['prayer-span'] = was;
-    }
   });
 });
 

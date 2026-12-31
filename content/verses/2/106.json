@@ -1483,7 +1483,7 @@
   },
   {
    "q": "وجوب اتّباع النبي ﷺ",
-   "kind": "lesson",
+   "kind": "ruling",
    "sentences": [
     {
      "text": "في كتب ⟦n:community:yahud⟧اليهود⟦/n⟧ البشارة ب⟦n:muhammad⟧محمد⟦/n⟧ ﷺ والأمر باتّباعه، فيجب اتّباعه، ولا يُقبل عمل إلا على شريعته.",
@@ -1510,7 +1510,8 @@
       19
      ]
     }
-   ]
+   ],
+   "topic": "aqida"
   },
   {
    "kind": "lesson",
@@ -1911,9 +1912,6 @@
       6
      ]
     }
-   ],
-   "device": [
-    "hadhf"
    ]
   },
   {
@@ -2071,8 +2069,7 @@
     }
    ],
    "device": [
-    "istifham",
-    "iltifat"
+    "istifham"
    ]
   },
   {
