@@ -1,7 +1,7 @@
 // Completing a Quranpedia record of Ibn 'Uthaymin cut short, from the print it was digitised from (Shamela 544):
 // the print as one running text, its typesetting turned into Quranpedia's, and the join.
 import { describe, expect, it } from 'vitest';
-import { completeFromPrint, printText, quranpediaStyle, type PrintPage } from './sources.ts';
+import { completeFromPrint, printText, quranpediaStyle, withoutCorrectorNotes, type PrintPage } from './sources.ts';
 
 const page = (n: number, text: string): PrintPage => ({ page: n, text });
 
@@ -129,5 +129,29 @@ describe('completeFromPrint', () => {
       '٣ - ومنها : أنه لا وصول إلى الكمال إلا بعد تجرع كأس الصبر على الأذى في الله والثبات عليه.',
     ].join('\n');
     expect(completeFromPrint(record, null, twice)?.text).toBeNull();
+  });
+});
+
+describe("withoutCorrectorNotes (al-Muharrar, the digital copy's corrector)", () => {
+  it('drops each note line and the markers that point to it, and nothing else', () => {
+    const text = [
+      'وقال بعضهم: بل ليتألف العرب لأنها مفخرتهم (١).',
+      'رأيت رسول الله واقفاً على الحزورة فقال:',
+      '(١) في غاية البعد البعيد. اهـ (مصحح النسخة الإلكترونية).',
+      '(والله إنك لخير أرض الله).',
+      '',
+      'قال (٢) المؤلف: ومنها (١) في الباب.',
+    ].join('\n');
+    expect(withoutCorrectorNotes(text)).toBe(
+      [
+        'وقال بعضهم: بل ليتألف العرب لأنها مفخرتهم.',
+        'رأيت رسول الله واقفاً على الحزورة فقال:',
+        '(والله إنك لخير أرض الله).',
+        '',
+        'قال (٢) المؤلف: ومنها في الباب.',
+      ].join('\n'),
+    );
+    expect(withoutCorrectorNotes('نص.\n(١) نعم لو كان.\n(١) هذه الصفحة وضعت سهوًا. اهـ (مصحح النسخة الإلكترونية).')).toBe('نص.\nنعم لو كان.');
+    expect(withoutCorrectorNotes('نص (١).\n(١) حاشية المؤلف.')).toBe('نص (١).\n(١) حاشية المؤلف.');
   });
 });

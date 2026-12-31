@@ -332,6 +332,21 @@ export function htmlToText(html: string): string {
 }
 
 /**
+ * The digital copy's corrector writes notes into al-Muharrar's text, each a line «(١) … (مصحح النسخة الإلكترونية).»
+ * (al-Muharrar's 2:144, 2:187): not the author's words, so they go, with the «(١)» markers in the text that point to them. The
+ * method page says no editor's note is shown.
+ */
+export function withoutCorrectorNotes(text: string): string {
+  const note = /^\(([٠-٩]+)\)[^\n]*\(مصحح النسخة الإلكترونية\)\.?[ \t]*(?:\n|$)/gm;
+  const marks = new Set([...text.matchAll(note)].map((m) => m[1]!));
+  let out = text.replace(note, '');
+  if (!text.endsWith('\n')) out = out.replace(/\n$/, '');
+  // the markers: «ومطافهم (١).» in a sentence, «(١) نعم…» at a line's head
+  for (const d of marks) out = out.replace(new RegExp(` \\(${d}\\)(?=[.،:]|\\s|$)|^\\(${d}\\) `, 'gm'), '');
+  return out;
+}
+
+/**
  * Quranpedia print text → tafsir.app conventions: drop the editors' footnotes (lines «(n) …» and
  * their «* …» continuation lines), in-text note numbers, and the verse heading lines
  * («[سورة … : آية n]» and the verse text itself).

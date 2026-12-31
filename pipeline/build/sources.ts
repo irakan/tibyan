@@ -15,7 +15,7 @@ import { mkdir, writeFile, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { contentDir } from '../lib/paths.ts';
 import { verseCounts } from '../lib/quran-meta.ts';
-import { tafsirApp, PageIndex, printMarks, quranpediaAyahs, htmlToText, shamelaPages, printText, completeFromPrint, type QpAyah } from '../lib/sources.ts';
+import { tafsirApp, PageIndex, printMarks, quranpediaAyahs, htmlToText, shamelaPages, printText, completeFromPrint, withoutCorrectorNotes, type QpAyah } from '../lib/sources.ts';
 import { normaliseLoose } from '../../src/lib/text/normalise.ts';
 import type { Segment, VerseSources, SurahSources } from '../../src/lib/content/schema.ts';
 import { applyQuoteFixes, loadQuoteFixes } from '../lib/quote-fixes.ts';
@@ -679,7 +679,7 @@ if (mainText) console.log(`saadi: ${mainText} groups from al-Luwayhiq's main tex
   const digits = (d: string) => Number(d.replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 0x660)));
   let count = 0;
   for (const x of ay.filter((q) => surahs.includes(q.surah)).sort((p, q) => p.surah - q.surah || p.ayah - q.ayah)) {
-    const text = htmlToText(x.content.map((c) => c.text).join('\n'));
+    const text = withoutCorrectorNotes(htmlToText(x.content.map((c) => c.text).join('\n')));
     const head = text.split(/سَبَبُ النُّزُولِ|سبب النزول/)[0] ?? '';
     const nums = [...head.matchAll(/\(([٠-٩]+)\)/g)].map((m) => digits(m[1]!)).filter((n) => n >= x.ayah && n <= x.ayah + 40);
     const last = nums.length ? Math.max(...nums) : x.ayah;
