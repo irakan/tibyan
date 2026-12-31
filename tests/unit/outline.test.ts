@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { bookById, books, pageOnly, type Book } from '../../src/lib/content/books.ts';
-import { ibnHazmProof, standings, standingWho } from '../../src/lib/content/standings.ts';
+import { ibnHazmProof, sectsProof, standings, standingWho } from '../../src/lib/content/standings.ts';
 import { devices } from '../../src/lib/content/devices.ts';
 import { library, refById } from '../../src/lib/content/library.ts';
 import { titles } from '../../src/lib/content/titles.ts';
@@ -224,7 +224,7 @@ describe('the claim that the authors are of Ahl al-Sunna (method page)', () => {
         list.map((b) => b.id),
         author,
       ).toHaveLength(1);
-    for (const [id, s] of [...Object.entries(standings), ['ibnHazm', ibnHazmProof] as const]) {
+    for (const [id, s] of [...Object.entries(standings), ['ibnHazm', ibnHazmProof] as const, ...sectsProof.map((x, i) => [`sects${i}`, x] as const)]) {
       expect(bookById.get(s.book), id).toBeDefined();
       expect(s.said, id).toMatch(/^[\u0600-\u06ff«» ،]+$/);
     }

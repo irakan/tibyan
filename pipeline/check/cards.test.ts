@@ -245,6 +245,29 @@ describe('card-cites, card-marks, holder-card (the glossary, D92)', () => {
   });
 });
 
+describe('card-quran (the Quran drawn from the mushaf data, D37)', () => {
+  it('fails Quran typed in a card, or in a source outside a book’s «…», and a token to no words; passes tokens and a book’s own ﴿…﴾', async () => {
+    const r = await run({
+      people: [
+        person({ id: 'a', card: 'فلان: قال تعالى: ﴿وإن يونس لمن المرسلين﴾.' }),
+        person({ id: 'b', source: 'الطبري (tabari:2:67): «نص»؛ والآية الصافات ١٣٩: ﴿وإن يونس لمن المرسلين﴾' }),
+        person({ id: 'c', card: 'فلان: قال تعالى: ⟦2:67:1-3⟧.', source: 'الطبري (tabari:2:67): «عن أبي العالية في قوله: ﴿اهبطوا مصرا﴾ قال»' }),
+        person({ id: 'd', card: 'فلان: ⟦2:67:19-22⟧.' }),
+        person({ id: 'e', card: 'فلان: ⟦9:999:1⟧.' }),
+        person({ id: 'f', source: 'الطبري (tabari:2:30): «نص»؛ وسورة البقرة، الآية ٣٦: «بعضكم لبعض عدو»' }),
+        person({ id: 'g', source: 'الطبري، الآية ٢:١٨٦ (tabari:2:186): «عن أبي رجاء قال: فليدعوني»؛ وسورة البقرة، الآية ٣٦' }),
+      ],
+    });
+    expect(r.filter((i) => i.rule === 'card-quran').map((i) => [i.where, i.level])).toEqual([
+      ['people:a.card', 'error'],
+      ['people:b.source', 'error'],
+      ['people:d.card', 'error'],
+      ['people:e.card', 'error'],
+      ['people:f.source', 'error'],
+    ]);
+  });
+});
+
 describe('the cards as content/ holds them', () => {
   it('passes every card (A1 named al-Yasir in the 16 sources spec §1 listed; A7 wrote the groups and places)', async () => {
     expect((await cardIssues()).filter((i) => i.level === 'error')).toEqual([]);

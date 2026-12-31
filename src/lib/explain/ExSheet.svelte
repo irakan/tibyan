@@ -69,10 +69,18 @@
   const place = $derived(card.kind === 'place' ? ex.people?.places.get(card.id) : undefined);
   const story = $derived(card.kind === 'story' ? ex.people?.stories.get(card.id) : undefined);
   const explainer = $derived(card.kind === 'explainer' ? explainers.find((x) => x.id === card.id) : undefined);
-  /** a device's or an explainer's text quotes verses of any surah: those not loaded yet are loaded, then the card is
+  /** a device's, an explainer's or a person's text quotes verses of any surah: those not loaded yet are loaded, then the card is
    *  drawn again (peekSurah is not reactive), so a verse never shows as raw code or «…» */
   const cardTexts = $derived(
-    card.kind === 'device' ? [deviceById.get(card.id)?.plain ?? ''] : card.kind === 'explainer' ? (explainer?.body.map((x) => x.text) ?? []) : [],
+    card.kind === 'device'
+      ? [deviceById.get(card.id)?.plain ?? '']
+      : card.kind === 'explainer'
+        ? (explainer?.body.map((x) => x.text) ?? [])
+        : card.kind === 'person'
+          ? [ex.people?.byId.get(card.id)?.card ?? '']
+          : card.kind === 'holders'
+            ? card.holders.map((h) => ex.people?.holder(h)?.card ?? '')
+            : [],
   );
   let quotedLoaded = $state(0);
   $effect(() => {
@@ -355,7 +363,8 @@
     </p>
   {/if}
   {#if heading === 'h3'}<h3 class="cx-h">{honored(p.full, p)}</h3>{/if}
-  <p class="cx-line">{p.card}</p>
+  <!-- a card may quote a verse (⟦s:a:w-w⟧), drawn from the mushaf data like the explanation's; plain: no buttons -->
+  {#key quotedLoaded}<p class="cx-line"><Rich text={p.card} plain /></p>{/key}
   {#if books.length}
     <p class="cx-rel"><span class="quiet">كتابه الذي يُؤخذ منه الشرح:</span> «{@render bookBtn(books[0]!.id, books[0]!.title)}»</p>
   {/if}

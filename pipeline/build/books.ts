@@ -47,8 +47,9 @@ export const SHAMELA_BOOKS: Record<string, { shamela: number; pages: number[]; o
   'sharh-wasitiyya': {
     shamela: 11250,
     // and 1/10–11: the death years of al-Sa'di and al-Shinqiti, in the biography of Ibn 'Uthaymin at the book's
-    // front (content/people.json)
-    pages: [10, 11, 30, 50, 52, 84, 85, 87, 88, 89, 91, 95, 96, 100, 109, 373, 382, 522, 523, 526, 531, 532, 752, 767, 769],
+    // front (content/people.json); and 1/53 (Shamela 51) and 2/65 (Shamela 522): the Ash'aris, the Maturidis and the
+    // Mu'tazila in his words, the proof of the method page's line on them (standings.ts `sectsProof`)
+    pages: [10, 11, 30, 50, 51, 52, 84, 85, 87, 88, 89, 91, 95, 96, 100, 109, 373, 382, 522, 523, 526, 531, 532, 752, 767, 769],
     volumes: true,
   },
   // «مصطلح الحديث»: الصحيح، الحسن، الضعيف، الإسناد، المتواتر، المرسل، المنقطع، المرفوع، الموقوف، الصحابي، التابعي;

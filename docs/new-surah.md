@@ -42,8 +42,10 @@ Tesseract 5 with the Arabic `tessdata_best` model.
 6. **The passes** that gave surahs 1 and 2 their quality: plain Arabic, al-Samarra'i's wording points, the creed
    and quote checks, a reader red team, and the knowledge layer (reasons for revelation, topics, who is meant,
    lists, cards). Their briefs, as used for surahs 1 and 2, are in `pipeline/prompts/passes/`; the knowledge layer's
-   rules are in `docs/knowledge-layer.md`. Any pass that rewords sentences ends with the creed and quote checks again,
-   on every sentence it changed (`git diff` since the pass began): the gate cannot see a qualifier dropped. In surah 2
+   rules are in `docs/knowledge-layer.md`. Any pass that rewords sentences or changes their cites ends with
+   two checks again, on every sentence it changed (`git diff` since the pass began), each by an AI that did not make
+   the change: the creed check, and the backing check (`pipeline/prompts/checker.md`, Check 1: the quotes under the
+   sentence say what it says). The gate cannot see a qualifier dropped. In surah 2
    a reworded summary lost «من أشرك بالله» and read as if a Muslim who dies with a major sin stays in the Fire forever
    (2:81); only reading it against the book caught it. Last, every sentence on creed or a grave ruling is read against the
    settled positions of the books of creed named on the method page (`creed-books.md`; their words and pages are

@@ -18,6 +18,9 @@
 //   place-dispute    a place named at a verse whose point holds two or more views on where it is, with no `disputed`
 //                    (warning)
 //   community-scope  a group card sentence that speaks of today («اليوم», «في زماننا», «الآن»; warning)
+//   card-quran       Quran words typed by hand in a card's own text (a person card, its source outside the books' «…»,
+//                    a group, place or story sentence, a glossary definition), or a token pointing to no such words: the
+//                    app draws the Quran from the mushaf data, never from text anyone typed (D37, the method page)
 //   card-named       a person's or a group's `named` row at a verse that is not finished, or at words outside it (D92)
 //   named-unlisted   a finished verse whose own words hold a person's (kinds quran, story) or a group's alias that the
 //                    card's `named` does not list (warning: an early warning only, named.ts; the lists read `named`)
@@ -60,7 +63,8 @@ export type CardRule =
   | 'place-dispute'
   | 'community-scope'
   | 'card-named'
-  | 'named-unlisted';
+  | 'named-unlisted'
+  | 'card-quran';
 export const CARD_RULES: CardRule[] = [
   'card-yasir',
   'card-unnamed',
@@ -74,6 +78,7 @@ export const CARD_RULES: CardRule[] = [
   'community-scope',
   'card-named',
   'named-unlisted',
+  'card-quran',
 ];
 const WARN_ONLY = new Set<CardRule>(['place-dispute', 'community-scope', 'named-unlisted']);
 export type CardIssue = { rule: CardRule; level: 'error' | 'warning'; where: string; message: string; text: string };
@@ -102,6 +107,9 @@ export type CardsContext = {
 const YASIR = 'اليسير في اختصار تفسير ابن كثير';
 /** the parts of a card's source a reader sees: the repo's own files are left out (ExSheet sourceOf) */
 const shown = (source: string) => source.split('؛').filter((x) => x.trim() && !x.includes('src/'));
+/** A card's own words, without the books' words it quotes in «…» (a book may print a verse as ﴿…﴾). */
+const ownWords = (text: string) => text.replace(/«[^«»]*»/g, '');
+const QURAN_TOKEN = /⟦(\d+):(\d+)(?::(\d+)(?:-(\d+))?)?⟧/g;
 /**
  * Does a card speak of someone's creed or school (D92: the glossary's creed entries, not a list of word stems)? Its text,
  * folded, marks an entry whose `creed` is set (⟦t:id⟧), or carries one's label as a word, with a clitic and «ال» or none
@@ -177,6 +185,29 @@ export async function checkCards(input: CardsInput, ctx: CardsContext): Promise<
         p.card,
       );
   });
+  // card-quran: every card text the reader sees, its own words only; a token must point to real words
+  const quranIn = async (where: string, text: string) => {
+    if (/[﴿﴾]/.test(ownWords(text)))
+      add('card-quran', where, 'Quran words typed by hand: write them as ⟦s:a:w-w⟧, so the app draws them from the mushaf data (D37)', text);
+    for (const m of text.matchAll(QURAN_TOKEN)) {
+      const n = await ctx.verseWords(`${m[1]}:${m[2]}`);
+      const from = m[3] ? Number(m[3]) : null;
+      const to = m[4] ? Number(m[4]) : from;
+      if (n == null) add('card-quran', where, `token ${m[0]} points to no verse`, text);
+      else if (from != null && (from < 1 || to! > n || from > to!)) add('card-quran', where, `token ${m[0]}: words out of range (1–${n})`, text);
+    }
+  };
+  for (const p of input.people) {
+    await quranIn(`people:${p.id}.card`, p.card);
+    await quranIn(`people:${p.id}.source`, p.source);
+    // «سورة البقرة، الآية ٣٦: «بعضكم لبعض عدو»»: a verse's words in «…» right after its number, with no book between
+    if (/الآية [٠-٩]+[^؛«(]{0,30}:\s*«/.test(p.source))
+      add('card-quran', `people:${p.id}.source`, 'a verse’s words typed after its number: name the verse only (the reader opens it in the mushaf)', p.source);
+  }
+  for (const g of input.communities ?? []) for (const [j, x] of g.card.entries()) await quranIn(`communities:${g.id}.card[${j}]`, x.text);
+  for (const pl of input.places ?? []) for (const [j, x] of pl.card.entries()) await quranIn(`places:${pl.id}.card[${j}]`, x.text);
+  for (const st of input.stories ?? []) for (const [j, x] of (st.intro ?? []).entries()) await quranIn(`stories:${st.id}.intro[${j}]`, x.text);
+  for (const t of input.glossary ?? []) for (const [j, x] of t.definition.entries()) await quranIn(`glossary:${t.id}.definition[${j}]`, x.text);
   const cards = new Set(input.people.map((p) => p.id));
 
   // the stories (§3.8)

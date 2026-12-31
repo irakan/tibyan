@@ -105,6 +105,28 @@ export const standingWho = (b: Book) => standings[b.id]?.who ?? b.by ?? b.author
  * The proof of the method page's line on Ibn Hazm («ما يُترك عمدًا»), checked on its page like a standing
  * (pipeline/check/definitions.ts).
  */
+/**
+ * The proof of the method page's line on the Ash'aris, the Maturidis and the Mu'tazila («ما يلتزمه الشرح»): Ibn
+ * 'Uthaymin's words that they differ from the Salaf on Allah's attributes, checked on their pages like a standing
+ * (pipeline/check/definitions.ts).
+ */
+export const sectsProof: Standing[] = [
+  {
+    said: 'قال ابن عثيمين في الأشاعرة والماتريدية',
+    quote:
+      'فالأشاعرة مثلا والماتريدية لا يعدون من أهل السنة والجماعة في هذا الباب، لأنهم مخالفون لما كان عليه النبي صلى الله عليه وسلم وأصحابه في إجراء صفات الله سبحانه وتعالى على حقيقتها',
+    book: 'sharh-wasitiyya',
+    vol: '1',
+    page: 53,
+  },
+  {
+    said: 'وقال في المعتزلة',
+    quote: 'والمعتزلة ينكرون الصفات ويثبتون الأسماء',
+    book: 'sharh-wasitiyya',
+    vol: '2',
+    page: 65,
+  },
+];
 export const ibnHazmProof: Standing = {
   who: 'ابن حزم',
   said: 'قال ابن تيمية في ابن حزم',

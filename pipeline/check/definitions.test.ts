@@ -142,11 +142,11 @@ describe('the stored pages and the content', () => {
     );
     expect(checkDefinitions(quotes, await contentPages())).toEqual([]);
   }, 30_000);
-  it('checks every standing and the line on Ibn Hazm on its stored page, and the printed letter of a lettered page', async () => {
+  it('checks every standing, the line on Ibn Hazm and the line on the sects on its stored page, and the printed letter of a lettered page', async () => {
     const quotes = quotesToCheck();
     const ids = Object.keys(standings).map((id) => `standings.${id}`);
     expect(ids).toHaveLength(8);
-    expect(quotes.filter((x) => x.storedOnly).map((x) => x.where)).toEqual([...ids, 'method.ibnHazm']);
+    expect(quotes.filter((x) => x.storedOnly).map((x) => x.where)).toEqual([...ids, 'method.ibnHazm', 'method.sects[0]', 'method.sects[1]']);
     // a page the print letters («ز») shows that letter at its foot, as Shamela serves it
     const content = await contentPages();
     for (const [id, { book, vol, page, printed }] of Object.entries(standings).filter(([, s]) => s.printed))

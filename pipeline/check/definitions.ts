@@ -23,7 +23,7 @@ import { wordCount } from './rules.ts';
 import { devices, type Definition } from '../../src/lib/content/devices.ts';
 import { EXPLAINER_IDS, explainers, type Explainer } from '../../src/lib/content/explainers.ts';
 import { bookById } from '../../src/lib/content/books.ts';
-import { ibnHazmProof, standings as allStandings, type Standing } from '../../src/lib/content/standings.ts';
+import { ibnHazmProof, sectsProof, standings as allStandings, type Standing } from '../../src/lib/content/standings.ts';
 import { locateIn, pageAt } from '../../src/lib/content/cites.ts';
 import type { GlossaryTerm, Segment } from '../../src/lib/content/schema.ts';
 
@@ -72,6 +72,7 @@ export function quotesToCheck(
     t.definition.forEach((s, i) => (s.quotes ?? []).forEach((def, j) => out.push({ where: `glossary.${t.id}.definition[${i}].quotes[${j}]`, def })));
   for (const [id, s] of Object.entries(standings)) out.push({ where: `standings.${id}`, def: pageQuote(s), storedOnly: true });
   out.push({ where: 'method.ibnHazm', def: pageQuote(ibnHazmProof), storedOnly: true });
+  for (const [i, s] of sectsProof.entries()) out.push({ where: `method.sects[${i}]`, def: pageQuote(s), storedOnly: true });
   return out;
 }
 
@@ -182,7 +183,7 @@ if (import.meta.main) {
   for (const i of issues) console.log(`${i.where}: ${i.message}: «${i.text}»`);
   const cards = new Set(quotes.map((q) => q.where.split('.').slice(0, 2).join('.')));
   console.log(
-    `${quotes.length} quotes (${devices.filter((d) => d.definition).length} device definitions; ${EXPLAINER_IDS.length} explainer cards, ${[...cards].filter((c) => c.startsWith('explainers')).length} with quotes; ${quotes.filter((q) => q.where.startsWith('glossary')).length} under ${[...cards].filter((c) => c.startsWith('glossary')).length} glossary terms; ${quotes.filter((q) => q.where.startsWith('standings.')).length} standings and the line on Ibn Hazm): ${issues.length ? `${issues.length} issue(s)` : 'all found on their pages'}`,
+    `${quotes.length} quotes (${devices.filter((d) => d.definition).length} device definitions; ${EXPLAINER_IDS.length} explainer cards, ${[...cards].filter((c) => c.startsWith('explainers')).length} with quotes; ${quotes.filter((q) => q.where.startsWith('glossary')).length} under ${[...cards].filter((c) => c.startsWith('glossary')).length} glossary terms; ${quotes.filter((q) => q.where.startsWith('standings.')).length} standings, the line on Ibn Hazm and ${quotes.filter((q) => q.where.startsWith('method.sects')).length} on the sects): ${issues.length ? `${issues.length} issue(s)` : 'all found on their pages'}`,
   );
   if (issues.length) process.exit(1);
 }

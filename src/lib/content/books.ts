@@ -128,7 +128,9 @@ const entries: Entry[] = [
     printing: 'طبعة دار تفسير',
     editionNote: 'وكُتبت حروف النص من نسخة رقمية لتفسير ابن كثير، مطابَقةً لما أبقاه «اليسير في اختصار تفسير ابن كثير».',
     roles: ['meaning', 'lessons', 'eloquence', 'connections', 'intro'],
-    via: 'أرقام المجلدات والصفحات من صور صفحات الكتاب المطبوع',
+    // the words: tafsir.app's full Ibn Kathir, kept where al-Yasir's printed pages keep them (pipeline/build/ibn-kathir.ts,
+    // checked by pipeline/check/yasir-print.ts); the reader's volume and page: al-Yasir's, from those pages
+    via: 'حروف النص من تفسير ابن كثير الكامل في موقع tafsir.app، مقابَلةً كلمةً كلمة بصور صفحات «اليسير» المطبوع، ومنها أرقام المجلدات والصفحات',
   },
   {
     id: 'saadi',
