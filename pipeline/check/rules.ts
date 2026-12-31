@@ -80,6 +80,7 @@ export type RuleId =
   | 'short-book-name'
   | 'book-logic'
   | 'vague-label'
+  | 'count-said-twice'
   | 'attribute-tawil'
   | 'eloquence-too-long'
   | 'bare-term'
@@ -125,6 +126,7 @@ export const RULES: RuleId[] = [
   'short-book-name',
   'book-logic',
   'vague-label',
+  'count-said-twice',
   'attribute-tawil',
   'eloquence-too-long',
   'bare-term',
@@ -157,6 +159,7 @@ const WARN_ONLY = new Set<RuleId>([
   'short-book-name',
   'book-logic',
   'vague-label',
+  'count-said-twice',
   'eloquence-too-long',
   'unnamed-fold',
   'isr-holder',
@@ -986,6 +989,11 @@ export function attributeTawil(text: string, key?: string): string | null {
  *                    «باعتبار», «أعم/أخص من», «عموم وخصوص», «الصفات المتعدية/اللازمة», «بعد التدقيق», «والتحقيق أن»
  *   vague-label      a view label or heading that only names a category: «كلٌّ منهما أوسع من الآخر من جهة», «فيه
  *                    تفصيل», «بينهما فرق», «لكل منهما معنى يناسبه», a view labelled «الخلاف في…» or «قول آخر»
+ *   count-said-twice a disagreement's framing that says how many views there are («وللعلماء فيه قولان، ورجّح الطبري…»,
+ *                    «ذكر الطبري لذلك معنيين», «على أقوال كثيرة»): the tag under its heading already says «للعلماء فيها
+ *                    قولان» (Points.svelte), so the count is said twice, and wrong once views are merged. writer.md: the
+ *                    framing names the preference, never a count. Not a person the Quran leaves unnamed: its fold
+ *                    gives the count its own way.
  */
 const GAMBLING_NEAR = /خمر|قمار|يقامر|مقامر|ازلام|انصاب|رهان|يلعب|شطرنج|نرد/;
 // gambling, not the book: «من الميسر», «إثم الميسر», «منافع الميسر», «تحريم الميسر»; Allah as the One who makes a thing
@@ -997,6 +1005,15 @@ const MUYASSAR = re(
 const YASIR_BOOK = re(
   '«اليسير»(?! في اختصار)|‹(?:[وف]?(?:عند|ذكر|زاد|جمع|رجح|اختار|نقل|قال|يري|فسر|فسره|فسرها|كما في)|(?:الطبري|كثير|السعدي|الميسر|عثيمين) و) ?اليسير›(?! في اختصار| من)|‹[وف]?في اليسير› ?:',
 );
+/** a count of views or meanings: «قولان», «ثلاثة أقوال», «معنيين», «أكثر من قول», «أقوال كثيرة» */
+const VIEW_COUNT = re(
+  '‹[وفل]?(?:قولان|قولين|وجهان|وجهين|معنيان|معنيين|(?:ثلاثه|اربعه|خمسه|سته|سبعه|ثمانيه|تسعه|عشره) (?:اقوال|اوجه|معان)|عده (?:اقوال|اوجه|معان)|اكثر من (?:قول|وجه|معني)|اقوال كثيره)›',
+);
+/** The count of views a framing sentence states in Tibyan's own words (not inside a quote), or null. */
+export function viewCount(text: string): string | null {
+  const m = VIEW_COUNT.exec(tibyanWords(text));
+  return m ? m[0] : null;
+}
 /** Tibyan's own words: quotes and Quran tokens out (a book's name in «…» is kept: «في «الميسر»»). */
 const tibyanWords = (text: string) =>
   fold(plain(text))
@@ -2702,6 +2719,25 @@ export async function checkRules(c: RulesContent, ctx: RulesContext): Promise<Is
         text,
       );
   }
+  // count-said-twice: a disagreement's tag already gives the count («للعلماء فيها قولان»)
+  for (const [section, units] of [
+    ['points', c.points],
+    ['lessons', c.lessons ?? []],
+    ['eloquence', c.eloquence ?? []],
+  ] as const)
+    for (const [i, p] of units.entries()) {
+      if (!p.views?.length || p.unnamed) continue;
+      for (const [k, sen] of p.sentences.entries()) {
+        const count = viewCount(sen.text);
+        if (count)
+          add(
+            'count-said-twice',
+            `${section}[${i}].sentences[${k}]`,
+            `the count is said twice: the tag under the heading already gives it («للعلماء فيها قولان»). Drop «${count}» and keep who prefers which (writer.md)`,
+            sen.text,
+          );
+      }
+    }
   layerRules(c, ctx, add);
   return out;
 }

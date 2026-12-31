@@ -13,6 +13,7 @@ import {
   firstPersonPlural,
   shortBookName,
   vagueLabel,
+  viewCount,
   quotedSpans,
   quotesVerbatim,
   secondPerson,
@@ -1012,6 +1013,39 @@ describe('attribute-tawil (D64: the Salaf creed in our own words)', () => {
       ['points[0].views[0].label', 'error'],
       ['hardWords[0].gloss', 'error'],
     ]);
+  });
+});
+
+describe('count-said-twice: a disagreement\u2019s framing never restates the count its tag shows', () => {
+  it('finds the count in Tibyan\u2019s own words', () => {
+    expect(viewCount('للعلماء فيه قولان، ورجّح الطبري أن له أصلًا.')).toBe('قولان');
+    expect(viewCount('اختلف المفسرون في معنى الاسمين على ثلاثة أقوال، ورجّح الطبري…')).toBe('ثلاثه اقوال');
+    expect(viewCount('ذكر الطبري لذلك معنيين.')).toBe('معنيين');
+    expect(viewCount('وفي ذلك أكثر من قول.')).toBe('اكثر من قول');
+    expect(viewCount('اختلف المفسرون في معنى هذه الحروف على أقوال كثيرة.')).toBe('اقوال كثيره');
+  });
+  it('passes a count inside a quote, and sentences with no count', () => {
+    expect(viewCount('وقال الطبري: «اختلف أهل التأويل في ذلك على قولين».')).toBeNull();
+    expect(viewCount('ورجّح الطبري أن المراد بها الجماعة.')).toBeNull();
+    expect(viewCount('وهذا قول أكثر العلماء.')).toBeNull();
+  });
+  const unit = (views: number, unnamed?: 'm') =>
+    ({
+      points: [
+        {
+          q: 'ما معنى ⟦1:1:1⟧؟',
+          kind: 'disagreement',
+          ...(unnamed ? { unnamed } : {}),
+          sentences: [{ text: 'للعلماء فيه قولان، ورجّح الطبري الأول.', cites: [] }],
+          views: Array.from({ length: views }, (_, i) => ({ label: `قول ${i}`, holders: [], sentences: [] })),
+        },
+      ],
+    }) as unknown as RulesContent;
+  const counted = async (c: RulesContent) => (await run(c)).filter((x) => x.rule === 'count-said-twice');
+  it('warns only on a unit with views, and not on an unnamed person\u2019s point', async () => {
+    expect((await counted(unit(2))).map((x) => [x.where, x.level])).toEqual([['points[0].sentences[0]', 'warning']]);
+    expect(await counted(unit(0))).toEqual([]);
+    expect(await counted(unit(2, 'm'))).toEqual([]);
   });
 });
 
