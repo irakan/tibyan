@@ -518,10 +518,10 @@ describe('the real content', () => {
     expect(reason.groups[0]!.rows).toHaveLength(28);
   });
 
-  it('rulings: 651 lessons in 162 verses, each filed under its topic (A4; four lessons that give no ruling re-kinded in the cleanup), in the topics.ts order', () => {
-    expect([rows('rulings'), verseCount('rulings')]).toEqual([651, 162]);
+  it('rulings: 650 lessons in 162 verses, each filed under its topic (A4; four lessons that give no ruling re-kinded in the cleanup), in the topics.ts order', () => {
+    expect([rows('rulings'), verseCount('rulings')]).toEqual([650, 162]);
     const groups = list(lists, 'rulings')!.groups;
-    expect(groups.map((g) => g.rows.length)).toEqual([62, 20, 3, 57, 34, 32, 67, 23, 33, 32, 53, 70, 21, 27, 10, 25, 58, 22, 2]);
+    expect(groups.map((g) => g.rows.length)).toEqual([62, 20, 3, 57, 34, 32, 67, 23, 32, 32, 53, 70, 21, 27, 10, 25, 58, 22, 2]);
     expect(groups.map((g) => g.title)).toEqual(RULING_TOPICS.map((t) => topicLabels[t]));
   });
 
