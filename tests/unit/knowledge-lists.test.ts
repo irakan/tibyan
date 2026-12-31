@@ -7,15 +7,16 @@ import path from 'node:path';
 import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
 import {
+  asksEnding,
   buildLists,
-  conflictNote,
+  conflictPoint,
   CONFLICT_NOTES,
   foldWords,
   listFiles,
   nameEnding,
-  namedIn,
   OTHER_CALLS,
   qfold,
+  reconciles,
   similarBack,
   similarPairs,
   verseCalls,
@@ -166,27 +167,23 @@ describe('nameEnding', () => {
   });
 });
 
-describe('conflictNote', () => {
-  const said = (text: string) => ({ text, cites: [] });
-  const at = (q: string, ...answer: string[]) => ({ q, sentences: answer.map(said) });
-  it('says what the verse is set against, from what the heading quotes or names', () => {
-    expect(conflictNote('2:7', at('كيف يُجمع بين ⟦2:7:1-3⟧ و⟦41:17:5-7⟧؟'))).toBe(CONFLICT_NOTES.verse);
-    expect(conflictNote('2:180', at('كيف يُجمع بين الوصية وآيات الميراث في سورة النساء؟'))).toBe(CONFLICT_NOTES.verse);
-    expect(conflictNote('2:29', at('كيف يُجمع بين ⟦2:29:12⟧ و⟦2:29:14⟧؟'))).toBe(CONFLICT_NOTES.within);
-    expect(conflictNote('2:253', at('كيف يُجمع بين ⟦2:253:1-4⟧ وحديث «لا تفضلوا بين الأنبياء»؟'))).toBe(CONFLICT_NOTES.hadith);
-    expect(conflictNote('2:253', at('كيف يُجمع بين ⟦2:253:1-6⟧ ونهي النبي ﷺ عن التفضيل بين الأنبياء؟'))).toBe(CONFLICT_NOTES.hadith);
+// The gate's test for the points that must say what they set their verse against (rules.ts conflict-mark); the list
+// itself reads only `against` (D92)
+describe('conflictPoint', () => {
+  const cited = (seg: string) => ({ text: 'جملة.', cites: [{ seg }] });
+  it('takes a points-section point citing a «conflicts» book, or headed «كيف يُجمع بين…؟», and a lesson marked so', () => {
+    expect(conflictPoint('p0', { q: 'ما وجه ذلك؟', sentences: [cited('daf-iham:2:7')] })).toBe(true);
+    expect(conflictPoint('p1', { q: 'كيف يُجمع بين ⟦2:7:1-3⟧ و⟦41:17:5-7⟧؟', sentences: [] })).toBe(true);
+    expect(conflictPoint('l0', { q: 'قرب الله لا ينافي علوّه', sentences: [], lists: ['conflict'] })).toBe(true);
   });
-  it('never calls «ﷺ» alone a hadith: another verse quoted is «مع آية أخرى», this verse alone «داخل الآية نفسها»', () => {
-    expect(conflictNote('2:144', at('كيف يُجمع بين أمر النبي ﷺ باستقبال الكعبة و⟦2:115:1-6⟧؟'))).toBe(CONFLICT_NOTES.verse);
-    expect(conflictNote('2:144', at('كيف يُجمع بين ⟦2:144:1-4⟧ ورضا النبي ﷺ؟'))).toBe(CONFLICT_NOTES.within);
+  it('leaves any other point: no such cite or heading, a lesson not marked, a wording point', () => {
+    expect(conflictPoint('p2', { q: 'ما معنى ⟦2:7:1-3⟧؟', sentences: [cited('tabari:2:7')] })).toBe(false);
+    expect(conflictPoint('l1', { q: 'كيف يُجمع بين الحكمين؟', sentences: [cited('daf-iham:2:7')] })).toBe(false);
+    expect(conflictPoint('e0', { q: 'كيف يُجمع بين ⟦2:7:1-3⟧ و⟦41:17:5-7⟧؟', sentences: [cited('daf-iham:2:7')] })).toBe(false);
   });
-  it('reads a heading that quotes nothing through its answer, and gives no note when nothing says', () => {
-    expect(conflictNote('2:186', at('الله قريب من عباده، ولا يخالف ذلك علوّه', 'وقال في آية أخرى: ⟦57:4:20-24⟧.'))).toBe(CONFLICT_NOTES.verse);
-    expect(conflictNote('2:270', at('لا تعارض بين ذكر النذر في هذه الآية ونهي النبي ﷺ عن النذر'))).toBe(CONFLICT_NOTES.hadith);
-    expect(conflictNote('2:260', at('لا تعارض بين قول إبراهيم وما ثبت عنه', 'ثبت في صحيح البخاري أن النبي ﷺ قال في الحديث: «نحن أحق بالشك من إبراهيم».'))).toBe(
-      CONFLICT_NOTES.hadith,
-    );
-    expect(conflictNote('2:194', at('القصاص في الأشهر الحرم جائز', 'وهذا من عدل الله.'))).toBeUndefined();
+  it('reads the heading «يجمع بين», «بينهما», «بينها» as whole words, its Quran words left out', () => {
+    expect(['كيف يُجمع بين الآيتين؟', 'كيف يُجمع بينهما؟', 'فكيف يُجمع بينها؟'].map(reconciles)).toEqual([true, true, true]);
+    expect(['كيف يجمعون بين الصلاتين؟', 'ما معنى ⟦2:7:1-3⟧؟'].map(reconciles)).toEqual([false, false]);
   });
 });
 
@@ -226,12 +223,15 @@ describe('buildLists on fixtures', () => {
   });
 
   it('puts the introductions’ virtue point first, then the marked points; and the parable, abrogation lists', () => {
+    // the mark alone (D92): a heading that speaks of virtues makes no row (the gate requires the mark on the intro's
+    // «ما ورد في فضلها؟», rules.ts list-mark)
     const intro = v.parse(SurahIntro, {
       surah: 2,
       status: 'ready',
       points: [
         { q: 'أين نزلت؟', kind: 'about', sentences: [sentence] },
-        { q: 'ما ورد في فضلها؟', kind: 'about', sentences: [sentence] },
+        { q: 'ما ورد في فضلها؟', kind: 'about', sentences: [sentence], lists: ['virtue'] },
+        { q: 'ما فضلها على غيرها؟', kind: 'about', sentences: [sentence] },
       ],
       meta: base.meta,
     });
@@ -257,20 +257,53 @@ describe('buildLists on fixtures', () => {
     expect(row.label).toMatch(/^⟪[^⟫]+⟫$/);
   });
 
-  it('gathers the reconciling points: a «conflicts» book cited, or «كيف يُجمع بين…», and lessons marked so', () => {
+  it('gathers the points that say what they set their verse against (`against`), each with its note, and no other', () => {
     const r = buildLists(
       {
         verses: [
           verse('2:7', {
-            points: [point('meaning', { sentences: [cited('daf-iham:2:7')] }), point('meaning', { q: 'كيف يُجمع بين ⟦2:7:1-3⟧ و⟦2:6:1-3⟧؟' }), point('meaning')],
-            lessons: [point('lesson', { lists: ['conflict'], sentences: [cited('saadi:2:7')] }), point('lesson', { sentences: [cited('daf-iham:2:7')] })],
+            points: [
+              point('meaning', { sentences: [cited('daf-iham:2:7')], against: 'within' }),
+              point('meaning', { q: 'كيف يُجمع بين ⟦2:7:1-3⟧ و⟦2:6:1-3⟧؟', against: 'verse' }),
+              // the gate refuses a reconciling point without `against`; the list never reads a heading or a cite
+              point('meaning', { q: 'كيف يُجمع بين ⟦2:7:1-3⟧ و⟦2:6:1-3⟧؟', sentences: [cited('daf-iham:2:7')] }),
+            ],
+            lessons: [point('lesson', { lists: ['conflict'], sentences: [cited('saadi:2:7')], against: 'hadith' })],
           }),
         ],
       },
       quran,
     );
-    // p0 and l0 quote and name nothing, in the heading or the answer: no note rather than a wrong one
-    expect(list(r, 'conflict')?.groups[0]!.rows.map((x) => `${x.point}:${x.note ?? '-'}`)).toEqual(['p0:-', `p1:${CONFLICT_NOTES.verse}`, 'l0:-']);
+    expect(list(r, 'conflict')?.groups[0]!.rows.map((x) => `${x.point}:${x.note}`)).toEqual([
+      `p0:${CONFLICT_NOTES.within}`,
+      `p1:${CONFLICT_NOTES.verse}`,
+      `l0:${CONFLICT_NOTES.hadith}`,
+    ]);
+  });
+
+  it('opens a names row at the point marked as on the ending (device khatm, or `names`), never at a heading’s words', () => {
+    const ending = (parts: Partial<Verse>) => buildLists({ verses: [verse('2:268', parts)] }, quran);
+    const opens = (r: List[]) => list(r, 'names')!.groups[0]!.rows[0]!.point;
+    expect(opens(ending({ eloquence: [point('eloquence', { q: 'لماذا خُتمت الآية بهذا؟' }), point('eloquence', { device: ['khatm'] })] }))).toBe('e1');
+    expect(opens(ending({ points: [point('meaning', { lists: ['names'] })], eloquence: [point('eloquence', { device: ['khatm'] })] }))).toBe('p0');
+    expect(opens(ending({ points: [point('meaning', { q: 'ما معنى ختم الآية بهذا؟' })] }))).toBeUndefined();
+    expect([asksEnding(point('eloquence', { device: ['tawkid', 'khatm'] })), asksEnding(point('meaning', { q: 'لماذا خُتمت الآية؟' }))]).toEqual([true, false]);
+  });
+
+  it('opens a question’s row at the point of the verse’s asked line on its words, never at a heading’s words', () => {
+    const line = { text: 'سأل الصحابة النبيَّ ﷺ عن الخمر والميسر.', cites: sentence.cites };
+    const r = buildLists(
+      {
+        verses: [
+          verse('2:219', {
+            points: [point('meaning', { q: 'عمّ سأل الصحابة في ⟦2:219:1-4⟧؟' }), point('meaning'), point('meaning')],
+            who: [{ kind: 'asked', point: 'p2', words: [15, 17], line }],
+          }),
+        ],
+      },
+      quran,
+    );
+    expect(list(r, 'asked')!.groups[0]!.rows.map((x) => `${x.words?.join('-')}:${x.point ?? '-'}`)).toEqual(['1-4:-', '15-17:p2']);
   });
 
   it('pairs al-Samarra’i’s points with the verse they quote, and gives the compared verse its reverse item', () => {
@@ -320,41 +353,38 @@ describe('buildLists on fixtures', () => {
   });
 });
 
-describe('namedIn', () => {
-  it('finds a name in the verse’s own words, after a clitic, «لل» or a call’s «يا», with every word of a longer name', () => {
-    expect(namedIn(quran.verse('2:51'), ['موسى'])).toEqual([3, 3]); // «مُوسَىٰٓ», the mushaf’s long «ى»
-    expect(namedIn(quran.verse('2:124'), ['إبراهيم'])).not.toBeNull(); // «إِبۡرَٰهِـۧمَ», the small yeh
-    expect(namedIn(quran.verse('2:34'), ['الملائكة'])).toEqual([3, 3]); // «لِلۡمَلَـٰٓئِكَةِ»
-    expect(namedIn(quran.verse('2:33'), ['آدم'])).toEqual([2, 2]); // «يَٰٓـَٔادَمُ»
-    expect(namedIn(quran.verse('2:40'), ['بني إسرائيل'])).toEqual([1, 2]); // «يَٰبَنِيٓ إِسۡرَٰٓءِيلَ»
-  });
-  it('leaves a person’s name that is a people’s («بني إسرائيل» is not يعقوب), and a name the verse does not hold', () => {
-    expect(namedIn(quran.verse('2:40'), ['إسرائيل'])).toBeNull();
-    expect(namedIn(quran.verse('2:2'), ['موسى', 'بابل'])).toBeNull();
-  });
-});
-
-const person = (id: string, name: string, aliases: string[], kind: 'quran' | 'story' | 'scholar' = 'quran') => ({
+const person = (
+  id: string,
+  name: string,
+  aliases: string[],
+  kind: 'quran' | 'story' | 'scholar' = 'quran',
+  named?: { key: string; words: [number, number] }[],
+) => ({
   id,
   name,
   full: name,
   aliases,
   kind,
+  ...(named ? { named } : {}),
   card: 'بطاقة.',
   source: 'مصدر.',
 });
 
 describe('the lists of people, and of the groups of people', () => {
   const verses = ['2:8', '2:34', '2:40', '2:51', '2:102'].map((k) => verse(k, {}));
-  it('gives each person the Quran names a group of the verses whose words name them, in mushaf order; others are left out', () => {
+  it('gives each person the Quran names a group of the verses their card says name them (`named`), in mushaf order; others are left out', () => {
     const r = buildLists(
       {
         verses,
         people: [
-          person('musa', 'موسى', ['موسى'], 'quran'),
-          { ...person('iblis', 'إبليس', ['إبليس'], 'story') },
+          person('musa', 'موسى', ['موسى'], 'quran', [
+            { key: '2:92', words: [3, 3] }, // not a finished verse here: left out
+            { key: '2:51', words: [3, 3] },
+          ]),
+          person('iblis', 'إبليس', ['إبليس'], 'story', [{ key: '2:34', words: [8, 8] }]),
+          // «يَٰبَنِيٓ إِسۡرَٰٓءِيلَ» (2:40) holds one of his names, but the card does not list it: the list reads the card
           person('yaqub', 'يعقوب', ['يعقوب', 'إسرائيل']),
-          person('tabari', 'الطبري', ['الطبري'], 'scholar'),
+          person('tabari', 'الطبري', ['الطبري'], 'scholar', [{ key: '2:102', words: [1, 1] }]),
           person('hawwa', 'حواء', ['حواء'], 'story'),
         ],
       },
@@ -366,7 +396,7 @@ describe('the lists of people, and of the groups of people', () => {
     ]);
     expect(list(r, 'person')?.groups[1]!.rows[0]).toMatchObject({ words: [3, 3], label: expect.stringMatching(/^⟪.+⟫$/) });
   });
-  it('gives a group of people the verses that name it and those whose who line marks it (that row opens the line’s point)', () => {
+  it('gives a group of people the verses its card says name it and those whose who line marks it (that row opens the line’s point)', () => {
     const line = { text: 'المقصود بـ⟦2:8:3-4⟧ هنا: ⟦n:community:munafiqun⟧المنافقون⟦/n⟧.', cites: sentence.cites };
     // the same words with no mark name no group (D92): the list never reads a who line's words
     const unmarked = { text: 'الكلام هنا موجَّه إلى النصارى.', cites: sentence.cites };
@@ -379,7 +409,7 @@ describe('the lists of people, and of the groups of people', () => {
         ],
         communities: [
           { id: 'munafiqun', name: 'المنافقون', aliases: ['المنافقون', 'المنافقين'], card: [sentence] },
-          { id: 'bani-israil', name: 'بنو إسرائيل', aliases: ['بني إسرائيل', 'بنو إسرائيل'], card: [sentence] },
+          { id: 'bani-israil', name: 'بنو إسرائيل', aliases: ['بني إسرائيل', 'بنو إسرائيل'], named: [{ key: '2:40', words: [1, 2] }], card: [sentence] },
           { id: 'nasara', name: 'النصارى', aliases: ['النصارى'], card: [sentence] },
         ],
       },
@@ -498,8 +528,8 @@ describe('the real content', () => {
   it('seeming conflicts: 47 in 42 verses (A6), 38 against another verse, 6 within one, 3 against a hadith', () => {
     const conflict = list(lists, 'conflict')!.groups[0]!.rows;
     expect([conflict.length, new Set(conflict.map((r) => r.key)).size]).toEqual([47, 42]);
-    // every row says what its verse is set against (conflictNote): a heading the rule cannot read is reworded to quote
-    // or name the other text, which tells the reader too (D92: the pins move with each surah, this does not)
+    // every row says what its verse is set against, from the point's `against` (D92: the writer's field, which the gate
+    // requires on every reconciling point; the pins move with each surah, this does not)
     expect(conflict.filter((r) => !r.note).map((r) => `${r.key}#${r.point}`)).toEqual([]);
     expect(conflict.filter((r) => r.note === CONFLICT_NOTES.verse)).toHaveLength(38);
     expect(conflict.filter((r) => r.note === CONFLICT_NOTES.hadith).map((r) => `${r.key}#${r.point}`)).toEqual(['2:253#p2', '2:260#l10', '2:270#l3']);

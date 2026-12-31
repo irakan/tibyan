@@ -169,9 +169,16 @@ The page that browses the explanations by question, by rhetoric name, and by lis
 _Avoid_: search, catalogue
 
 **List** (قوائم الآيات):
-A set of verses in the index that share something, such as an established reason for revelation.
+A set of verses in the index that share something, such as an established reason for revelation. A list reads its
+rows from marks and fields the writer fills, never from the words of a heading or a sentence (ADR 0023).
 _Avoid_: tag, category
 
+**Seeming conflict** (ما قد يبدو مخالفًا لغيرها):
+A point that reconciles the verse with another text that seems to say otherwise. Its `against` says what that text
+is: another verse («مع آية أخرى»), words of the same verse («داخل الآية نفسها»), or a hadith («مع حديث»).
+_Avoid_: contradiction, conflict (there is none)
+
 **Card**:
-A short sourced note about a person, group, place or story, opened from its name.
+A short sourced note about a person, group, place or story, opened from its name. A person's (from the Quran or its
+stories), a group's or a place's card lists, in `named`, the verses and words where the Quran names it.
 _Avoid_: profile, popup

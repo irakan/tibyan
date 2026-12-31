@@ -5,11 +5,17 @@
 // takes its titles from here, and a unit test holds the two lists together.
 import { refById } from './library.ts';
 
-export const titles: Record<string, { title: string; by?: string }> = {
+/**
+ * `holders`: the names by which a view's holder means the book itself, a committee's work and not one man's: the holder
+ * line says «ومن الكتب: «التفسير الميسر»», and «مَن هؤلاء؟» says a committee wrote it (bookHolder; D92: data on the
+ * book, never a holder's words matched in the components). They are the aliases of the book's own card in people.json
+ * (a unit test holds the two together); here, so the line is right before the cards load.
+ */
+export const titles: Record<string, { title: string; by?: string; holders?: string[] }> = {
   'tabari': { title: 'جامع البيان عن تأويل آي القرآن', by: 'الطبري' },
   'ibn-kathir': { title: 'اليسير في اختصار تفسير ابن كثير' },
   'saadi': { title: 'تيسير الكريم الرحمن في تفسير كلام المنان', by: 'السعدي' },
-  'muyassar': { title: 'التفسير الميسر' },
+  'muyassar': { title: 'التفسير الميسر', holders: ['التفسير الميسر', 'الميسر'] },
   'ibn-uthaymin': { title: 'تفسير القرآن الكريم', by: 'ابن عثيمين' },
   'sharh-balagha': { title: 'شرح البلاغة من كتاب قواعد اللغة العربية', by: 'ابن عثيمين' },
   'usul-tafsir': { title: 'أصول في التفسير', by: 'ابن عثيمين' },
@@ -45,3 +51,6 @@ export function bookName(id: string): string {
   if (!t) return id;
   return t.by && !t.title.includes(t.by) ? `«${t.title}» ${lam(t.by)}` : `«${t.title}»`;
 }
+
+/** The book a view's holder means (its `holders`), else undefined: the holder is a person or a group. */
+export const bookHolder = (holder: string): string | undefined => Object.keys(titles).find((id) => titles[id]!.holders?.includes(holder));

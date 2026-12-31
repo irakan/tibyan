@@ -4,16 +4,17 @@
 //   - the Quran text itself, by how its words are written: the calls (the mushaf's «يَٰ»), the questions put to the
 //     Prophet ﷺ (a verb of asking with «ك»), Allah's names at verse ends. The Quran is closed, so each rule is run
 //     over all of it in the unit tests and what it finds there was read: nothing waits for a later surah to break it;
-//   - what the explanation already has: reason points, readings, ruling lessons, the points that reconcile two texts,
-//     al-Samarra'i's similar-wording points;
-//   - marks authored on cited points from controlled lists (schema.ts `lists`, `topic`, `prayers`; stories.json,
-//     places.json): the app's classification, as device labels are (D64), never a free-text tag.
+//   - what the explanation already has: reason points, readings, ruling lessons, al-Samarra'i's similar-wording points;
+//   - marks authored on cited points from controlled lists (schema.ts `lists`, `topic`, `prayers`, `against`, `device`,
+//     the who lines; the cards' `named` and `passages`; stories.json, places.json): the app's classification, as device
+//     labels are (D64), never a free-text tag. No list reads the explanation's words (D92): where a mark is required,
+//     the gate finds the points that must carry it (conflictPoint below, and pipeline/check), the list reads the mark.
 // Built when the app is built (vite.content.ts), next to the browse index (fihris.ts), and served as small files
 // (listFiles): the lists' names and counts, one list, and for each verse the lists it is in, with its place there.
 import { books } from './books.ts';
 import { placed, writeOut, type Words } from './fihris.ts';
 import { READING_TAG, REASON_TAG, REASON_TAG_LEGACY, REASON_UNPROVEN_GROUP } from './labels.ts';
-import type { Community, Person, Place, Point, Story, SurahIntro, VerseContent } from './schema.ts';
+import type { Community, ConflictWith, Person, Place, Point, Story, SurahIntro, VerseContent } from './schema.ts';
 import { RULING_TOPICS, topicLabels } from './topics.ts';
 import { unmarked } from './tokens.ts';
 import { normaliseLoose } from '../text/normalise.ts';
@@ -30,7 +31,7 @@ export type Row = {
   label?: string;
   /** a similar-wording pair: the other verse */
   pair?: string;
-  /** what the verse is set against, in the list of verses that seem to conflict (CONFLICT_NOTES) */
+  /** what the verse is set against, in the list of verses that seem to conflict (the point's `against`, CONFLICT_NOTES) */
   note?: string;
 };
 /** A group of a list; a group that is one card's (a story, a person, a group of people, a place) names it, `card`,
@@ -81,8 +82,8 @@ const NAMES: Record<Exclude<ListId, 'reason'>, { name: string; title?: string; s
   place: { name: 'أماكن سمّاها القرآن' },
 };
 
-/** The conflict list's row notes: what the verse is set against (spec §3.11). */
-export const CONFLICT_NOTES = { verse: 'مع آية أخرى', within: 'داخل الآية نفسها', hadith: 'مع حديث' } as const;
+/** The conflict list's row notes: what the verse is set against (spec §3.11), by the point's `against`. */
+export const CONFLICT_NOTES = { verse: 'مع آية أخرى', within: 'داخل الآية نفسها', hadith: 'مع حديث' } as const satisfies Record<ConflictWith, string>;
 /** The call list's last group, and how many calls of one addressee make a group of their own. */
 export const OTHER_CALLS = 'نداءات أخرى';
 const OWN_GROUP = 3;
@@ -288,48 +289,6 @@ export function nameEnding(ws: readonly W[], key?: string): { span: [number, num
   return null;
 }
 
-/** A name as the lists compare it with the Quran's words: the hamza and its seat dropped before folding, as the two
- *  spell it apart («إسرائيل», «إِسۡرَٰٓءِيلَ»; «الملائكة», «لِلۡمَلَـٰٓئِكَةِ»); then ى as ي and ة as ه. */
-const unhamza = (s: string) => s.replace(/[يىو][\u064b-\u0653\u0670]*\u0654|[ءئؤ\u0654]/g, '');
-const skel = (s: string) => s.replace(/ى/g, 'ي').replace(/ة/g, 'ه');
-/** An alias, as everyday Arabic spells it, folded for comparing with the Quran's words. */
-export const nameFold = (alias: string) => skel(normaliseLoose(unhamza(alias)).replace(/[أإآ]/g, 'ا'));
-/** A Digital Khatt word folded the same way: the small yeh of «إِبۡرَٰهِـۧمَ» is a yeh; «ى» with a small alif is the
- *  «ى» of everyday spelling at the end («مُوسَىٰ»), an «ا» inside («مِيكَىٰلَ», ميكال). */
-const dkName = (dk: string) =>
-  skel(
-    qfold(unhamza(dk).replace(/\u06e7/g, 'ي'))
-      .replace(/ىا$/, 'ى')
-      .replace(/ىا/g, 'ا'),
-  );
-/** The forms in which a Quran word may hold a name: as it is; after a clitic (و ف ب ل ك); «لل» for «ل» + «ال»
- *  («لِلۡمَلَـٰٓئِكَةِ»); after a call's «يا» («يَٰٓـَٔادَمُ», «يَٰمُوسَىٰ»). */
-const nameForms = (f: string) => [f, f.replace(/^[وفبلك](?=..)/, ''), f.replace(/^[وف]?لل(?=..)/, 'ال'), f.replace(/^[وف]?يا(?=..)/, '').replace(/^ا+/, 'ا')];
-
-/** «بني», «بنو», «يا بني» before a name: the name is then a people's («بني إسرائيل»), not the person's (يعقوب) */
-const SONS = /^[وف]?(?:يا)?بن[يو]$/;
-
-/**
- * Where a verse's own words name someone or something by one of its aliases (spec §2.3 «person», «community»,
- * «place»): the word span of the first match, or null. Each word of a several-word alias in turn («بني إسرائيل»); a
- * clitic, «لل» or a call's «يا» only before the first. A name right after «بني» is the people's, so it counts only
- * for an alias that holds «بني» itself.
- */
-export function namedIn(ws: readonly QWord[], aliases: readonly string[]): [number, number] | null {
-  const words = ws.filter((w) => !w.end).map((w) => ({ p: w.p, f: dkName(w.dk) }));
-  for (const alias of aliases) {
-    const parts = nameFold(alias).split(' ');
-    for (let i = 0; i + parts.length <= words.length; i++)
-      if (
-        nameForms(words[i]!.f).includes(parts[0]!) &&
-        parts.every((x, k) => k === 0 || words[i + k]!.f === x) &&
-        !(i > 0 && SONS.test(words[i - 1]!.f))
-      )
-        return [words[i]!.p, words[i + parts.length - 1]!.p];
-  }
-  return null;
-}
-
 // --- the explanation --------------------------------------------------------------------------------------------
 
 const order = (key: string) => {
@@ -351,42 +310,32 @@ const segBook = (seg: string) => seg.split(':')[0]!;
 const CONFLICT_BOOKS = new Set(
   books.flatMap((b) => [...(b.roles.includes('conflicts') ? [b.id] : []), ...(b.sections ?? []).filter((x) => x.roles.includes('conflicts')).map((x) => x.id)]),
 );
-/** «كيف يُجمع بين…»: a heading that reconciles two texts (loose: «يجمع بين», «يجمع بينهما», «يجمع بينها»). */
-const RECONCILES = / يجمع (?:بين|بينهما|بينها)(?= |$)/;
-/** A hadith named as such: «حديث», «أحاديث», or the Prophet's own word or deed («نهي النبي ﷺ», «قول رسول الله ﷺ»);
- *  never «ﷺ» alone, which follows his name in any sentence about him. */
-const NAMES_HADITH = / [وبل]?(?:ال)?(?:حديث|احاديث)(?= )| [وبل]?(?:نهي|نهيه|قول|قوله|امر|امره|فعل|فعله) (?:النبي|رسول الله)(?= )/;
-/** Another verse named in words: «آية أخرى», «آيات الميراث», «في سورة النساء». */
-const NAMES_VERSE = / (?:[وب]?ايه اخري|[وب]?ايات|[وفب]?سوره) /;
+/** «كيف يُجمع بين…» (writer.md's heading for an apparent conflict): a heading that reconciles two texts (loose: «يجمع
+ *  بين», «يجمع بينهما», «يجمع بينها»). The one definition the gate's rules use (pipeline/check/rules.ts). */
+export const reconciles = (q: string) => / يجمع (?:بين|بينهما|بينها)(?= |$)/.test(ownLoose(q));
+/** The point's parts the gate reads to tell a reconciling point: its heading, its cites, its list marks. */
+type Reconciling = { q: string; sentences: readonly { cites: readonly { seg: string }[] }[]; views?: readonly { sentences: readonly { cites: readonly { seg: string }[] }[] }[]; lists?: readonly string[] };
 /**
- * What a reconciling point sets its verse against, from what it quotes or names (A6's review): another verse when its
- * heading quotes one (a token of another verse); a hadith when the heading names one (NAMES_HADITH); another verse
- * when the heading names one in words; the verse itself when the heading quotes only this verse. A heading that
- * quotes and names nothing (a lesson's statement) is read through its answer the same way. When nothing says, no
- * note: a wrong «داخل الآية نفسها» is worse than none.
+ * Whether a point reconciles texts that seem to conflict (spec §3.11), so it must say what it sets its verse against
+ * (`against`, which the list reads): a points-section point ('p…') citing a «conflicts» book or headed «كيف يُجمع
+ * بين…؟», or a lesson ('l…') marked `conflict` (its heading is a statement: «قرب الله لا ينافي علوّه»). For the gate
+ * (pipeline/check/rules.ts conflict-mark), which requires `against` on exactly these points.
  */
-export function conflictNote(key: string, p: Pick<Point, 'q' | 'sentences' | 'views'>): (typeof CONFLICT_NOTES)[keyof typeof CONFLICT_NOTES] | undefined {
-  const own = ownLoose(p.q);
-  const quoted = tokens(p.q);
-  if (quoted.some((t) => t.key !== key)) return CONFLICT_NOTES.verse;
-  if (NAMES_HADITH.test(own)) return CONFLICT_NOTES.hadith;
-  if (NAMES_VERSE.test(own)) return CONFLICT_NOTES.verse;
-  if (quoted.length) return CONFLICT_NOTES.within;
-  const answer = [...p.sentences, ...(p.views ?? []).flatMap((vw) => vw.sentences)];
-  if (answer.some((x) => tokens(x.text).some((t) => t.key !== key))) return CONFLICT_NOTES.verse;
-  if (answer.some((x) => NAMES_HADITH.test(ownLoose(x.text)))) return CONFLICT_NOTES.hadith;
-  return undefined;
+export function conflictPoint(id: string, p: Reconciling): boolean {
+  if (id.startsWith('l')) return !!p.lists?.includes('conflict');
+  if (!id.startsWith('p')) return false;
+  const cites = [...p.sentences, ...(p.views ?? []).flatMap((vw) => vw.sentences)].flatMap((x) => x.cites);
+  return cites.some((ct) => CONFLICT_BOOKS.has(segBook(ct.seg))) || reconciles(p.q);
 }
 
-/** «لماذا خُتمت الآية بـ…؟», «لماذا ختم الدعاء بـ…؟», «ما معنى … في ختام الآية؟»: a heading on why the verse ends so. */
-const WHY_ENDING = / [وف]?(?:ختمت|ختم|ختما|ختام) (?:هذه )?(?:الايه|الدعاء|النهي|ذكر|دعاءهما|ب\S*|⟦⟧)| في ختام الايه /;
-export const asksEnding = (p: Point) => (p.device ?? []).includes('khatm') || WHY_ENDING.test(ownLoose(p.q));
+/** The point a row of the names list opens (spec §3.5): a wording point on the verse's ending (device `khatm`), or a
+ *  point elsewhere marked for the list (`lists: ['names']`, «ما معنى ختم الآية بـ…؟»). Read from the marks alone (D92). */
+export const asksEnding = (p: Point) => (p.device ?? []).includes('khatm') || !!p.lists?.includes('names');
 /** A point about the call (spec §3.9): an eloquence point whose heading quotes the call, at most one word more. */
 const aboutSpan = (p: Point, key: string, [from, to]: [number, number]) =>
   tokens(p.q).some((t) => t.key === key && t.span && t.span[0] <= from && t.span[1] >= to && t.span[1] - t.span[0] <= to - from + 1);
-/** A point on what was asked («عمّ سأل الصحابة في ⟦…⟧؟»): it asks about the question and quotes it. */
-const ASKS_QUESTION = / (?:[وف]?عم |[وف]?عن ماذا |من الذين )?(?:سال|سالوا|يسالون|سوالهم|السوال)(?= )/;
-const quotesSpan = (p: Point, key: string, [from, to]: [number, number]) => tokens(p.q).some((t) => t.key === key && t.span && t.span[0] <= to && t.span[1] >= from);
+/** Do two word spans of one verse share a word. */
+const overlaps = (a: readonly [number, number], b: readonly [number, number]) => a[0] <= b[1] && a[1] >= b[0];
 
 /** Sorts rows into mushaf order, keeping the order of rows within one verse. */
 const byVerse = (rows: Row[]) => rows.toSorted((x, y) => order(x.key) - order(y.key));
@@ -401,12 +350,10 @@ export function buildLists(input: ListsInput, quran: QuranData): List[] {
   const heading = (p: Point) => writeOut(p.q, quran.words);
   const pointRow = (key: string, x: { id: string; p: Point }): Row => ({ key, point: x.id, label: heading(x.p) });
   const marked = (mark: NonNullable<Point['lists']>[number]) => verses.flatMap((c) => placed(c).filter((x) => x.p.lists?.includes(mark)).map((x) => pointRow(c.key, x)));
-  /** the finished verses whose own words name one of these aliases, each with the words */
-  const namedRows = (aliases: readonly string[]): Row[] =>
-    verses.flatMap((c) => {
-      const span = namedIn(quran.verse(c.key), aliases);
-      return span ? [{ key: c.key, words: span, label: words(quran, c.key, span) }] : [];
-    });
+  const ready = new Set(verses.map((c) => c.key));
+  /** where a card says the Quran names it (`named`), finished verses only, with the words written in */
+  const namedRows = (named: readonly { key: string; words: [number, number] }[] = []): Row[] =>
+    byVerse(named.filter((n) => ready.has(n.key)).map((n) => ({ key: n.key, words: n.words, label: words(quran, n.key, n.words) })));
   const lists: List[] = [];
   const add = (id: Exclude<ListId, 'reason'>, groups: ListGroup[]) => {
     const kept = groups.filter((g) => g.rows.length);
@@ -437,15 +384,10 @@ export function buildLists(input: ListsInput, quran: QuranData): List[] {
     ]);
   }
 
-  // virtue: the surah introductions' «ما ورد في فضلها؟» first, then the marked points
+  // virtue: the surah introductions' marked point («ما ورد في فضلها؟») first, then the verses' marked points
   add('virtue', [
     {
-      rows: [
-        ...intros.flatMap((x) =>
-          x.points.flatMap((p, i) => (p.lists?.includes('virtue') || / [وف]?فضلها /.test(ownLoose(p.q)) ? [pointRow(`${x.surah}:0`, { id: `p${i}`, p })] : [])),
-        ),
-        ...marked('virtue'),
-      ],
+      rows: [...intros.flatMap((x) => x.points.flatMap((p, i) => (p.lists?.includes('virtue') ? [pointRow(`${x.surah}:0`, { id: `p${i}`, p })] : []))), ...marked('virtue')],
     },
   ]);
 
@@ -466,13 +408,13 @@ export function buildLists(input: ListsInput, quran: QuranData): List[] {
     add('call', [...own.map((list) => ({ title: list[0]!.label, rows: list })), ...(other.length ? [{ title: OTHER_CALLS, rows: other }] : [])]);
   }
 
-  // asked: each question its own row (2:219 asks two)
+  // asked: each question its own row (2:219 asks two), opening the point of the verse's `asked` who line on its words
   add('asked', [
     {
       rows: verses.flatMap((c) =>
         verseQuestions(quran.verse(c.key)).map((span) => {
-          const about = placed(c).find((x) => x.id.startsWith('p') && ASKS_QUESTION.test(ownLoose(x.p.q)) && quotesSpan(x.p, c.key, span));
-          return { key: c.key, words: span, label: words(quran, c.key, span), ...(about ? { point: about.id } : {}) };
+          const about = (c.who ?? []).find((w) => w.kind === 'asked' && w.words && overlaps(w.words, span));
+          return { key: c.key, words: span, label: words(quran, c.key, span), ...(about ? { point: about.point } : {}) };
         }),
       ),
     },
@@ -480,7 +422,7 @@ export function buildLists(input: ListsInput, quran: QuranData): List[] {
 
   add('abrogation', [{ rows: marked('abrogation') }]);
 
-  // names: grouped by ending, the commonest first; a row opens the "why it ends so" point where there is one
+  // names: grouped by ending, the commonest first; a row opens the point on the ending where one is marked (asksEnding)
   {
     const groups = new Map<string, Row[]>();
     for (const c of verses) {
@@ -497,20 +439,9 @@ export function buildLists(input: ListsInput, quran: QuranData): List[] {
     );
   }
 
-  // conflict: points-section points citing a «conflicts» book or headed «كيف يُجمع بين…»; lessons marked so
-  add('conflict', [
-    {
-      rows: verses.flatMap((c) =>
-        placed(c).flatMap((x) => {
-          const point = x.id.startsWith('p') && (allSentences(x.p).some((s) => s.cites.some((ct) => CONFLICT_BOOKS.has(segBook(ct.seg)))) || RECONCILES.test(ownLoose(x.p.q)));
-          const lesson = x.id.startsWith('l') && x.p.lists?.includes('conflict');
-          if (!point && !lesson) return [];
-          const note = conflictNote(c.key, x.p);
-          return [{ ...pointRow(c.key, x), ...(note ? { note } : {}) }];
-        }),
-      ),
-    },
-  ]);
+  // conflict: the points that say what they set their verse against (`against`; the gate requires it on every point
+  // that reconciles two texts, conflictPoint), each with its note
+  add('conflict', [{ rows: verses.flatMap((c) => placed(c).flatMap((x) => (x.p.against ? [{ ...pointRow(c.key, x), note: CONFLICT_NOTES[x.p.against] }] : []))) }]);
 
   add('similar', [{ rows: similarPairs(verses).map((x) => ({ key: x.key, point: x.point, pair: x.pair, label: heading(x.p) })) }]);
 
@@ -534,24 +465,24 @@ export function buildLists(input: ListsInput, quran: QuranData): List[] {
   );
 
   // people: a group per person the Quran names (person cards of kinds «quran» and «story»), a row per finished verse
-  // whose own words name them, in mushaf order; people with no such verse are left out
+  // the card says names them (`named`), in mushaf order; people with no such verse are left out
   add(
     'person',
     (input.people ?? [])
       .filter((x) => x.kind === 'quran' || x.kind === 'story')
-      .map((x) => ({ x, rows: namedRows(x.aliases) }))
+      .map((x) => ({ x, rows: namedRows(x.named) }))
       .filter((g) => g.rows.length)
       .toSorted((a, b) => order(a.rows[0]!.key) - order(b.rows[0]!.key))
       .map(({ x, rows }) => ({ title: x.honorific ? `${x.name} ${x.honorific}` : x.name, card: x.id, rows })),
   );
 
-  // groups of people (spec §4.4): the verses whose own words name the group, then those whose who line marks it (D92;
-  // that row links the line's point), then those of a passage the card says is about them (`passages`, each over a quote);
-  // a verse whose explanation merely mentions the group is not counted
+  // groups of people (spec §4.4): the verses the card says name the group (`named`), then those whose who line marks
+  // it (D92; that row links the line's point), then those of a passage the card says is about them (`passages`, each
+  // over a quote); a verse whose explanation merely mentions the group is not counted
   add(
     'community',
     (input.communities ?? []).map((cm) => {
-      const rows = new Map(namedRows(cm.aliases).map((r) => [r.key, r]));
+      const rows = new Map(namedRows(cm.named).map((r) => [r.key, r]));
       const mark = `⟦n:community:${cm.id}⟧`;
       const inPassage = (key: string) => (cm.passages ?? []).some((p) => order(p.from) <= order(key) && order(key) <= order(p.to));
       for (const c of verses) {
@@ -564,17 +495,10 @@ export function buildLists(input: ListsInput, quran: QuranData): List[] {
   );
 
   // places: a group per place, a row per verse where the Quran names it (finished verses only)
-  {
-    const ready = new Set(verses.map((c) => c.key));
-    add(
-      'place',
-      (input.places ?? []).map((pl) => ({
-        title: pl.name,
-        card: pl.id,
-        rows: byVerse(pl.named.filter((n) => ready.has(n.key)).map((n) => ({ key: n.key, words: n.words, label: words(quran, n.key, n.words) }))),
-      })),
-    );
-  }
+  add(
+    'place',
+    (input.places ?? []).map((pl) => ({ title: pl.name, card: pl.id, rows: namedRows(pl.named) })),
+  );
   return lists;
 }
 

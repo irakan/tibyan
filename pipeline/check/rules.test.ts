@@ -1483,6 +1483,17 @@ describe('who-line', () => {
       ['who[3].words', 'words 1-99 out of the ve'],
     ]);
   });
+  it('fails an asked line with no words, or on words that put no question (the list of questions reads its words, D92)', async () => {
+    const asked = (words?: [number, number]): RulesContent => ({
+      key: '2:189',
+      points: [pt('ما معنى الأهلة؟', { sentences: [{ text: 'الأهلة: جمع هلال.', cites: [cite] }] })],
+      who: [{ kind: 'asked', point: 'p0', ...(words ? { words } : {}), line: line('سأل الصحابة النبيَّ ﷺ عن الأهلّة.') }],
+    });
+    const at = { ...ctx({}), verseWords: quranWords('2:189') };
+    expect(await hits('who-line', asked([1, 3]), at)).toEqual([]); // «يَسۡـَٔلُونَكَ عَنِ ٱلۡأَهِلَّةِۖ»
+    expect((await hits('who-line', asked([20, 22]), at)).map((i) => i.where)).toEqual(['who[0].words']);
+    expect((await hits('who-line', asked(), at)).map((i) => i.where)).toEqual(['who[0].words']);
+  });
   it('warns, as a warning even when switched on, on a line that repeats a summary sentence', async () => {
     const c = base([{ kind: 'addressee', point: 'p0', line: line('الكلام هنا موجَّه إلى بني إسرائيل.') }], {
       summary: [{ text: 'الكلام هنا موجَّه إلى بني إسرائيل.', cites: [] }],
@@ -1646,6 +1657,20 @@ describe('list-mark', () => {
     };
     expect((await hits('list-mark', c)).map((i) => i.where)).toEqual(['points[0].lists', 'points[2].lists', 'points[4].lists']);
   });
+  it('fails a names mark on a wording point (its device, khatm, says it), or on a verse that does not end with Allah’s name', async () => {
+    const names = (key: string, section: 'points' | 'eloquence') => ({ key, points: [], [section]: [pt('ما معنى ختم الآية؟', { lists: ['names'] })] });
+    const at = (key: string) => ({ ...ctx({}), verseWords: quranWords(key) });
+    expect(await hits('list-mark', names('2:268', 'points'), at('2:268'))).toEqual([]); // «وَٱللَّهُ وَٰسِعٌ عَلِيمٞ»
+    expect((await hits('list-mark', names('2:268', 'eloquence'), at('2:268'))).map((i) => i.where)).toEqual(['eloquence[0].lists']);
+    expect((await hits('list-mark', names('2:6', 'points'), at('2:6'))).map((i) => i.where)).toEqual(['points[0].lists']); // «لَا يُؤۡمِنُونَ»
+  });
+  it('fails an introduction’s «ما ورد في فضلها؟» without the virtue mark (intro.md fixes the heading)', async () => {
+    const virtue = (lists?: ['virtue']) => ({
+      points: [pt('ما ورد في فضلها؟', { kind: 'about', sentences: [citing('ibn-kathir:intro:2', 'نص الحديث')], ...(lists ? { lists } : {}) })],
+    });
+    expect((await hits('list-mark', virtue())).map((i) => i.where)).toEqual(['points[0].lists']);
+    expect(await hits('list-mark', virtue(['virtue']))).toEqual([]);
+  });
   it('fails a story mark outside every story’s range', async () => {
     const stories = [{ id: 'cow', from: '2:67', to: '2:73' }];
     expect(await hits('list-mark', storyAt('2:70'), { ...ctx({}), stories })).toHaveLength(0);
@@ -1691,10 +1716,32 @@ describe('conflict-heading, conflict-mark', () => {
   });
   it('allows the conflict mark only on a lesson whose heading compares two texts', async () => {
     const c: RulesContent = {
-      points: [pt('كيف يُجمع بين الآيتين؟', { lists: ['conflict'] })],
-      lessons: [pt('قرب الله لا ينافي علوّه', { lists: ['conflict'] }), pt('الخوف الطبيعي من المخلوق جائز', { lists: ['conflict'] })],
+      points: [pt('كيف يُجمع بين الآيتين؟', { lists: ['conflict'], against: 'verse' })],
+      lessons: [
+        pt('قرب الله لا ينافي علوّه', { lists: ['conflict'], against: 'verse' }),
+        pt('الخوف الطبيعي من المخلوق جائز', { lists: ['conflict'], against: 'verse' }),
+      ],
     };
     expect((await hits('conflict-mark', c)).map((i) => i.where)).toEqual(['points[0].lists', 'lessons[1].lists']);
+  });
+  it('requires `against` on every point that reconciles two texts, and refuses it on any other (the list reads it alone)', async () => {
+    const c: RulesContent = {
+      points: [
+        pt('ما وجه الجمع؟', { sentences: [daf] }), // al-Shinqiti cited: a reconciling point, whatever its heading
+        pt('كيف يُجمع بين ⟦2:2:3-5⟧ و⟦2:23:1-8⟧؟', { against: 'verse' }),
+        pt('كيف يُجمع بينهما؟'),
+        pt('ما معنى ⟦2:2:1-2⟧؟', { against: 'within' }),
+      ],
+      lessons: [pt('قرب الله لا ينافي علوّه', { lists: ['conflict'] }), pt('قرب الله لا ينافي علوّه', { lists: ['conflict'], against: 'verse' })],
+      eloquence: [pt('كيف يُجمع بين ⟦2:2:3-5⟧ و⟦2:23:1-8⟧؟', { against: 'verse' })],
+    };
+    expect((await hits('conflict-mark', c)).map((i) => i.where)).toEqual([
+      'points[0].against',
+      'points[2].against',
+      'points[3].against',
+      'lessons[0].against',
+      'eloquence[0].against',
+    ]);
   });
 });
 

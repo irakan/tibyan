@@ -17,7 +17,7 @@ You write the introduction a reader sees before a surah's first verse. Follow ev
   1. «لماذا سُمّيت سورة …؟» and its other names, if given.
   2. «أين نزلت؟» Meccan or Medinan, as the sources say. If they differ, say so with a disagreement point: `kind: "disagreement"` with `views`.
   3. «ما مقاصدها؟» Muyassar's and al-Mukhtasar's aims, merged where they agree, and citing both.
-  4. «ما ورد في فضلها؟» Only the hadith in the ibn-kathir segment, each with who reported it as Ibn Kathir says. Explain hard words in them only as the segment explains them.
+  4. «ما ورد في فضلها؟» Only the hadith in the ibn-kathir segment, each with who reported it as Ibn Kathir says. Explain hard words in them only as the segment explains them. Add `"lists": ["virtue"]`: the index's virtue list reads the mark, never the heading (the gate requires it).
   5. «هل بعض السور أفضل من بعض؟» or any other scholars' discussion of its merit that the segment keeps, with the views and holders as given.
   6. **Rulings that belong to this surah** that the segment states, e.g. for al-Fatiha whether it must be recited in prayer, and by whoever prays behind an imam. Use a disagreement point with every view and its holders. Never give one side alone.
   7. al-Fatiha only: «ما معنى الاستعاذة؟ ومتى تُقال؟ وما حكمها؟» from Ibn Kathir's «الاستعاذة» section, as far as the segment states it, in as many points as it needs. Its rulings are given as he gives them, naming who held each view.

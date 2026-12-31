@@ -434,6 +434,9 @@
       20
      ]
     }
+   ],
+   "lists": [
+    "names"
    ]
   }
  ],
@@ -886,7 +889,8 @@
     }
    ],
    "device": [
-    "taqdim"
+    "taqdim",
+    "khatm"
    ]
   }
  ],

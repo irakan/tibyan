@@ -49,7 +49,7 @@
 import { normaliseLoose, normaliseStrict, normaliseStrictMapped } from '../../src/lib/text/normalise.ts';
 import { looseIndex } from '../lib/anchors.ts';
 import { cardsByKey, holderNameKey, type Card } from '../tools/people-check.ts';
-import { qfold } from '../../src/lib/content/lists.ts';
+import { conflictPoint, foldWords, nameEnding, qfold, reconciles, verseQuestions } from '../../src/lib/content/lists.ts';
 import { withoutNameMarks } from '../../src/lib/content/tokens.ts';
 
 export type RuleId =
@@ -228,6 +228,8 @@ type Point = {
   unnamed?: 'm' | 'f';
   lists?: string[];
   topic?: string;
+  device?: string[];
+  against?: string;
 };
 type Span = readonly [number, number];
 export type RulesContent = {
@@ -1932,6 +1934,8 @@ function whyAttribution(c: RulesContent, ctx: RulesContext, add: Add) {
 function layerRules(c: RulesContent, ctx: RulesContext, add: Add) {
   bareTerms(c, add);
   whyAttribution(c, ctx, add);
+  /** the verse's words as the lists read them (lists.ts), for the marks a list reads: a names mark, an asked line */
+  const quranWords = ctx.verseWords?.map((dk, j) => ({ p: j + 1, dk }));
 
   for (const [name, prefix, list] of sectionsOf(c))
     list.forEach((p, i) => {
@@ -2056,6 +2060,11 @@ function layerRules(c: RulesContent, ctx: RulesContext, add: Add) {
           add('list-mark', `${where}.lists`, 'a parable point whose quotes never call it one («مثل», «ضرب»): a book at the verse must', p.q);
         if (mark === 'abrogation' && !/نسخ|رفع/.test(ownText([p.q, ...allSentences(p).map((x) => x.text), ...views.map((vw) => vw.label)].join(' '))))
           add('list-mark', `${where}.lists`, 'an abrogation point that says nothing of a ruling lifted («رُفع», «نُسخ»)', p.q);
+        // names (D92): the list opens a point by its mark alone; a wording point says it by its device
+        if (mark === 'names' && prefix === 'e')
+          add('list-mark', `${where}.lists`, 'a wording point on the ending is marked by its device, `khatm`, not by `lists: [names]`', p.q);
+        else if (mark === 'names' && quranWords && !nameEnding(foldWords(quranWords), c.key))
+          add('list-mark', `${where}.lists`, "a names mark on a verse that does not end with one of Allah's names (lists.ts nameEnding)", p.q);
         if (mark === 'story') {
           const [s, a] = verseOrder(c.key ?? '0:0');
           const inside = (ctx.stories ?? []).some((st) => {
@@ -2066,11 +2075,30 @@ function layerRules(c: RulesContent, ctx: RulesContext, add: Add) {
           if (!inside) add('list-mark', `${where}.lists`, 'a story mark on a verse no story in content/stories.json covers', p.q);
         }
       }
+      // virtue (D92): an introduction's «ما ورد في فضلها؟» (intro.md) is a row of the virtue list by its mark alone
+      if (p.kind === 'about' && re('‹فضلها›').test(q) && !p.lists?.includes('virtue'))
+        add('list-mark', `${where}.lists`, "the introduction's «ما ورد في فضلها؟» without `lists: [virtue]`: the virtue list reads the mark", p.q);
       // topic-required (K9)
       if (p.kind === 'ruling' && !p.topic) add('topic-required', where, 'a ruling without its topic (src/lib/content/topics.ts)', p.q);
       if (p.topic === 'other') add('topic-required', `${where}.topic`, '«أحكام أخرى»: used rarely; check no topic fits', p.q, true);
-      // conflict-heading, conflict-mark (K10)
-      if (cites.some((ct) => ct.seg.startsWith('daf-iham:')) && !/يجمع بين/.test(q))
+      // conflict-heading, conflict-mark (K10); `against` on exactly the points that reconcile two texts (lists.ts
+      // conflictPoint), since the list and the point's explainer link read it alone (D92)
+      const reconciling = conflictPoint(`${prefix}${i}`, p);
+      if (reconciling && !p.against)
+        add(
+          'conflict-mark',
+          `${where}.against`,
+          'a point that reconciles two texts says what it sets its verse against: `against` «verse» (another verse), «within» (this verse), or «hadith»',
+          p.q,
+        );
+      if (!reconciling && p.against)
+        add(
+          'conflict-mark',
+          `${where}.against`,
+          '`against` is only for a point that reconciles two texts («كيف يُجمع بين…؟», al-Shinqiti, a lesson marked `conflict`)',
+          p.q,
+        );
+      if (cites.some((ct) => ct.seg.startsWith('daf-iham:')) && !reconciles(p.q))
         add('conflict-heading', `${where}.q`, 'an al-Shinqiti point whose heading does not ask «كيف يُجمع بين…؟»', p.q);
       if (p.lists?.includes('conflict') && (prefix !== 'l' || !CONFLICT_LESSON.test(q)))
         add(
@@ -2156,6 +2184,10 @@ function layerRules(c: RulesContent, ctx: RulesContext, add: Add) {
     if (i >= 3) add('who-line', where, 'more than three who/what lines', w.line?.text ?? w.point);
     if (!at) return add('who-line', `${where}.point`, `no point ${w.point} in this verse`, w.point);
     if (w.kind === 'unnamed' && !at.p?.unnamed) add('who-line', where, 'an unnamed line on a point without `unnamed`', w.point);
+    // the list of questions opens an asked line's point from its words (D92): they lie on a question the verse puts
+    if (w.kind === 'asked' && !w.words) add('who-line', `${where}.words`, 'an asked line gives the words of the question it is about', w.point);
+    else if (w.kind === 'asked' && quranWords && !verseQuestions(quranWords).some(([a, b]) => w.words![0] <= b && w.words![1] >= a))
+      add('who-line', `${where}.words`, 'an asked line on words that put no question to the Prophet ﷺ («يسألونك», «سألك»; lists.ts verseQuestions)', w.point);
     if (w.words && ctx.verseWords && w.words[1] > ctx.verseWords.length)
       add('who-line', `${where}.words`, `words ${w.words.join('-')} out of the verse (1–${ctx.verseWords.length})`, w.point);
     if (derived && w.line)

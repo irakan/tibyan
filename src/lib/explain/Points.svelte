@@ -14,8 +14,8 @@
   import { explainers, type ExplainerId } from '../content/explainers.ts';
   import { ISR_TAG, READING_TAG, RULING_TAG, SCHOLARS_HOLD, UNNAMED_FOLD, UNNAMED_TAG } from '../content/labels.ts';
   import type { Point, Sentence, View } from '../content/schema.ts';
+  import { bookHolder, titles } from '../content/titles.ts';
   import { ar } from '../text/arabic.ts';
-  import { normaliseLoose } from '../text/normalise.ts';
   import { jump, setOpen } from './fold.ts';
   import { reasonTag } from './glance.ts';
   import { honored } from './names.ts';
@@ -52,17 +52,19 @@
     reason: 'ما رُوي في الحادثة التي نزلت الآية بسببها، وما قاله العلماء في صحة روايته.',
     reading: 'قراءة أخرى صحيحة للآية، غير القراءة المكتوبة في أكثر المصاحف اليوم.',
   };
-  /** «الميسر» held a view as a book, not a person: said after the people, as «ومن الكتب: «التفسير الميسر»» (alone:
-   *  «قال به «التفسير الميسر»»); a book's title is always in «» */
-  const BOOK_HOLDER = 'الميسر';
-  const people = (v: View) => v.holders.filter((h) => h !== BOOK_HOLDER);
+  /** a holder that means a committee's book (titles.ts bookHolder: «الميسر» is «التفسير الميسر») held the view as a book,
+   *  not a person: said after the people, as «ومن الكتب: «التفسير الميسر»» (alone: «قال به «التفسير الميسر»»); a book's
+   *  title is always in «» */
+  const people = (v: View) => v.holders.filter((h) => !bookHolder(h));
+  /** the books among a view's holders */
+  const booksOf = (v: View) => [...new Set(v.holders.map(bookHolder).filter((b) => b !== undefined))];
   /** what the holder says after the name («في رواية», «في قول قديم»): never dropped, or one scholar would stand on
    *  both sides of a question with nothing to say why */
   const also = (h: string) => {
     const q = ex.people?.qualifier(h);
     return q ? ` ${q}` : '';
   };
-  /** a holder as the app writes the person: the card's name («الميسر» the key, the card «التفسير الميسر»), else as given */
+  /** a holder as the app writes the person: the card's name («ابن عباس» for «عبد الله بن عباس»), else as given */
   const named = (h: string) => {
     const p = ex.people?.holder(h);
     return p ? p.name + also(h) : h;
@@ -83,13 +85,14 @@
     const x = ex.people?.holder(a);
     return !!x && x.id === ex.people?.holder(b)?.id;
   };
-  /** the view's one holder when that person also chose it (never the book, «الميسر»): said once */
+  /** the view's one holder when that person also chose it (never a book): said once */
   const sole = (v: View) => (people(v).length === v.holders.length ? heldAndChosen(v, samePerson) : null);
   /** a view in the map: its first two holders, «وغيرهما» after them */
   function holderShort(v: View): string {
     const ps = people(v);
     if (ps.length) return `${andList(ps.slice(0, 2).map(named))}${ps.length > 2 ? ' وغيرهما' : ''}`;
-    return v.holders.length ? 'التفسير الميسر' : 'قولٌ لم يُسمَّ قائله';
+    const books = booksOf(v);
+    return books.length ? andList(books.map((b) => titles[b]!.title)) : 'قولٌ لم يُسمَّ قائله';
   }
   /** holders under two or more views of one point: one note after the map */
   function underMany(p: Point): string[] {
@@ -105,16 +108,11 @@
   const preferredAll = (p: Point) => (p as Point & { preferredAll?: string[] }).preferredAll ?? [];
 
   /** the explainer card a point raises (explainers.ts): the one it names (`explainer`); what is left unnamed; a reconciling of texts that seem to
-   *  conflict (al-Shinqiti's book, or «كيف يُجمع بين…», as the «فهرس» list finds them); a ruling lifted */
-  function explainerOf(p: Point, id: string): ExplainerId | null {
+   *  conflict (the point says what it sets its verse against, `against`, as the «فهرس» list reads it); a ruling lifted */
+  function explainerOf(p: Point): ExplainerId | null {
     if (p.explainer) return p.explainer;
     if (p.unnamed) return 'unnamed';
-    const conflict =
-      id[0] === 'p'
-        ? p.sentences.concat((p.views ?? []).flatMap((v) => v.sentences)).some((x) => x.cites.some((c) => c.seg.startsWith('daf-iham:'))) ||
-          / يجمع (?:بين|بينهما|بينها)(?= |$)/.test(` ${normaliseLoose(p.q)} `)
-        : !!p.lists?.includes('conflict');
-    if (conflict) return 'conflict';
+    if (p.against) return 'conflict';
     return p.lists?.includes('abrogation') ? 'naskh' : null;
   }
   const explainerTitle = (id: ExplainerId) => explainers.find((x) => x.id === id)?.title ?? '';
@@ -166,16 +164,21 @@
 
 {#snippet who(v: View)}
   {const ps = $derived(people(v))}
-  {const book = $derived(v.holders.includes(BOOK_HOLDER))}
+  {const books = $derived(booksOf(v))}
   {const one = $derived(sole(v))}
-  {#if !ps.length && !book}
+  {#if !ps.length && !books.length}
     <span class="who">قولٌ لم يُسمَّ قائله</span>
   {:else}
     <span class="who">
-      {#if one}قاله {@render names([one])} واختاره{:else if ps.length}قال به {@render names(ps)}{/if}{#if book}{ps.length ? '، ومن الكتب:' : 'قال به'}
-        <button type="button" class="hd bkh" aria-haspopup="dialog" onclick={(e) => ex.show({ kind: 'book', id: 'muyassar' }, e.currentTarget)}>
-          «التفسير الميسر»
-        </button>{/if}{#if ps.length}<button
+      {#if one}قاله {@render names([one])} واختاره{:else if ps.length}قال به {@render names(ps)}{/if}{#if books.length}{ps.length ? '، ومن الكتب:' : 'قال به'}
+        {#each books as b, k (b)}{const [lead, waw] = $derived(andSplit(k, books.length))}{lead}{waw}<button
+            type="button"
+            class="hd bkh"
+            aria-haspopup="dialog"
+            onclick={(e) => ex.show({ kind: 'book', id: b }, e.currentTarget)}
+          >
+            «{titles[b]!.title}»
+          </button>{/each}{/if}{#if ps.length}<button
           type="button"
           class="who-q"
           aria-haspopup="dialog"
@@ -259,7 +262,7 @@
        gloss speaks of «الحادثة التي نزلت الآية بسببها», an event the book does not establish) -->
   {#if GLOSS[p.kind] && (p.kind !== 'reason' || reasonTag(p))}<p class="gloss-line">{GLOSS[p.kind]}</p>{/if}
   {#if p.sentences.length}{@render prose(p.sentences)}{/if}
-  {const xp = $derived(explainerOf(p, id))}
+  {const xp = $derived(explainerOf(p))}
   {#if xp === 'unnamed'}{@render explainer(xp)}{/if}
   {#if p.views && p.unnamed}
     <!-- the answer is above; the identifications reported come folded, opened by a tap or Enter -->

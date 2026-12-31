@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import * as v from 'valibot';
-import { VerseContent, type Segment } from '../../src/lib/content/schema.ts';
+import { People, VerseContent, type Segment } from '../../src/lib/content/schema.ts';
 import { quranTokens, parseTokens } from '../../src/lib/content/tokens.ts';
 import { citedBooks, firstSurahs, foreignCites, orderSegments, quotedSurahs, segmentFile, sentences } from '../../src/lib/explain/model.ts';
 import { glossesAt, groupHardWords } from '../../src/lib/explain/glosses.ts';
@@ -13,8 +13,10 @@ import { pagesAt, printed } from '../../src/lib/content/printed.ts';
 import { additions, ADDITION_LABEL, pieces } from '../../src/lib/content/takhrij.ts';
 import { locate } from '../../src/lib/content/cites.ts';
 import { bookById } from '../../src/lib/content/books.ts';
+import { holderLookup } from '../../src/lib/content/holders.ts';
 import { library } from '../../src/lib/content/library.ts';
-import { bookName, titles } from '../../src/lib/content/titles.ts';
+import { bookHolder, bookName, titles } from '../../src/lib/content/titles.ts';
+import { releasedIntros, releasedVerses } from '../../vite.content.ts';
 import { surahInfo } from '../../src/lib/quran/surahs.ts';
 import { root, sources } from './data.ts';
 
@@ -280,6 +282,32 @@ describe('book names (the maintainer’s rule: no shorthand, full titles)', () =
       const b = bookById.get(ref.id)!;
       expect(b.about.length, ref.id).toBeGreaterThan(20);
       expect(b.about, ref.id).toMatch(/كتب|أعدّه|من كتب|من مركز|شرح/);
+    }
+  });
+});
+
+// D92: what the sheets say of a book is data on the book, never found by matching words
+describe('a book’s printing and a committee’s book (data, D92)', () => {
+  const content = path.join(root, 'content');
+  it('gives every book a verse or an introduction cites its printing, as the source line says it', () => {
+    const cited = new Set(
+      [...releasedVerses(content), ...releasedIntros(content)].flatMap((c) => [...JSON.stringify(c).matchAll(/"seg":"([a-z-]+):/g)].map((m) => m[1]!)),
+    );
+    expect(cited.size).toBeGreaterThan(10);
+    for (const id of cited) expect(bookById.get(id)?.printing, id).toMatch(/^طبعة \S/);
+  });
+  it('shows a holder that means a committee’s book as that book, by any of its names; a person stays a person', () => {
+    expect([bookHolder('الميسر'), bookHolder('التفسير الميسر')]).toEqual(['muyassar', 'muyassar']);
+    expect([bookHolder('الطبري'), bookHolder('ابن عباس'), bookHolder('قول لا يعرفه أحد')]).toEqual([undefined, undefined, undefined]);
+  });
+  it('names a book’s holders exactly as its own card in people.json lists its aliases, so each resolves to that card', () => {
+    const list = v.parse(People, JSON.parse(readFileSync(path.join(content, 'people.json'), 'utf8')));
+    const people = holderLookup(list);
+    const books = Object.keys(titles).filter((id) => titles[id]!.holders);
+    expect(books).toEqual(['muyassar']);
+    for (const id of books) {
+      expect(titles[id]!.holders, id).toEqual(list.find((p) => p.id === id)?.aliases);
+      for (const h of titles[id]!.holders!) expect(people.holder(h)?.id, h).toBe(id);
     }
   });
 });

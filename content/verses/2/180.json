@@ -793,7 +793,8 @@
    ],
    "lists": [
     "abrogation"
-   ]
+   ],
+   "against": "verse"
   }
  ],
  "lessons": [
@@ -1177,7 +1178,8 @@
     }
    ],
    "device": [
-    "tawkid"
+    "tawkid",
+    "khatm"
    ]
   }
  ],

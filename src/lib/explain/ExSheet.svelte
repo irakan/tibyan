@@ -10,12 +10,12 @@
   // and the first time a sheet names it, a plain line says what it is (books.ts `gist`).
   import Icon from '../components/Icon.svelte';
   import Sheet from '../components/Sheet.svelte';
-  import { bookById, type Book } from '../content/books.ts';
+  import { bookById } from '../content/books.ts';
   import { locate, quotedText } from '../content/cites.ts';
   import { deviceById, type Definition } from '../content/devices.ts';
   import { explainers } from '../content/explainers.ts';
   import type { List } from '../content/lists.ts';
-  import { bookName } from '../content/titles.ts';
+  import { bookHolder, bookName } from '../content/titles.ts';
   import { pagesAt } from '../content/printed.ts';
   import { ADDITION_LABEL, ADDITION_NOTE } from '../content/takhrij.ts';
   import BookText from './BookText.svelte';
@@ -137,21 +137,6 @@
 
   // ---- quotes ----
   type Cite = Sentence['cites'][number];
-  /** the publisher by its whole name («مؤسسة الرسالة», not «الرسالة»), and «دار ابن كثير» with its city, a publisher, not Ibn Kathir */
-  const EDITIONS: [string, string][] = [
-    ['مؤسسة الرسالة', 'طبعة مؤسسة الرسالة'],
-    ['مجمع الملك فهد', 'طبعة مجمع الملك فهد'],
-    ['دار ابن الجوزي', 'طبعة دار ابن الجوزي'],
-    ['مؤسسة الشيخ محمد بن صالح العثيمين', 'طبعة مؤسسة الشيخ محمد بن صالح العثيمين الخيرية'],
-    ['المكتبة الإسلامية', 'طبعة المكتبة الإسلامية'],
-    ['دار عمار', 'طبعة دار عمار'],
-    ['دار ابن كثير', 'طبعة دار ابن كثير، دمشق وبيروت'],
-    ['دار الفكر', 'طبعة دار الفكر'],
-    ['مركز تفسير', 'طبعة مركز تفسير للدراسات القرآنية'],
-    ['دار تفسير', 'طبعة دار تفسير'],
-    ['شركة العاتك', 'طبعة شركة العاتك لصناعة الكتاب'],
-  ];
-  const shortEdition = (b: Book | undefined) => EDITIONS.find(([x]) => b?.edition.includes(x))?.[1] ?? '';
   /** the first cite of each book in a sheet: its edition is said there, once */
   function firstOfBook(list: Cite[]): Set<Cite> {
     const seen = new Set<string>();
@@ -327,7 +312,7 @@
     {#each list as cite, i (i)}
       {const q = $derived(quoteOf(cite))}
       {const first = $derived(firsts.has(cite))}
-      {const ed = $derived(first ? shortEdition(q.book) : '')}
+      {const ed = $derived(first ? (q.book?.printing ?? '') : '')}
       <li>
         <blockquote class="quote"><BookText text={q.text} takhrij={q.takhrij ? [{ start: 0, end: q.text.length }] : []} /></blockquote>
         <!-- «جامع البيان عن تأويل آي القرآن» للطبري, then «المجلد ٥، الصفحة ٣٨٦» on its own line (a long name wraps
@@ -450,13 +435,15 @@
       <p class="sh-q"><Rich text={card.label} plain /></p>
       <ul class="cx-list">
         {#each card.holders as h, i (i)}
-          {const p = $derived(h === 'الميسر' ? null : ex.people?.holder(h))}
-          {const group = $derived(p || h === 'الميسر' ? undefined : ex.holderTerm(h))}
+          {const book = $derived(bookHolder(h))}
+          {const p = $derived(book ? null : ex.people?.holder(h))}
+          {const group = $derived(p || book ? undefined : ex.holderTerm(h))}
           <li>
-            {#if h === 'الميسر'}
-              <h3 class="cx-h">التفسير الميسر</h3>
+            {#if book}
+              <!-- a holder that means a committee's book (titles.ts bookHolder) is the book, not a person -->
+              <h3 class="cx-h">{bookById.get(book)?.title ?? book}</h3>
               <p class="cx-line">كتاب كتبته لجنة من العلماء، وليس قول رجل واحد.</p>
-              <p class="cx-rel">{@render bookBtn('muyassar', 'عن الكتاب')}</p>
+              <p class="cx-rel">{@render bookBtn(book, 'عن الكتاب')}</p>
             {:else if p}
               {@render personCard(p, 'h3', h)}
             {:else if group}

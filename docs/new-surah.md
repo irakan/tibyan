@@ -42,8 +42,13 @@ Tesseract 5 with the Arabic `tessdata_best` model.
 6. **The passes** that gave surahs 1 and 2 their quality: plain Arabic, al-Samarra'i's wording points, the creed
    and quote checks, a reader red team, and the knowledge layer (reasons for revelation, topics, who is meant,
    lists, cards). Their briefs, as used for surahs 1 and 2, are in `pipeline/prompts/passes/`; the knowledge layer's
-   rules are in `docs/knowledge-layer.md`. Then `node pipeline/tools/people-check.ts`, `node pipeline/check/cards.ts`
-   and `node pipeline/check/definitions.ts`.
+   rules are in `docs/knowledge-layer.md`. The lists read marks and fields only, never words (D92, ADR 0023), so the
+   lists pass also fills: on each person's (kinds `quran`, `story`) and group's card, `named`, the verses and words
+   where the Quran names it (`cards.ts` warns of an alias it finds in a finished verse that `named` does not list);
+   `against` on every point that reconciles two texts; `lists: ['virtue']` on the introduction's «ما ورد في فضلها؟»;
+   and, on a point about why a verse ends with one of Allah's names, `device: ['khatm']` (wording points) or
+   `lists: ['names']` (other points). An `asked` who line gives the words of the question. Then
+   `node pipeline/tools/people-check.ts`, `node pipeline/check/cards.ts` and `node pipeline/check/definitions.ts`.
 7. **Finalize and commit** each verse: `pipeline/tools/commit-verses.sh "<subject>" S:1 S:2 …`. It refuses a verse
    the second AI has not passed or the script check fails.
 8. **Release:** set `releasedSurahs` in `src/lib/config.ts`, then update the progress in the README (its test,

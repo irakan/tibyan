@@ -71,8 +71,15 @@ export const ReasonVerdict = v.object({
 });
 
 /** The «فهرس» lists a point belongs to that the text cannot show by itself (the app's classification, D64's device
- *  precedent; spec §2.3). What the point is, is in its own cited sentences. */
-export const ListMark = v.picklist(['virtue', 'parable', 'abrogation', 'conflict', 'story']);
+ *  precedent; spec §2.3). What the point is, is in its own cited sentences. `names`: the point outside the wording
+ *  section that the list «اسم من أسماء الله في ختامها» opens for its verse, on what the ending with Allah's name means
+ *  («ما معنى ختم الآية بـ…؟»); a wording point on the ending says so by its device, `khatm` (D92: read from the marks,
+ *  never from the heading's words). */
+export const ListMark = v.picklist(['virtue', 'parable', 'abrogation', 'conflict', 'story', 'names']);
+
+/** What a point that reconciles two texts sets its verse against (spec §3.11), the note on its row of the list «ما قد
+ *  يبدو مخالفًا لغيرها» (lists.ts CONFLICT_NOTES): another verse, two parts of this verse, or a hadith. */
+export const ConflictWith = v.picklist(['verse', 'within', 'hadith']);
 
 /** A ruling lesson's topic in «فهرس» → «أحكام», from the app's controlled list (topics.ts). */
 export const RulingTopic = v.picklist(RULING_TOPICS);
@@ -110,8 +117,12 @@ export const Point = v.object({
   /** kind 'ruling' only: the topic it is filed under */
   topic: v.optional(RulingTopic),
   /** an explainer card the point opens that its shape does not already give (explainers.ts; the others follow from
-   *  `unnamed` and `lists`): «هل في القرآن آيات لا يُفهم معناها؟» under the creed anchors of spec §4.8 */
+   *  `unnamed`, `lists` and `against`): «هل في القرآن آيات لا يُفهم معناها؟» under the creed anchors of spec §4.8 */
   explainer: v.optional(v.picklist(['muhkam'])),
+  /** a point that reconciles texts that seem to conflict (spec §3.11): what its verse is set against. Every such point
+   *  carries it and no other does (gate rule conflict-mark: a points-section point citing a «conflicts» book or headed
+   *  «كيف يُجمع بين…؟», a lesson marked `conflict`); the list and the point's explainer link read it alone (D92) */
+  against: v.optional(ConflictWith),
 });
 
 /** A point outside the eloquence section, where device labels are refused (not silently dropped). */
@@ -310,6 +321,14 @@ export const SurahSources = v.object({
 });
 
 /**
+ * Where the Quran's own words name a person, a group or a place: the verse and the word span (the list and the card
+ * show those words from the Quran data, D37). Data the card holds, never found by matching its aliases (D92): «يَٰبَنِيٓ
+ * إِسۡرَٰٓءِيلَ» names the people, not Ya'qub, though «إسرائيل» is one of his names. The gate warns of a finished verse
+ * whose words hold an alias the card does not list (pipeline/check/cards.ts named-unlisted).
+ */
+const Named = v.object({ key: VerseKey, words: Span });
+
+/**
  * The honorific the app writes after a person's name (holder lines, card titles). Companions: «رضي الله عنهما» for a
  * Companion son or daughter of a Companion father named in the card's name («ابن عباس», «جابر بن عبد الله»). The
  * prophets the Quran names, Jibril and Mika'il: «عليه السلام»; Maryam: «عليها السلام»; the Prophet: «ﷺ». No other
@@ -328,6 +347,8 @@ export const Person = v.object({
   full: v.pipe(v.string(), v.minLength(2)),
   /** every spelling the content uses for this person */
   aliases: v.pipe(v.array(v.string()), v.minLength(1)),
+  /** kinds 'quran' and 'story': where the Quran names them (`Named`), the rows of «أشخاص سمّاهم القرآن» */
+  named: v.optional(v.pipe(v.array(Named), v.minLength(1))),
   kind: PersonKind,
   /** year of death, hijri */
   died: v.optional(v.pipe(v.number(), v.integer())),
@@ -391,6 +412,8 @@ export const Community = v.object({
   name: v.pipe(v.string(), v.minLength(2)),
   /** every spelling the content uses for the group («بني إسرائيل», «بنو إسرائيل») */
   aliases: v.pipe(v.array(v.string()), v.minLength(1)),
+  /** where the Quran names the group (`Named`): rows of «فئات يذكرها القرآن», before the verses its who lines mark */
+  named: v.optional(v.pipe(v.array(Named), v.minLength(1))),
   card: v.pipe(v.array(Sentence), v.minLength(1), v.maxLength(3)),
   /** runs of verses about the group whose words do not name it (2:8–20 on the hypocrites, «يخادعون الله…»), each
    *  over a quote that says whom they are about (pipeline/check/cards.ts): their verses are rows of the group's list */
@@ -414,8 +437,8 @@ export const Place = v.object({
   id: CardId,
   name: v.pipe(v.string(), v.minLength(2)),
   aliases: v.pipe(v.array(v.string()), v.minLength(1)),
-  /** where the Quran names it: verse and word span (the card shows those words from the Quran data, D37) */
-  named: v.pipe(v.array(v.object({ key: VerseKey, words: Span })), v.minLength(1)),
+  /** where the Quran names it (`Named`) */
+  named: v.pipe(v.array(Named), v.minLength(1)),
   card: v.pipe(v.array(Sentence), v.minLength(1), v.maxLength(3)),
   /** where the books disagree on its location: the point that gives the views */
   disputed: v.optional(v.object({ key: VerseKey, point: PointRef })),
@@ -437,6 +460,7 @@ export type Honorific = v.InferOutput<typeof Honorific>;
 export type Person = v.InferOutput<typeof Person>;
 export type ReasonVerdict = v.InferOutput<typeof ReasonVerdict>;
 export type ListMark = v.InferOutput<typeof ListMark>;
+export type ConflictWith = v.InferOutput<typeof ConflictWith>;
 export type WhoLine = v.InferOutput<typeof WhoLine>;
 export type Prayer = v.InferOutput<typeof Prayer>;
 export type Story = v.InferOutput<typeof Story>;

@@ -151,6 +151,42 @@ describe('place-file, place-dispute (places)', () => {
   });
 });
 
+describe('card-named, named-unlisted (where the Quran names a person or a group, D92)', () => {
+  // 2:67 «وَإِذۡ قَالَ مُوسَىٰ لِقَوۡمِهِۦٓ…»: «موسى» is its third word
+  const words = (key: string) => (key === '2:67' ? ['وَإِذۡ', 'قَالَ', 'مُوسَىٰ', 'لِقَوۡمِهِۦٓ'].map((dk, i) => ({ p: i + 1, dk })) : null);
+  const musa = (named?: Person['named']) => person({ id: 'musa', name: 'موسى', full: 'موسى', aliases: ['موسى'], kind: 'quran', ...(named ? { named } : {}) });
+  const runQ = (input: Partial<CardsInput>) => checkCards({ people: [], verses: verses('2:67'), ...input }, { ...ctx, quran: words });
+  it('passes a card that lists the verse naming it, and warns (an early warning only) on one that does not', async () => {
+    expect(await runQ({ people: [musa([{ key: '2:67', words: [3, 3] }])] })).toEqual([]);
+    expect((await runQ({ people: [musa()] })).map((i) => [i.rule, i.level, i.where])).toEqual([['named-unlisted', 'warning', 'people:musa.named']]);
+    // a scholar's card is never a Quran name
+    expect(await runQ({ people: [{ ...musa(), kind: 'scholar' }] })).toEqual([]);
+  });
+  it('fails a row at a verse that is not finished, or at words outside it', async () => {
+    const r = await runQ({
+      people: [
+        musa([
+          { key: '2:67', words: [3, 3] },
+          { key: '2:68', words: [1, 1] },
+          { key: '2:67', words: [3, 21] },
+        ]),
+      ],
+    });
+    expect(r.map((i) => [i.rule, i.level, i.where])).toEqual([
+      ['card-named', 'error', 'people:musa.named[1]'],
+      ['card-named', 'error', 'people:musa.named[2].words'],
+    ]);
+    const bani = {
+      id: 'bani-israil',
+      name: 'بنو إسرائيل',
+      aliases: ['بني إسرائيل'],
+      card: [s('هم ذرية يعقوب.')],
+      named: [{ key: '2:68', words: [1, 2] as [number, number] }],
+    };
+    expect((await runQ({ communities: [bani] })).map((i) => [i.rule, i.where])).toEqual([['card-named', 'communities:bani-israil.named[0]']]);
+  });
+});
+
 describe('community-scope (groups)', () => {
   it('warns on a card sentence about the group today, never on a quote', async () => {
     expect((await run({ communities: [group('واليهود اليوم على ما وصفهم الله.')] })).map((i) => [i.rule, i.level])).toEqual([['community-scope', 'warning']]);

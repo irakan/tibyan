@@ -220,13 +220,14 @@ export const ReasonVerdict = v.object({
 });
 
 /** the lists a point belongs to that the text cannot show by itself (the app's classification, D64 precedent) */
-export const ListMark = v.picklist(['virtue', 'parable', 'abrogation', 'conflict', 'story']);
+export const ListMark = v.picklist(['virtue', 'parable', 'abrogation', 'conflict', 'story', 'names']);
 
 // Point gains:
 //   reason:  v.optional(ReasonVerdict),                       // kind 'reason' only
 //   unnamed: v.optional(v.picklist(['m', 'f'])),              // the «لم يسمّه القرآن» fold; disagreement points only
 //   lists:   v.optional(v.pipe(v.array(ListMark), v.minLength(1))),
 //   topic:   v.optional(v.picklist(RULING_TOPICS)),           // kind 'ruling' only, required once WP A4 lands
+//   against: v.optional(v.picklist(['verse', 'within', 'hadith'])), // a reconciling point: what it sets the verse against (§3.11, D92)
 
 /** A point of this verse: 'p3', 'l2', 'e0' (section letter + index, as fihris ids already are), or the summary */
 export const PointRef = v.pipe(v.string(), v.regex(/^(?:[ple]\d+|summary)$/));
@@ -300,6 +301,9 @@ export const Place = v.object({
   - `fihris/verse/{s}-{a}.json` gains `lists: {id, i, n}[]`, so the verse page can show «٣ من ١٥» and the previous and next verse without loading the list.
 - **Every list is built from ready content only** (as `buildFihris` already is).
 - **Every derivation rule has a Vitest fixture** listing the snapshot's expected verses.
+- **A row is read from a mark or a field, never from a heading's or a sentence's words (D92, ADR 0023).** The Quran
+  text may decide a row only by a closed fact of the whole Quran (the calls, «يسألونك», the names at verse ends); which
+  point a row opens is always a mark. The gate (§5) requires the mark wherever the rule can be checked.
 
 | List id | Derivation | Snapshot count |
 |---|---|---|
@@ -307,17 +311,17 @@ export const Place = v.object({
 | `reason-unproven` | `reason.verdict === 'not-established'` (a group inside the `reason` list) | 2 (2:115, 2:219) |
 | `reading` | existing | as now |
 | `rulings` | lessons with `kind === 'ruling'`, grouped by `topic` | 655 items / 164 verses |
-| `virtue` | `lists` includes `virtue`; plus the intros' «ما ورد في فضلها؟» rows at the top | ~8 |
+| `virtue` | `lists` includes `virtue`; the intros' marked points («ما ورد في فضلها؟», which the gate requires to carry it) at the top | ~8 |
 | `prayer` | `VerseContent.prayers` | ~13 verses |
 | `parable` | `lists` includes `parable` | ~10 rows |
 | `call` | Quran text: the vocative and its addressee, at word level, by a closed pattern list; groups below | 21 verses |
-| `asked` | Quran text «يسألونك» or «سألك» (word match) | 7 verses |
+| `asked` | Quran text «يسألونك» or «سألك» (word match); a row opens the point of the verse's `asked` who line whose `words` lie on that question | 7 verses |
 | `abrogation` | `lists` includes `abrogation` | ~15 |
-| `names` | Quran text: one of the last four words is a divine name from a closed list, and an anchor (الله، إنه، إنك، هو، ربك، ربنا) is in the last six | 67 |
-| `conflict` | points-section points that cite a `conflicts`-role book or whose heading contains «يُجمع بين» / «يُجمع بينهما» / «يُجمع بينها»; plus lessons with `lists: ['conflict']` | 43 points / 40 verses (after §3.11 re-headings) |
+| `names` | Quran text: one of the last four words is a divine name from a closed list, and an anchor (الله، إنه، إنك، هو، ربك، ربنا) is in the last six; a row opens the point marked as on the ending: an eloquence point with device `khatm`, else a point with `lists: ['names']` | 67 |
+| `conflict` | points with `against`, its note from the value. The gate requires `against` on exactly the points-section points that cite a `conflicts`-role book or whose heading contains «يُجمع بين» / «يُجمع بينهما» / «يُجمع بينها», and the lessons with `lists: ['conflict']` | 47 points (2026-12-31) |
 | `similar` | eloquence points citing a `samarrai-*` segment whose heading or sentences carry a token of another verse; built both ways | 117 verses |
 | `story` | `stories.json` ranges; points with `lists: ['story']` are the row targets | ~14 stories |
-| `place` / `community` / `person` | the cards and where they are named | — |
+| `place` / `community` / `person` | the cards' `named` (where the Quran names it, verse and words), and a group's who-line marks | — |
 
 ### 2.4 Explainer cards and the definitions role
 
@@ -414,7 +418,7 @@ Each item gives: what the reader sees, the data, the source route, the measureme
   - «فضل سورة الفاتحة» and «فضل سورة البقرة» first, linking to the intros' points;
   - then each verse, in mushaf order, with its point heading. The heading is made uniform in the plain pass: «ما ورد في فضل هذه الآية؟» for a verse, «ما ورد في فضل هذا الدعاء؟» for a prayer.
 
-**Data:** `lists: ['virtue']` on the point. Candidates:
+**Data:** `lists: ['virtue']` on the point, the intros' «ما ورد في فضلها؟» included (the gate requires it there). Candidates:
 - 2:255 p0;
 - 2:285 p8;
 - 2:286 p9 (the part on the answer «قد فعلت»);
@@ -491,10 +495,10 @@ WP A6 confirms each against D46: a Prophetic hadith only via al-Yasir's kept tex
   - «التواب الرحيم» (3);
   - «واسع عليم» (3);
   - and so on.
-- **Each row is the verse reference.** Where a cited "why it ends so" point exists (device `khatm`, or a heading asking it), the row adds «لماذا خُتمت بهذا؟ ←».
+- **Each row is the verse reference.** Where a cited "why it ends so" point exists, the row adds «لماذا خُتمت بهذا؟ ←». It is marked: an eloquence point by its device `khatm`; a point of another section, which has no device, by `lists: ['names']` (the gate refuses that mark on a verse that does not end with a name).
 - **No absence is ever stated.** Rows without a point just open the verse.
 
-**Data:** derived (Quran text plus `device: ['khatm']`).
+**Data:** derived from the Quran text; the point a row opens from `device: ['khatm']` or `lists: ['names']`, never from a heading's words (D92).
 
 **Source:** our books.
 - **WP A9 authors "why" points** for the 12 verses whose sources discuss the ending: 2:32, 49, 109, 115, 128, 207, 226, 231, 237, 255, 256, 282. Each needs verification; the `muharrar-asbab:2:231` hit is likely a false match on «مناسب».
@@ -640,7 +644,7 @@ WP A6 confirms each against D46: a Prophetic hadith only via al-Yasir's kept tex
 **What the reader will see:**
 - **«فهرس» → «آيات فيها…» → «ما قد يبدو مخالفًا لغيرها».** The list title when opened: **«آيات قد يبدو أنها تخالف غيرها»**, with the subtitle **«وكيف جمع العلماء بينها، فلا اختلاف في القرآن»**.
 - **Rows** are in mushaf order: the verse reference, then the heading, for example «كيف يُجمع بين ﴿إِلَّا لِنَعۡلَمَ﴾ و…؟» (2:143), or «كيف يُجمع بين ﴿وَإِن تُبۡدُواْ مَا فِيٓ أَنفُسِكُمۡ﴾ و﴿لَا يُكَلِّفُ ٱللَّهُ نَفۡسًا إِلَّا وُسۡعَهَا﴾؟» (2:284).
-- **A small label on each row** says what the verse is compared with: «مع آية أخرى» (31), «داخل الآية نفسها» (6), «مع حديث» (2:253 p2).
+- **A small label on each row** says what the verse is compared with, from the point's `against`: «مع آية أخرى» (`verse`, 38 on 2026-12-31), «داخل الآية نفسها» (`within`, 6), «مع حديث» (`hadith`, 3).
 - **Above the list,** a link to the explainer card: **«هل يمكن أن تختلف آيات القرآن؟ ←»**.
 - **On the verse:** each such point gets the same small link under its last sentence. On the closed question, the tag reads «جواب عن إشكال». Red team: «إشكال» is common Arabic ("a difficulty, a puzzle"), not a technical term. It is still optional; see open question Q11.
 
@@ -662,7 +666,7 @@ WP A6 confirms each against D46: a Prophetic hadith only via al-Yasir's kept tex
 5. «ومن أجمع ما أُلّف في ذلك كتاب الشيخ محمد الأمين الشنقيطي «دفع إيهام الاضطراب عن آيات الكتاب»، وعنه أُخذ أكثر ما في هذه القائمة.» Quote: «ومن أجمع ما رأيت في هذا الموضوع كتاب " دفع إيهام الاضطراب عن أي الكتاب " للشيخ محمد الأمين الشنقيطي».
 
 **Data:**
-- **Points:** derived (§2.3, `conflict`).
+- **Points:** `against` on each («verse», «within», «hadith»): the list and the point's explainer link read it alone (D92). The gate requires it on every reconciling point (§2.3, `conflict`) and refuses it on any other.
 - **The three creed lessons:** `lists: ['conflict']`, authored in WP A6. They are lessons, whose headings are statements, so no heading rule can find them.
   - 2:40 l6 «الخوف الطبيعي لا ينافي التوحيد» and 2:196 l23 match the keyword but compare no two texts. They are **excluded**.
 
@@ -670,7 +674,7 @@ WP A6 confirms each against D46: a Prophetic hadith only via al-Yasir's kept tex
 
 **Gate:**
 - `conflict-heading` (warning): a point citing `daf-iham` whose heading lacks «يُجمع بين» (the checker already fails this, `checker.md:29`).
-- `conflict-mark` (error): `lists: ['conflict']` is allowed on lessons only, and only on a lesson whose heading contains «ينافي», «تنافي» or «تعارض».
+- `conflict-mark` (error): `lists: ['conflict']` is allowed on lessons only, and only on a lesson whose heading contains «ينافي», «تنافي» or «تعارض»; `against` is on every reconciling point and on no other.
 
 ---
 
@@ -716,7 +720,8 @@ WP A6 confirms each against D46: a Prophetic hadith only via al-Yasir's kept tex
 - ≤ 14 words;
 - no bare term (§5);
 - at most one line per kind and span;
-- at most 3 lines.
+- at most 3 lines;
+- an `asked` line has `words`, lying on a question the verse puts («يسألونك», «سألك»): the list of questions reads them (§4.3).
 - A **warning** when the line repeats a summary sentence word for word.
 
 ### 4.2 Speakers in dialogues
@@ -731,7 +736,7 @@ WP A6 confirms each against D46: a Prophetic hadith only via al-Yasir's kept tex
 - **Rows:** the question's own words (the span from the data, e.g. ﴿يَسۡـَٔلُونَكَ عَنِ ٱلۡأَهِلَّةِۖ﴾), then «البقرة ١٨٩», linking to the existing point «عمّ سألوا؟».
 - **2:219 has two rows,** one for each question (الخمر والميسر; ماذا ينفقون).
 - **On the verse:** the `asked` who line.
-- **Data:** derived.
+- **Data:** the question's span is derived from the Quran text; the point a row opens is the `asked` who line's, whose `words` lie on the question (the gate checks this).
 
 ### 4.4 Group profiles
 
@@ -749,7 +754,7 @@ WP A6 confirms each against D46: a Prophetic hadith only via al-Yasir's kept tex
 
 **The card shows:**
 - 1–3 cited sentences;
-- then «آيات تتحدث عنهم في سورة البقرة (١٨)». This list is derived from who lines that name the group, plus verses whose own text names it. Verses where the explanation merely mentions the word (e.g. 135 for اليهود) are not counted.
+- then «آيات تتحدث عنهم في سورة البقرة (١٨)». This list is derived from who lines that name the group, plus the verses the card's `named` lists (where the verse's own words name it, D92). Verses where the explanation merely mentions the word (e.g. 135 for اليهود) are not counted.
 
 **Red-team risk:** generalising about people today.
 - A card describes how the Quran and our books speak of the group at these verses, and nothing about present-day communities.
@@ -827,12 +832,13 @@ Implemented in `pipeline/check/rules.ts` (`RuleId`), with each case tested in `r
 | `isr-holder` | warning | A view whose only holders are وهب بن منبه or كعب الأحبار, or a sentence reporting their narrative outside a holder list («ذكر وهب», «قال وهب»), with no `isr` | K6. Most Wahb holdings are meaning opinions, so a warning, not an error |
 | `isr-yasir` | error | An `isr` sentence or view with no cite on an `ibn-kathir:` segment, unless the detail is stated by the Quran and carries its token (D47 amended) | D47 |
 | `isr-wording` | warning | A verdict sentence not in the agreed form («…فلا يُصدَّق ولا يُكذَّب» or the source's own verdict quoted) | One wording, not four |
-| `list-mark` | error | `virtue` without a hadith cite on `ibn-kathir:` or `muharrar-asbab:`; `parable` without «مثل»/«ضرب» in a cited quote; `abrogation` without a نسخ or رفع word in the point; `story` on a point outside its story's range | K3 |
+| `list-mark` | error | `virtue` without a hadith cite on `ibn-kathir:` or `muharrar-asbab:`; an intro's «ما ورد في فضلها؟» without `virtue`; `parable` without «مثل»/«ضرب» in a cited quote; `abrogation` without a نسخ or رفع word in the point; `story` on a point outside its story's range; `names` on an eloquence point (its device says it) or on a verse that does not end with a name | K3, D92 |
 | `topic-required` / `topic-only-ruling` | error (after A4) | §3.7 | K9 |
 | `conflict-mark` / `conflict-heading` | error / warning | §3.11 | K10 |
 | `card-cites` | error | Every community, place and story sentence passes the exact-quote check against its segment | K8 |
 | `card-yasir` | error | A person card source citing `ibn-kathir:` without «اليسير في اختصار تفسير ابن كثير» | D82 |
 | `card-unnamed` | error | A person card with `identifies` lacks «لم يسمِّ» | K5 |
+| `card-named` / `named-unlisted` | error / warning | A person's or group's `named` row at a verse not finished or at words outside it; a finished verse whose words hold one of the card's aliases that `named` does not list (an early warning only) | D92 |
 | `definition-verbatim` | error | Every `Definition` (devices and explainers) is found verbatim on its stored page | §2.4 gap |
 
 ---

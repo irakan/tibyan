@@ -18,12 +18,16 @@
 //   place-dispute    a place named at a verse whose point holds two or more views on where it is, with no `disputed`
 //                    (warning)
 //   community-scope  a group card sentence that speaks of today («اليوم», «في زماننا», «الآن»; warning)
+//   card-named       a person's or a group's `named` row at a verse that is not finished, or at words outside it (D92)
+//   named-unlisted   a finished verse whose own words hold a person's (kinds quran, story) or a group's alias that the
+//                    card's `named` does not list (warning: an early warning only, named.ts; the lists read `named`)
 // Usage: node pipeline/check/cards.ts  → prints each issue; exit 1 if any is an error.
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import * as v from 'valibot';
 import { contentDir } from '../lib/paths.ts';
 import { checkRules, fold, LAYER_ERRORS, levelOf, type LayerRule, type RulesContext } from './rules.ts';
+import { namedIn } from './named.ts';
 import { quoteError } from './verse.ts';
 import { holderLookup } from '../../src/lib/content/holders.ts';
 import {
@@ -40,6 +44,7 @@ import {
   type Story,
   type VerseContent,
 } from '../../src/lib/content/schema.ts';
+import type { QWord } from '../../src/lib/content/lists.ts';
 import { spanFree, type Spanned } from '../../src/lib/content/takhrij-text.ts';
 import { nameMarkErrors, withoutNameMarks } from '../../src/lib/content/tokens.ts';
 
@@ -53,7 +58,9 @@ export type CardRule =
   | 'story-file'
   | 'place-file'
   | 'place-dispute'
-  | 'community-scope';
+  | 'community-scope'
+  | 'card-named'
+  | 'named-unlisted';
 export const CARD_RULES: CardRule[] = [
   'card-yasir',
   'card-unnamed',
@@ -65,8 +72,10 @@ export const CARD_RULES: CardRule[] = [
   'place-file',
   'place-dispute',
   'community-scope',
+  'card-named',
+  'named-unlisted',
 ];
-const WARN_ONLY = new Set<CardRule>(['place-dispute', 'community-scope']);
+const WARN_ONLY = new Set<CardRule>(['place-dispute', 'community-scope', 'named-unlisted']);
 export type CardIssue = { rule: CardRule; level: 'error' | 'warning'; where: string; message: string; text: string };
 
 export type CardsInput = {
@@ -86,6 +95,8 @@ export type CardsContext = {
   verseWords: (key: string) => Promise<number | null> | number | null;
   /** what the verse rules need, for a story's intro (rules.ts) */
   rules: RulesContext;
+  /** a verse's Quran words (content/quran), for named-unlisted; skipped without it */
+  quran?: (key: string) => Promise<readonly QWord[] | null> | readonly QWord[] | null;
 };
 
 const YASIR = 'اليسير في اختصار تفسير ابن كثير';
@@ -214,6 +225,29 @@ export async function checkCards(input: CardsInput, ctx: CardsContext): Promise<
                   h,
                 );
 
+  // where the Quran names a person or a group (`named`, D92): rows at finished verses, inside them; and, as an early
+  // warning only, a finished verse whose words hold one of the card's aliases that the card does not list
+  for (const [kind, cards] of [
+    ['people', input.people.filter((p) => p.kind === 'quran' || p.kind === 'story')],
+    ['communities', input.communities ?? []],
+  ] as const)
+    for (const card of cards as readonly (Person | Community)[]) {
+      const where = `${kind}:${card.id}.named`;
+      for (const [k, nm] of (card.named ?? []).entries()) {
+        const n = await ctx.verseWords(nm.key);
+        if (!input.verses.has(nm.key)) add('card-named', `${where}[${k}]`, `named at ${nm.key}, which is not a finished verse`, card.name);
+        else if (n != null && nm.words[1] > n) add('card-named', `${where}[${k}].words`, `words ${nm.words.join('-')} out of ${nm.key} (1–${n})`, card.name);
+      }
+      if (!ctx.quran) continue;
+      const listed = new Set((card.named ?? []).map((x) => x.key));
+      for (const key of input.verses.keys()) {
+        const words = listed.has(key) ? null : await ctx.quran(key);
+        const span = words && namedIn(words, card.aliases);
+        if (span)
+          add('named-unlisted', where, `the words of ${key} (${span.join('-')}) hold one of its aliases: list them in \`named\` if they name it`, card.name);
+      }
+    }
+
   // the places (§3.10)
   for (const pl of input.places ?? []) {
     const where = `places:${pl.id}`;
@@ -287,17 +321,13 @@ export async function cardIssues(dir = contentDir, rules?: Partial<RulesContext>
       );
     return sources.get(file)?.find((x) => x.id === id) ?? null;
   };
-  const quran = new Map<string, { verses: { key: string; words: { end?: true }[] }[] }>();
-  const verseWords = async (key: string) => {
+  const quran = new Map<string, { verses: { key: string; words: QWord[] }[] }>();
+  const verseQuran = async (key: string) => {
     const s = key.split(':')[0]!;
     if (!quran.has(s)) quran.set(s, JSON.parse(await readFile(path.join(dir, 'quran', `surah-${s}.json`), 'utf8')));
-    return (
-      quran
-        .get(s)!
-        .verses.find((x) => x.key === key)
-        ?.words.filter((w) => !w.end).length ?? null
-    );
+    return quran.get(s)!.verses.find((x) => x.key === key)?.words ?? null;
   };
+  const verseWords = async (key: string) => (await verseQuran(key))?.filter((w) => !w.end).length ?? null;
   const stories = await optional('stories.json', Stories);
   return checkCards(
     {
@@ -311,6 +341,7 @@ export async function cardIssues(dir = contentDir, rules?: Partial<RulesContext>
     {
       segment,
       verseWords,
+      quran: verseQuran,
       rules: {
         segText: async (id) => {
           const seg = await segment(id);
