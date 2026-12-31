@@ -25,6 +25,7 @@ Each record here is one decision that is hard to reverse, would surprise a newco
 - [0021](0021-under-60-kb-of-javascript.md): Under 60 KB of JavaScript for each main screen
 - [0022](0022-licences.md): Code under MIT, the explanations under CC BY-ND, the books with their owners
 - [0023](0023-links-are-marked-never-guessed.md): Links are marked by the writer, never guessed from the words
+- [0024](0024-the-glossary-tells-the-checks.md): The glossary tells the checks which words are creed and which are field terms
 
 ## Decision numbers in the code
 

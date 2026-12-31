@@ -3,9 +3,9 @@
 // the checker model let through, mechanically:
 //   excluded-author      a cite into Ibn Kathir / al-Muharrar where an excluded author speaks (class A, D30, D56, D62, D63)
 //   excluded-named       an excluded author named in the app's own text (class A, D56)
-//   vague-name           «صاحب المحرر» instead of the author's name (D75: name people)
-//   holder-group         an unnamed group or an excluded author listed as a holder (class G)
-//   holder-duplicate     one person listed twice in a view under two names (class G)
+//   vague-name           «صاحب المحرر», «صاحب السراج»: an author named by his book (any of books.ts) (D75: name people)
+//   holder-group         a holder that opens no person card and no glossary group, or an excluded author (class G)
+//   holder-duplicate     one person listed twice in a view under two names his card knows (class G)
 //   holder-unsupported   a holder no cite of the view names (class G; warning)
 //   holder-weak-chain    a holder named only through al-Tabari reports with a weak or broken chain (al-'Awfi,
 //                        Bishr/al-Dahhak or Ibn Jurayj to Ibn 'Abbas; «حُدِّثت عن» for anyone)
@@ -27,8 +27,8 @@
 //   eloquence-too-long   an eloquence answer, or a view of one, of more than three short sentences (warning; D86)
 // The knowledge layer (D85), each an error the spec names starting as a warning
 // until its switch in LAYER_ERRORS is turned on:
-//   bare-term            a field's technical word («المخاطَب», «النسخ», «متشابه», «الإسرائيليات») in a heading, a label or
-//                        a who line; in a sentence, unexplained in the verse up to there (a warning)
+//   bare-term            a field term (the glossary's `forms`; «المخاطَب», «المبهم») in a heading, a label or a who line;
+//                        in a sentence, unmarked and unexplained in the verse up to there (a warning)
 //   reason-verdict       a reason point without al-Muharrar's cited verdict, or a verdict its quote or heading refutes
 //   who-line             a who/what line that does not restate its cited point in its fixed frame (a repeat of the
 //                        summary: a warning)
@@ -51,6 +51,7 @@ import { looseIndex } from '../lib/anchors.ts';
 import { cardsByKey, holderNameKey, type Card } from '../tools/people-check.ts';
 import { conflictPoint, foldWords, nameEnding, qfold, reconciles, verseQuestions } from '../../src/lib/content/lists.ts';
 import { withoutNameMarks } from '../../src/lib/content/tokens.ts';
+import { bookById } from '../../src/lib/content/books.ts';
 
 export type RuleId =
   | 'excluded-author'
@@ -257,20 +258,28 @@ export type RulesContext = {
   verseWords?: string[];
   /** the stories' ranges (content/stories.json), for the story mark; none yet means a story mark has no story */
   stories?: { id: string; from: string; to: string }[];
-  /** the people each text marks, by the text with its name marks taken out (namesByText): the rules read content
-   *  unmarked, so a rule that asks who a sentence names looks its marks up here (D92) */
+  /** the names each text marks (people, groups, places), by the text with its name marks taken out (namesByText): the
+   *  rules read content unmarked, so a rule that asks who a sentence names looks its marks up here (D92) */
   names?: ReadonlyMap<string, Marked[]>;
+  /** the glossary's entries (content/glossary.json), for the groups a holder may name (`holders`) and the field terms
+   *  and creed words the rules recognise (`forms`, `creed`; D92); a rule that needs them reads none without them */
+  glossary?: Term[];
 };
 
-/** A person a text marks: the card id and the words marked. */
+/** A glossary entry, as the rules read it. */
+export type Term = { id: string; label: string; holders?: string[]; forms?: string[]; headingForms?: string[]; creed?: 'sect' | 'sunni' | 'term' };
+
+/** A name a text marks: the card id (a person's, or «community:id», «place:id») and the words marked. */
 export type Marked = { id: string; form: string };
+/** Is this mark a person's (not a group's or a place's)? */
+export const isPerson = (m: Marked) => !m.id.includes(':');
 /**
- * The people each string of content marks (⟦n:id⟧…⟦/n⟧; a person, not a group or a place), keyed by the string with
- * its name marks taken out, as the rules read it.
+ * The names each string of content marks (⟦n:id⟧…⟦/n⟧: a person, a group or a place), keyed by the string with its
+ * name marks taken out, as the rules read it.
  */
 export function namesByText(raw: unknown, into = new Map<string, Marked[]>()): Map<string, Marked[]> {
   if (typeof raw === 'string') {
-    const found = [...raw.matchAll(/⟦n:([a-z0-9-]+)⟧(.*?)⟦\/n⟧/g)].map((m) => ({ id: m[1]!, form: m[2]! }));
+    const found = [...raw.matchAll(/⟦n:([a-z0-9:-]+)⟧(.*?)⟦\/n⟧/g)].map((m) => ({ id: m[1]!, form: m[2]! }));
     if (found.length) {
       const key = withoutNameMarks(raw);
       into.set(key, [...(into.get(key) ?? []), ...found]);
@@ -571,19 +580,6 @@ function otherAttribution(t: Tok[], subject = false): boolean {
   });
 }
 
-/** Book authors by segment book, loose: who «قلت» is, and which holder a book's own words support. */
-const AUTHORS: Record<string, string[]> = {
-  tabari: ['الطبري', 'ابن جرير', 'ابو جعفر'],
-  'ibn-kathir': ['ابن كثير'],
-  saadi: ['السعدي', 'ابن سعدي'],
-  muyassar: ['الميسر'],
-  'ibn-uthaymin': ['ابن عثيمين', 'العثيمين'],
-  'ibn-uthaymin-tafsir': ['ابن عثيمين', 'العثيمين'],
-  'daf-iham': ['الشنقيطي', 'محمد الامين'],
-  'muharrar-asbab': ['المزيني', 'المحرر'],
-  mukhtasar: ['المختصر'],
-  samarrai: ['السامرائي', 'فاضل'].map((x) => normaliseLoose(x)),
-};
 const bookOf = (seg: string) => seg.split(':')[0]!;
 /**
  * al-Samarra'i's books are one family: each printed book is its own segment book («samarrai-tabir:2:23» is
@@ -607,15 +603,18 @@ const sectionOf = (where: string) => where.split(/[.[]/)[0]!;
 
 /**
  * The «قلت» exception: the book's author speaks in his own voice («قلت: …»), and the sentence gives the
- * words to nobody else: it names no excluded author, and any speaker it names includes the book's author.
+ * words to nobody else: it names no excluded author, and any speaker it names includes the book's author. Who the
+ * book's author is the sentence's own marks say (D92): `author` is the words it marks for the card of the cited
+ * book's author (bookAuthors), or the name of one of the five tafsir authors, who are never marked (FIVE_AUTHORS), loose.
  */
-function ownVoice(sentence: string, book: string): boolean {
+function ownVoice(sentence: string, author: string[]): boolean {
   if (excludedName(sentence)) return false;
-  const authors = AUTHORS[familyOf(book)] ?? [];
   const named = [...normaliseLoose(plain(sentence)).matchAll(/(?:^| )[وف]?(?:قال|ذكر|حكي|نقل|روي|يري|قاله|حكاه|ذكره|نقله|رواه) (\S+(?: \S+)?)/g)]
     .map((m) => m[1]!)
     .filter((x) => !/^(ان|انه|انها|ذلك|هذا|هذه|في|الله|تعالي)( |$)/.test(x));
-  return named.length === 0 || named.some((x) => authors.some((a) => x.startsWith(a)));
+  // a speaker is read two words long: «محمد بن» of «محمد بن جرير الطبري» is him
+  const his = (x: string) => author.some((a) => `${x} `.startsWith(`${a} `) || `${a} `.startsWith(`${x} `));
+  return named.length === 0 || named.some(his);
 }
 
 /** Reach of the windows, in loose characters (vocalised and bare texts get the same reach). */
@@ -724,7 +723,7 @@ function qilRunTail(text: string, from: number, to: number): string | null {
 }
 
 /** Judge one quote in one text: the offending phrase when an excluded author speaks there, else null. */
-export function excludedAt(text: string, quote: string, sentence: string, book: string): string | null {
+export function excludedAt(text: string, quote: string, sentence: string, book: string, author: string[] = []): string | null {
   const ix = looseIndexOf(text);
   const q = normaliseLoose(quote);
   const at = q ? ix.loose.indexOf(q) : -1;
@@ -747,7 +746,7 @@ export function excludedAt(text: string, quote: string, sentence: string, book: 
     const between = [...B.slice(h.end), ...Q.slice(0, 3)];
     // a closing «قاله X» points back; it owns the quote only if his clause runs on into it
     if (TAIL_VERBS.has(h.verb) ? !tailRunsOn(B.slice(h.end)) : closes(between)) continue;
-    if (hasQult(between) && ownVoice(sentence, book)) continue;
+    if (hasQult(between) && ownVoice(sentence, author)) continue;
     return `${h.phrase} … ${clip(q, 40)} (before the quote)`;
   }
   const A = lex(text.slice(to, a));
@@ -821,7 +820,8 @@ export function quotedSpans(text: string): [number, number][] {
  * premises the scholar accepts).
  * Fine when the quote itself carries the frame or names the party, carries a refutation («وقد أبطل…», «وهذا تحريف»),
  * or opens in the scholar's voice («وهذه الآية صريحة في…», «فنقول», «فالصواب»). Also a quote followed at once by its
- * refutation («وهذا باطل», «وقد أبطل», «داخل من الخطأ», «وليس كذلك») that the sentence does not carry.
+ * refutation («وهذا باطل», «وقد أبطل», «داخل من الخطأ», «وليس كذلك»), unless the writer marked the sentence `refutes`:
+ * it reports the view in order to say it is wrong.
  */
 const SECT =
   '[وفل]?(?:ال)?(?:معتزله|جهميه|اشاعره|اشعريه|قدريه|خوارج|مرجيه|مرجئه|فلاسفه|متكلمون|متكلمين|معطله|رافضه|جبريه|كراميه)|[وفل]?اهل (?:التعطيل|الكلام|البدع|الاهواء)';
@@ -840,7 +840,6 @@ const QUOTE_OWN = re(
   '^ ?(?:[وف]?(?:هذا|هذه)|[وف]?نقول|قلنا|[وف]?الجواب|[وف]?الصحيح|[وف]?الصواب|[وف]?الحق|[وف]?الراجح)›|‹[وف]?(?:باطل|ابطل|بطلان|تحريف|خطا|غلط|مردود|ليس كذلك|الرد علي)›',
 );
 const REFUTED_AFTER = re('^ ?(?:(?:[وف]?(?:هذا|هو|هذا القول|هذا الكلام) )?[وف]?(?:باطل|خطا|غلط|مردود)|[وف]?قد ابطل|داخل من الخطا|[وف]?ليس (?:الامر )?كذلك)›');
-const SENTENCE_REFUTES = re('‹[وف]?(?:باطل|ابطل|ابطله|خطا|خطاه|اخطا|غلط|غلطه|مردود|رد|رده|زعم|زعمت|يزعم|يزعمون|ليس كذلك)›');
 const FRAME_BACK = 80;
 /** Between the frame and the quote: «أن» at most, or for a frame whose subject follows («زعم بعض أهل الغباء أن»)
  *  up to three words before it. */
@@ -853,7 +852,9 @@ const SCHOLAR_BETWEEN = re('‹(?:[وف]?(?:هذا|هذه|هو عين|ليس (?:
 const QUOTE_GOES_ON = re('^ ?(?:[وف]?انما|[وف]?لكن|ولكن|[وف]?اما|بل)›');
 /** The frame inside the scholar's reply: «ليس الأمر كما زعموا», «الرد على من يقول». */
 const REPLY_FRAME = re('‹(?:كما|علي|الذي|التي|الذين)› ?$');
-async function dropsAttribution(cite: Cite, sentence: string, ctx: RulesContext): Promise<string | null> {
+/** `refutes`: the writer's mark that the sentence reports the view in order to say it is wrong (D92: the mark, not a list
+ *  of refuting words in the sentence). */
+async function dropsAttribution(cite: Cite, ctx: RulesContext, refutes = false): Promise<string | null> {
   const seg = await ctx.segText(cite.seg);
   if (!seg) return null;
   const ix = looseIndexOf(seg);
@@ -862,7 +863,6 @@ async function dropsAttribution(cite: Cite, sentence: string, ctx: RulesContext)
   if (at < 0) return null;
   const from = ix.map[at]!;
   const to = ix.map[Math.min(at + q.length, ix.map.length) - 1]! + 1;
-  const s = normaliseLoose(sentence);
   if (!QUOTE_OWN.test(q) && !QUOTE_FRAMED.test(q)) {
     // the clause before the quote, the Quran's words out of it («﴿أم يقولون افتراه﴾» is no frame)
     const raw = seg.slice(Math.max(0, from - 600), from).replace(/﴿[^﴾]*﴾/g, ' ');
@@ -886,7 +886,7 @@ async function dropsAttribution(cite: Cite, sentence: string, ctx: RulesContext)
   const refuted = REFUTED_AFTER.exec(after);
   // «وليس كذلك» as a verdict ends its clause; «وليس كذلك سياق آية الكرسي» compares
   const verdict = !refuted || !refuted[0].endsWith('كذلك') || /^[^.؛،\n]{0,30}?كذلك\s*[.؛،\n]/.test(seg.slice(to, to + 60));
-  if (refuted && verdict && !SENTENCE_REFUTES.test(s)) return `⟨quote⟩ ${after.slice(0, 50)}…`;
+  if (refuted && verdict && !refutes) return `⟨quote⟩ ${after.slice(0, 50)}…`;
   return null;
 }
 
@@ -1057,15 +1057,20 @@ async function quotedAround(cite: Cite, ctx: RulesContext): Promise<string | nul
   return span ? clip(seg.slice(span[0], span[1]), 120) : null;
 }
 
-/** Check one cite's surroundings for an excluded author: the offending phrase, or null. */
-async function excludedAround(cite: Cite, sentence: string, ctx: RulesContext): Promise<string | null> {
+/** Check one cite's surroundings for an excluded author: the offending phrase, or null. `marks`: the people the sentence marks. */
+async function excludedAround(cite: Cite, sentence: string, marks: Marked[], ctx: RulesContext): Promise<string | null> {
   const book = bookOf(cite.seg);
   const seg = await ctx.segText(cite.seg);
   if (!seg) return null;
+  // the cited book's author as the sentence names him, for the «قلت» exception: the words it marks for his card, or, for
+  // the five tafsir authors (never marked), their names
+  const authors = ctx.people ? bookAuthors(book, ctx.people) : new Set<string>();
+  const five = ctx.people ? FIVE_AUTHORS.filter((n) => holderCards(n, ctx.people!).some((c) => authors.has(c.id))) : [];
+  const author = [...marks.filter((m) => authors.has(m.id)).map((m) => m.form), ...five].map((x) => normaliseLoose(x));
   // in the segment: only the passage holding the quote (a «…» line joins passages that are not adjacent)
   for (const part of seg.split(/\s*\n…\n\s*|\s…\s/)) {
     if (!normaliseLoose(part).includes(normaliseLoose(cite.quote))) continue;
-    const hit = excludedAt(part, cite.quote, sentence, book);
+    const hit = excludedAt(part, cite.quote, sentence, book, author);
     if (hit) return `${hit}, in the segment`;
     break;
   }
@@ -1073,7 +1078,7 @@ async function excludedAround(cite: Cite, sentence: string, ctx: RulesContext): 
   if (book === 'ibn-kathir' && ctx.fullText)
     for (const full of (await ctx.fullText(cite.seg)) ?? []) {
       if (!looseIndexOf(full).loose.includes(normaliseLoose(cite.quote))) continue;
-      const hit = excludedAt(full, cite.quote, sentence, book);
+      const hit = excludedAt(full, cite.quote, sentence, book, author);
       if (hit) return `${hit}, in the full text`;
       break;
     }
@@ -1082,93 +1087,64 @@ async function excludedAround(cite: Cite, sentence: string, ctx: RulesContext): 
 
 // --- holders (class G) ---------------------------------------------------------------------------
 
-/** Words that make a holder an unnamed group, not a person («بعض أهل البصرة», «نحويو الكوفيين»). */
-const GROUP_WORDS = re(
-  '‹(?:[وف]?بعض|قوم|[وف]?اخرون|اخرين|نحويو|نحويي|النحويون|النحاه|الجمهور|الكوفيون|الكوفيين|البصريون|البصريين|اهل|طايفه|جماعه|المفسرون|المفسرين|العلماء|اكثر|غير واحد|ناس|اناس|رجال|اصحاب)›',
-);
-/** Known aliases: one person, several names (loose). A holder maps to its group's first name. */
-const ALIASES: string[][] = [
-  ['سفيان الثوري', 'سفيان', 'الثوري'],
-  ['عطاء بن ابي رباح', 'عطاء', 'ابن ابي رباح'],
-  ['الحسن البصري', 'الحسن'],
-  ['الربيع بن انس', 'الربيع'],
-  ['عبد الرحمن بن زيد بن اسلم', 'عبد الرحمن بن زيد', 'ابن زيد'],
-  ['عبد الله بن عباس', 'ابن عباس'],
-  ['عبد الله بن مسعود', 'ابن مسعود'],
-  ['عبد الله بن عمر', 'ابن عمر'],
-  ['عامر الشعبي', 'الشعبي'],
-  ['ابراهيم النخعي', 'النخعي'],
-  ['عطيه العوفي', 'عطيه'],
-  ['كعب الاحبار', 'كعب'],
-  ['علي بن ابي طالب', 'علي'],
-  ['عمر بن الخطاب', 'عمر'],
-  ['احمد بن حنبل', 'احمد'],
-  ['محمد بن اسحاق', 'ابن اسحاق'],
-  ['الضحاك بن مزاحم', 'الضحاك'],
-  ['مجاهد بن جبر', 'مجاهد'],
-  ['قتاده بن دعامه', 'قتاده'],
-  ['الطبري', 'ابن جرير', 'محمد بن جرير', 'ابن جرير الطبري'],
-  ['السدي', 'اسماعيل السدي', 'السدي الكبير'],
-  ['سعيد بن المسيب', 'ابن المسيب'],
-  ['سعيد بن جبير', 'ابن جبير'],
-  ['محمد بن كعب القرظي', 'محمد بن كعب', 'القرظي'],
-  ['ابو العاليه', 'رفيع ابو العاليه', 'رفيع'],
-  ['اسحاق بن راهويه', 'اسحاق', 'ابن راهويه'],
-  ['ابي بن كعب', 'ابي'],
-  ['الزهري', 'ابن شهاب', 'ابن شهاب الزهري'],
-  ['ابن عثيمين', 'العثيمين', 'محمد بن صالح العثيمين'],
-  ['السعدي', 'ابن سعدي'],
-  ['وهب بن منبه', 'وهب'],
-  ['عبد الملك بن جريج', 'ابن جريج'],
-  ['طاوس', 'طاووس'],
-  ['سليمان الاعمش', 'الاعمش'],
-  ['محمد بن الحنفيه', 'ابن الحنفيه'],
-  ['شهر بن حوشب', 'شهر'],
-  ['ابو وايل', 'شقيق', 'شقيق بن سلمه'],
-  ['عبيده السلماني', 'عبيده'],
-];
 const loose = (s: string) => normaliseLoose(s.replace(/ﷺ|رضي الله عنهما?|رحمه الله/g, ' '));
-const aliasOf = new Map<string, number>();
-ALIASES.forEach((names, k) => names.forEach((n) => aliasOf.set(n, k)));
+/** A holder's qualifier, not part of his name («مالك في رواية»), loose. */
+const QUALIFIER_LOOSE = / في (?:روايه|الروايه الاخري|قول)(?: .*)?$/;
+/**
+ * Who a holder, or a name a sentence marks, is (D92): the person card it opens by people-check's lookup (`holderCards`),
+ * keyed by its id, with every name the card knows, whole («سفيان الثوري», «سفيان», «الثوري»; its full name); or, where it opens no one card
+ * or no cards are given, the name as written. The cards are the only list of a man's names.
+ */
+type Who = { key: string; card?: Card; names: string[] };
+function whoIs(h: string, people?: Card[]): Who {
+  const own = loose(h).replace(QUALIFIER_LOOSE, '');
+  const cards = people ? holderCards(h, people) : [];
+  if (cards.length !== 1) return { key: own, names: [own] };
+  const card = cards[0]!;
+  return { key: `@${card.id}`, card, names: [...new Set([own, ...[card.name, card.full, ...card.aliases].map(loose)])] };
+}
+/**
+ * The men the weak-chain rulings name (writer.md; A3): Ibn 'Abbas (the al-'Awfi, Bishr and Ibn Jurayj routes) and al-Hasan
+ * (Ma'mar), by their cards, or as the rulings write them where no cards are given; and Ibn Mas'ud, whom al-Tabari's Kufan
+ * chains name bare («عن مسروق، عن عبد الله»).
+ */
+const isMan = (who: Who, id: string, name: string) => who.key === `@${id}` || who.key === loose(name);
+const IBN_ABBAS = (who: Who) => isMan(who, 'ibn-abbas', 'ابن عباس');
+const HASAN = (who: Who) => isMan(who, 'hasan', 'الحسن');
+const IBN_MASUD = (who: Who) => isMan(who, 'ibn-masud', 'ابن مسعود') || who.key === loose('عبد الله بن مسعود');
 
-/** A holder's identity: its alias group, or itself (loose). */
-const holderKey = (h: string) => {
-  const l = loose(h);
-  const k = aliasOf.get(l);
-  return k === undefined ? l : `#${k}`;
-};
-
-/** Words of a holder that, found in a cite, show the cite names him («الربيع بن أنس» → الربيع, انس). */
+/**
+ * Words of a holder that, found in a cite, show the cite names him: each word of his name as the holder writes it
+ * («الربيع بن أنس» → الربيع, انس), and each name his card knows, whole («ابن شهاب» for «الزهري»): never one word of
+ * another of his names, which another man may share («مسلم» in «محمد بن مسلم الزهري»).
+ */
 const FILLER = new Set('ابن بن ابو ابي ابا عبد الله ام في روايه عنه الاخري من ال'.split(' '));
-function holderSigns(h: string): string[] {
-  const l = loose(h);
-  const k = aliasOf.get(l);
-  const names = k === undefined ? [l] : ALIASES[k]!;
+function holderSigns(h: string, who: Who): string[] {
   const signs = new Set<string>();
-  for (const n of names) {
-    const sig = n.split(' ').filter((w) => !FILLER.has(w) && w.length >= 3);
-    if (sig.length) sig.forEach((w) => signs.add(w));
-    else signs.add(n);
-  }
+  const l = loose(h);
+  const sig = l.split(' ').filter((w) => !FILLER.has(w) && w.length >= 3);
+  if (sig.length) sig.forEach((w) => signs.add(w));
+  else signs.add(l);
+  for (const n of who.names) signs.add(n);
   // al-Tabari's Kufan chains name Ibn Mas'ud bare: «عن مسروق، عن عبد الله». His students' names make it him.
-  if (names[0] === 'عبد الله بن مسعود') for (const s of IBN_MASUD_STUDENTS) signs.add(`${s} عن عبد الله`);
+  if (IBN_MASUD(who)) for (const s of IBN_MASUD_STUDENTS) signs.add(`${s} عن عبد الله`);
   return [...signs];
 }
 /**
  * A man's names as an al-Tabari chain or Ibn Kathir's «وقال X عن ابن عباس» writes them, for the weak-chain checks: each
- * of his names whole («ابن إسحاق», «محمد بن إسحاق», «الربيع بن أنس», «الربيع»), never one word of a longer name
- * («إسحاق» in «حدثنا إسحاق» is not Ibn Ishaq; «أنس» is not al-Rabi' b. Anas). A given name with no «بن» in it counts
- * only standing alone: not after «بن/أبي» nor before «بن» («علي بن زيد» is not 'Ali, «عبد الله بن عمر» not Ibn
- * Mas'ud). «إسحاق», «أبي» («حدثني أبي»), «أحمد» and «محمد» never count alone.
+ * of his names whole («ابن إسحاق», «محمد بن إسحاق», «الربيع بن أنس», «الربيع»: the names as written and his card's),
+ * never one word of a longer name («إسحاق» in «حدثنا إسحاق» is not Ibn Ishaq; «أنس» is not al-Rabi' b. Anas). A given
+ * name with no «بن» in it counts only standing alone: not after «بن/أبي» nor before «بن» («علي بن زيد» is not 'Ali,
+ * «عبد الله بن عمر» not Ibn Mas'ud). «إسحاق», «أبي» («حدثني أبي»), «أحمد» and «محمد» never count alone: in the books'
+ * chains each is many men (NOT_ALONE_IN_CHAIN, a list over the books' unmarked text).
  */
-function chainForms(names: string[]): string[] {
+function chainForms(names: string[], who?: Who): string[] {
   const forms = new Set<string>();
-  for (const n of names) {
-    const l = loose(n).replace(/ في (?:روايه|الروايه الاخري|قول)(?: .*)?$/, '');
-    const k = aliasOf.get(l);
-    for (const f of k === undefined ? [l] : ALIASES[k]!) if (f && !NOT_ALONE_IN_CHAIN.has(f)) forms.add(f);
-    if ((k === undefined ? l : ALIASES[k]![0]) === 'عبد الله بن مسعود') for (const s of IBN_MASUD_STUDENTS) forms.add(`${s} عن عبد الله`);
+  for (const n of [...names, ...(who?.names ?? [])]) {
+    const l = loose(n).replace(QUALIFIER_LOOSE, '');
+    if (l && !NOT_ALONE_IN_CHAIN.has(l)) forms.add(l);
   }
+  if (who && IBN_MASUD(who)) for (const s of IBN_MASUD_STUDENTS) forms.add(`${s} عن عبد الله`);
   return [...forms];
 }
 const NOT_ALONE_IN_CHAIN = new Set(['اسحاق', 'ابي', 'احمد', 'محمد']);
@@ -1319,8 +1295,40 @@ export function holderCards(h: string, people: Card[]): Card[] {
 }
 /** Card kinds for people the Quran tells of (prophets, figures of its stories), never a scholar holding a view. */
 const QURAN_FIGURE = new Set(['quran', 'story']);
-const IBN_ABBAS = holderKey('ابن عباس');
-const HASAN = holderKey('الحسن');
+/**
+ * The person cards of a segment book's author (D92), read from the data, not a list of names: a card of kind «author»
+ * whose full name holds the author's name as books.ts gives it («إسماعيل بن عمر بن كثير» in «إسماعيل بن عمر بن كثير
+ * البصروي»), or that is the book itself by its title, for a book a committee wrote or abridged («التفسير الميسر»,
+ * «اليسير في اختصار تفسير ابن كثير»). A part of a book («ibn-uthaymin-tafsir») and each of al-Samarra'i's books are found
+ * through books.ts too.
+ */
+const authorIndex = new WeakMap<Card[], Map<string, ReadonlySet<string>>>();
+const padLoose = (x: string) => ` ${normaliseLoose(x)} `;
+export function bookAuthors(book: string, people: Card[]): ReadonlySet<string> {
+  let byBook = authorIndex.get(people);
+  if (!byBook) authorIndex.set(people, (byBook = new Map()));
+  let ids = byBook.get(book);
+  if (!ids) {
+    const b = bookById.get(book);
+    ids = new Set(
+      b
+        ? people
+            .filter((c) => c.kind === 'author' && (padLoose(c.full).includes(padLoose(b.author)) || padLoose(c.full) === padLoose(b.title)))
+            .map((c) => c.id)
+        : [],
+    );
+    byBook.set(book, ids);
+  }
+  return ids;
+}
+/** Is this card the author of one of these segment books? */
+const authorOf = (card: Card | undefined, books: Iterable<string>, people: Card[] | undefined) =>
+  !!card && !!people && [...books].some((b) => bookAuthors(b, people).has(card.id));
+/**
+ * A holder that is a group the glossary defines («الأئمة الأربعة», «المالكية»): a form one of its entries lists in
+ * `holders`, compared as people-check compares names.
+ */
+const groupHolder = (h: string, glossary: Term[] | undefined) => !!glossary?.some((t) => t.holders?.some((g) => holderNameKey(g) === holderNameKey(h)));
 /**
  * The al-Tabari report a cite quotes, loose: `head`, its chain from its number («٢٣١٦-») to the quote, with the quote's
  * first words (a quote can open with «قال ابن عباس» after «قال ابن جريج،»); `whole`, the report to the next number.
@@ -1376,14 +1384,14 @@ async function weakChain(cite: Cite, ctx: RulesContext): Promise<Weak | null> {
 /** Is this weak chain weak for this person? «حُدِّثت عن», an abandoned or weak narrator: for anyone in it; Ma'mar to
  *  al-Hasan: for al-Hasan; the al-'Awfi, Bishr and Ibn Jurayj routes: for Ibn 'Abbas; al-Hudhali: for whoever has
  *  no other route in the same report. */
-async function weakFor(w: Weak | null, key: string, forms: string[], cite: Cite, ctx: RulesContext): Promise<boolean> {
+async function weakFor(w: Weak | null, who: Who, forms: string[], cite: Cite, ctx: RulesContext): Promise<boolean> {
   if (w === 'missing' || w === 'abandoned' || w === 'weak') return true;
-  if (w === 'mamar') return key === HASAN;
+  if (w === 'mamar') return HASAN(who);
   if (w === 'hudhali') {
     const report = await tabariReport(cite, ctx);
     return !report || !otherRoute(report.head, forms);
   }
-  return w !== null && key === IBN_ABBAS;
+  return w !== null && IBN_ABBAS(who);
 }
 
 /**
@@ -1452,7 +1460,7 @@ const OWN_GRADE = re(
  * الميسر», Ibn 'Uthaymin): never marked as names (writer.md «Names»), so they are read by their names. The rule itself
  * is this list. Every other person is read from the writer's marks (D92, `RulesContext.names`), never from a list of words.
  */
-const FIVE_AUTHORS = ['ابن كثير', 'الطبري', 'ابن جرير', 'السعدي', 'ابن سعدي', 'ابن عثيمين', 'العثيمين', 'التفسير الميسر'];
+export const FIVE_AUTHORS = ['ابن كثير', 'الطبري', 'ابن جرير', 'السعدي', 'ابن سعدي', 'ابن عثيمين', 'العثيمين', 'التفسير الميسر'];
 let fiveAuthorsRe: RegExp | undefined;
 const fiveAuthors = { test: (f: string) => (fiveAuthorsRe ??= re(`‹[وفل]?(?:${FIVE_AUTHORS.map((n) => escapeRe(fold(n))).join('|')})›`)).test(f) };
 /** A pronoun back to a grader named before («صحّ عنده»). */
@@ -1532,9 +1540,28 @@ const QUDSI = re('(?:قدسي|فيما يرويه? عن ربه|‹(?:ال)?حد�
 
 /** «قال X:» with a named speaker: X is not Allah, the Prophet ﷺ, a group, or a preposition. */
 const SPEAKER_SAYS = re('(?:^|[\\s؛.،(«])([وف]?قال(?:ت)?) ([^:«»⟦\\n]{2,50}?)\\s*:', 'g');
+/**
+ * Words that make X no named speaker: Allah and the Prophet ﷺ, a pronoun or preposition, and the unnamed («بعضهم»,
+ * «الجمهور»): a list of grammar and of the nameless, which no mark can carry. Groups and the Quran's own figures are
+ * read from the marks (quranSpeaker).
+ */
 const NOT_A_NAMED_SPEAKER = re(
-  '(?:‹(?:الله|تعالي|سبحانه|ربنا|ربكم|ﷺ|رسول|النبي|له|لهم|لها|لي|في|عن|بعضهم|بعض|اخرون|قوم|قايل|اهل|المفسرون|العلماء|الجمهور|غيره|بعده|بعدها|قبله|ايضا|اكثرهم|جماعه|طايفه|هو|هي|ذلك|هذا|ابليس|الشيطان|المنافقون|اليهود|النصاري|الكفار|المشركون|الملايكه)›|^(?:عن|في|ل))',
+  '(?:‹(?:الله|تعالي|سبحانه|ربنا|ربكم|ﷺ|رسول|النبي|له|لهم|لها|لي|في|عن|بعضهم|بعض|اخرون|قوم|قايل|اهل|المفسرون|العلماء|الجمهور|غيره|بعده|بعدها|قبله|ايضا|اكثرهم|جماعه|طايفه|هو|هي|ذلك|هذا)›|^(?:عن|في|ل))',
 );
+/**
+ * A speaker who speaks in the Quran, not in a scholar's book (D92: the marks, not a list of words): X opens with a name
+ * the sentence marks as a group («community:yahud») or as a man of the Quran's stories (a card of kind quran or story:
+ * «إبليس», «موسى»). The longest marked name X opens with decides: «إبراهيم النخعي» is not «إبراهيم».
+ */
+function quranSpeaker(speaker: string, marks: Marked[], kinds: ReadonlyMap<string, string>): boolean {
+  let best: Marked | undefined;
+  let len = 0;
+  for (const m of marks) {
+    const f = fold(m.form).trim();
+    if (f.length > len && ` ${speaker} `.startsWith(` ${f} `)) [best, len] = [m, f.length];
+  }
+  return !!best && (best.id.startsWith('community:') || QURAN_FIGURE.has(kinds.get(best.id) ?? ''));
+}
 
 // --- narrowed power ------------------------------------------------------------------------------
 
@@ -1766,71 +1793,108 @@ function pointAt(c: RulesContent, ref: string): { p?: Point; sentences: Sentence
 }
 const allSentences = (p: Point) => [...p.sentences, ...(p.views ?? []).flatMap((vw) => vw.sentences)];
 const citesOf = (p: Point) => allSentences(p).flatMap((x) => x.cites);
-/** The app's own words: quotes and Quran tokens out, folded. «نسخة» (a copy) is not abrogation and goes first. */
-const NASKH_COPY = /نسخ[\u064b-\u065f]*ة/g;
-const ownText = (raw: string) =>
-  ` ${fold(plain(raw.replace(NASKH_COPY, ' ')))
+/** The app's own words: quotes and Quran tokens out, folded; first, the words `copy` finds («نسخة»). */
+const ownText = (raw: string, copy?: RegExp) =>
+  ` ${fold(plain(copy ? raw.replace(copy, ' ') : raw))
     .replace(/«[^»]*»/g, ' ')
     .replace(/⟦[^⟧]*⟧/g, ' ')} `;
 
-// bare-term (maintainer, D75; spec §5, §3.6, §4.8)
-type Family = 'mukhatab' | 'mubham' | 'naskh' | 'mutashabih' | 'isr' | 'sabab';
-const BARE_HEADING: [Family, RegExp][] = [
-  // «المخاطَب(ون)», the one addressed; not «مخاطبة», the act of addressing («عدل الله في مخاطبة عباده»)
-  ['mukhatab', re('‹[وفبل]?(?:ال|لل)?مخاطب(?:ين|ون)?›', 'g')],
-  ['mubham', re('‹[وفبل]?(?:ال|لل)?مبهم(?:ه|ات|ا)?›', 'g')],
-  ['naskh', re('‹[وفبل]?(?:(?:ال|لل)?(?:منسوخ|ناسخ)(?:ه|ات|ا|ين)?|(?:ال|لل)نسخ)›', 'g')],
-  ['mutashabih', re('‹[وفبل]?(?:ال|لل)?متشابه(?:ه|ات|ا|ان|ين)?›', 'g')],
-  ['isr', re('‹[وفبل]?(?:ال|لل)?اسراييليات?›', 'g')],
-  ['sabab', re('‹[وفبل]?سبب النزول›', 'g')],
+// bare-term (maintainer, D75; spec §5, §3.6, §4.8; D92): a field term is never met unexplained. A heading, a view's label
+// and a who line show without their marks, so they never carry one; a sentence explains it at its first use in the
+// verse, by its mark (⟦t:id⟧ opens its definition) or in its own words. Which words are field terms the glossary says
+// (`forms`, `headingForms`: data, not a list here), besides the two the spec names that have no entry.
+type Family = { id: string; heading: RegExp; sentence?: RegExp };
+const HARAKA = '[\\u064b-\\u065f]*';
+/**
+ * The spec's two words with no glossary entry (knowledge-layer.md, bare-term): «المخاطَب(ون)», the one addressed (not
+ * «مخاطبة», the act of addressing: «عدل الله في مخاطبة عباده»), and «مبهم». The rule itself is these two words.
+ */
+const MUKHATAB = re('‹[وفبل]?(?:ال|لل)?مخاطب(?:ين|ون)?›', 'g');
+const MUBHAM = re('‹[وفبل]?(?:ال|لل)?مبهم(?:ه|ات|ا)?›', 'g');
+const SPEC_FAMILIES: Family[] = [
+  { id: 'mukhatab', heading: MUKHATAB, sentence: MUKHATAB },
+  { id: 'mubham', heading: MUBHAM, sentence: MUBHAM },
 ];
-/** In a sentence: «المخاطَب», «مبهم», and the نسخ words, verbs too («نُسخ», «ينسخ», «نسختها»). «متشابه» there is mostly the
- *  plain word («متشابهًا في الاسم»); «الإسرائيليات» and «سبب النزول» are refused as labels only. */
-const BARE_SENTENCE: [Family, RegExp][] = [
-  BARE_HEADING[0]!,
-  BARE_HEADING[1]!,
-  ['naskh', re('‹[وفبل]?(?:(?:ال|لل)?(?:منسوخ|ناسخ)(?:ه|ات|ا|ين)?|(?:ال|لل)?[يت]?نسخ(?:ت|ه|ها|هما|هم|تها|ته|وا|ا)?)›', 'g')],
-];
-const familyOfWord = (w: string) => BARE_SENTENCE.find(([, rx]) => new RegExp(rx.source).test(` ${w} `))?.[0];
-/** The families a text explains: a word inside its term span (⟦t:naskh⟧النسخ⟦/t⟧ opens the term's card), a word followed
- *  by «أي…», «يعني…» or a definition's «:», or named after its explanation («(وهذا يسمى النسخ)», «وهو ما يسمى النسخ»). */
-function glossed(raw: string): Set<Family> {
-  const out = new Set<Family>();
+/**
+ * A glossary spelling as a pattern (folded): with «ال», as written, «لل» for its «ال»; a phrase as written; else a noun
+ * stem, with or without «ال» and with an ending. In a sentence (`verbs`), a definite masdar of three letters («النسخ»)
+ * is its verb too, past or present, with its pronouns («نُسخ», «ينسخ», «نسختها»).
+ */
+function formPattern(form: string, verbs: boolean): string {
+  const f = fold(form).trim();
+  if (f.startsWith('ال')) {
+    const stem = escapeRe(f.slice(2));
+    return /^\S{3}$/.test(f.slice(2)) && verbs ? `(?:ال|لل)${stem}|(?:ال|لل)?[يت]?${stem}(?:ت|ه|ها|هما|هم|تها|ته|وا|ا)?` : `(?:ال|لل)${stem}`;
+  }
+  if (f.includes(' ')) return escapeRe(f);
+  return `(?:ال|لل)?${escapeRe(f)}(?:ه|ات|ا|ين|ون|ان)?`;
+}
+/** The field terms the content check looks for: the spec's two, then each glossary entry with `forms`. And the words a
+ *  verb-shaped term's stem makes as a noun of one act, spelled with «ة», which are never the verb («نسخة», a copy). */
+const familyCache = new WeakMap<Term[], { families: Family[]; copy?: RegExp }>();
+function fieldTerms(glossary: Term[] = []): { families: Family[]; copy?: RegExp } {
+  let out = familyCache.get(glossary);
+  if (out) return out;
+  const families = [...SPEC_FAMILIES];
+  const stems: string[] = [];
+  for (const t of glossary) {
+    if (!t.forms?.length && !t.headingForms?.length) continue;
+    const both = t.forms ?? [];
+    const alts = (verbs: boolean, list: string[]) => list.map((x) => formPattern(x, verbs)).join('|');
+    families.push({
+      id: t.id,
+      heading: re(`‹[وفبل]?(?:${alts(false, [...both, ...(t.headingForms ?? [])])})›`, 'g'),
+      ...(both.length ? { sentence: re(`‹[وفبل]?(?:${alts(true, both)})›`, 'g') } : {}),
+    });
+    for (const x of both) if (/^ال\S{3}$/.test(fold(x).trim())) stems.push(fold(x).trim().slice(2));
+  }
+  const copy = stems.length ? new RegExp(stems.map((st) => [...st].join(HARAKA) + `${HARAKA}ة`).join('|'), 'g') : undefined;
+  out = { families, copy };
+  familyCache.set(glossary, out);
+  return out;
+}
+/** The families a text explains: a word inside a term span (⟦t:naskh⟧النسخ⟦/t⟧ opens the term's definition), a word
+ *  followed by «أي…», «يعني…» or a definition's «:», or named after its explanation («(وهذا يسمى النسخ)», «وهو ما يسمى
+ *  النسخ»). */
+function glossed(raw: string, families: Family[], copy?: RegExp): Set<string> {
+  const out = new Set<string>();
+  const sentenceFamilies = families.filter((f) => f.sentence);
   for (const m of raw.matchAll(/⟦t:[a-z0-9-]+⟧([^⟦]*)⟦\/t⟧/g))
-    for (const w of ownText(m[1]!).split(' ')) {
-      const f = w && familyOfWord(w);
-      if (f) out.add(f);
+    for (const w of ownText(m[1]!, copy).split(' ')) {
+      const f = w && sentenceFamilies.find((x) => new RegExp(x.sentence!.source).test(` ${w} `));
+      if (f) out.add(f.id);
     }
-  const own = ownText(raw.replace(/[()]/g, ' '));
-  const colon = fold(plain(raw.replace(NASKH_COPY, ' '))).replace(/«[^»]*»/g, ' ');
-  for (const [family, rx] of BARE_SENTENCE)
-    for (const m of own.matchAll(rx)) {
+  const own = ownText(raw.replace(/[()]/g, ' '), copy);
+  const colon = fold(plain(copy ? raw.replace(copy, ' ') : raw)).replace(/«[^»]*»/g, ' ');
+  for (const { id, sentence } of sentenceFamilies)
+    for (const m of own.matchAll(sentence!)) {
       const after = own.slice(m.index! + m[0].length, m.index! + m[0].length + 40);
       const before = own.slice(Math.max(0, m.index! - 30), m.index!);
-      const defined = new RegExp(`${m[0].trim()}\\s*:`).test(colon);
+      const defined = new RegExp(`${escapeRe(m[0].trim())}\\s*:`).test(colon);
       if (
         defined ||
         re('^ ?(?:[^ ]+ ){0,5}[وف]?(?:اي|يعني)›').test(after) ||
         re('‹(?:[وف]?(?:يسمي|تسمي|سمي|يسميه|يسميها|يقال له|يقال لها))(?: [^ ]+)? ?$').test(before)
       )
-        out.add(family);
+        out.add(id);
     }
   return out;
 }
 /** «ما النسخ؟», «ما معنى النسخ؟»: the heading asks what the word means, and its point answers. Not «ما سبب النزول؟», which
  *  uses the label (the plain form is «سبب نزول الآية»). */
 const ASKS_MEANING = re('^ (?:[وف]?ما|ماذا) (?:(?:معني|تعريف|المقصود ب|المراد ب) ?)?$');
-function bareTerms(c: RulesContent, add: Add) {
-  const known = new Set<Family>();
+function bareTerms(c: RulesContent, ctx: RulesContext, add: Add) {
+  const { families, copy } = fieldTerms(ctx.glossary);
+  const known = new Set<string>();
   for (const r of readingOrder(c)) {
-    const own = ownText(r.text);
+    const own = ownText(r.text, copy);
     const reported: [number, number][] = [];
     if (r.as === 'heading')
-      for (const [family, rx] of BARE_HEADING)
-        for (const m of own.matchAll(rx)) {
+      for (const { id, heading } of families)
+        for (const m of own.matchAll(heading)) {
           // a heading met alone is not explained by the verse: reported here, never again as a sentence's word
           reported.push([m.index!, m.index! + m[0].length]);
-          if (family !== 'sabab' && ASKS_MEANING.test(own.slice(0, m.index!))) continue;
+          if (id !== 'sabab-al-nuzul' && ASKS_MEANING.test(own.slice(0, m.index!))) continue;
           add(
             'bare-term',
             r.where,
@@ -1838,19 +1902,21 @@ function bareTerms(c: RulesContent, add: Add) {
             r.text,
           );
         }
-    const here = r.as === 'sentence' ? glossed(r.text) : new Set<Family>();
-    for (const [family, rx] of BARE_SENTENCE)
-      for (const m of own.matchAll(rx)) {
-        if (known.has(family) || here.has(family) || reported.some(([a, b]) => m.index! < b && a < m.index! + m[0].length)) continue;
+    const here = r.as === 'sentence' ? glossed(r.text, families, copy) : new Set<string>();
+    for (const { id, sentence } of families) {
+      if (!sentence) continue;
+      for (const m of own.matchAll(sentence)) {
+        if (known.has(id) || here.has(id) || reported.some(([a, b]) => m.index! < b && a < m.index! + m[0].length)) continue;
         add(
           'bare-term',
           r.where,
-          `a field's technical word («${m[0].trim()}») not explained here or before it in the verse: explain it at its first use («أي: رُفع حكمها، وجاء حكم آخر مكانه»), or say it plainly`,
+          `a field's technical word («${m[0].trim()}») not explained here or before it in the verse: mark it (⟦t:id⟧, which opens its definition) or explain it at its first use («أي: رُفع حكمها، وجاء حكم آخر مكانه»), or say it plainly`,
           r.text,
           true,
         );
         break;
       }
+    }
     for (const f of here) known.add(f);
   }
 }
@@ -1921,7 +1987,7 @@ function whyAttribution(c: RulesContent, ctx: RulesContext, add: Add) {
       if (whyNames!.test(` ${text} `)) return;
       // a person the sentence marks, if he is one who could give a reason: not a prophet or another man of the Quran's stories
       const kind = new Map((ctx.people ?? []).map((x) => [x.id, x.kind]));
-      if (ctx.names?.get(first.text)?.some((x) => !QURAN_FIGURE.has(kind.get(x.id) ?? ''))) return;
+      if (ctx.names?.get(first.text)?.some((x) => isPerson(x) && !QURAN_FIGURE.has(kind.get(x.id) ?? ''))) return;
       add(
         'why-attribution',
         `${name}[${i}].sentences[0]`,
@@ -1932,7 +1998,7 @@ function whyAttribution(c: RulesContent, ctx: RulesContext, add: Add) {
 }
 
 function layerRules(c: RulesContent, ctx: RulesContext, add: Add) {
-  bareTerms(c, add);
+  bareTerms(c, ctx, add);
   whyAttribution(c, ctx, add);
   /** the verse's words as the lists read them (lists.ts), for the marks a list reads: a names mark, an asked line */
   const quranWords = ctx.verseWords?.map((dk, j) => ({ p: j + 1, dk }));
@@ -2240,6 +2306,26 @@ function layerRules(c: RulesContent, ctx: RulesContext, add: Add) {
 }
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+/**
+ * An author named by his book («صاحب المحرر», «صاحب «السراج»», «صاحب التفسير»), for vague-name (D75): «صاحب» before the
+ * first word of any library book's title (books.ts; a particle that opens a title, «من أسرار…», «على طريق…», is passed
+ * over), folded. The books are the data, not a list of the phrases met so far.
+ */
+let vagueAuthorIx: { rx: RegExp; byWord: Map<string, { title: string; author: string; by?: string }> } | undefined;
+function vagueAuthor() {
+  if (!vagueAuthorIx) {
+    const byWord = new Map<string, { title: string; author: string; by?: string }>();
+    for (const b of new Set(bookById.values())) {
+      const word = fold(b.title)
+        .split(' ')
+        .find((w) => w && !['من', 'علي', 'في'].includes(w));
+      if (word && !byWord.has(word)) byWord.set(word, b);
+    }
+    vagueAuthorIx = { rx: re(`‹صاحب\\s*«?(${[...byWord.keys()].map(escapeRe).join('|')})›`, 'g'), byWord };
+  }
+  return vagueAuthorIx;
+}
+
 /** All rule issues for one verse's (or introduction's) content. */
 export async function checkRules(c: RulesContent, ctx: RulesContext): Promise<Issue[]> {
   const out: Issue[] = [];
@@ -2248,14 +2334,16 @@ export async function checkRules(c: RulesContent, ctx: RulesContext): Promise<Is
   const { sentences, inline, views } = collect(c);
   // D75: name people. «صاحب المحرر» tells a plain reader nothing; al-Muharrar's author is خالد المزيني.
   {
-    const all = JSON.stringify(c, (k, v) => (k === 'cites' || k === 'meta' ? undefined : v));
-    for (const m of all.matchAll(/صاحب\s*«?المحرر»?/g))
+    const all = fold(JSON.stringify(c, (k, v) => (k === 'cites' || k === 'meta' ? undefined : v)));
+    for (const m of all.matchAll(vagueAuthor().rx)) {
+      const book = vagueAuthor().byWord.get(m[1]!)!;
       add(
         'vague-name',
         'content',
-        'name the author: «خالد المزيني» (in holders and preferredBy: «خالد بن سليمان المزيني»)',
+        `name the author: «${book.by ?? book.author}» (in holders and preferredBy, a name his person card knows), not «صاحب ${book.title}»`,
         all.slice(Math.max(0, m.index! - 30), m.index! + 30),
       );
+    }
   }
   /** cites whose surroundings show an excluded author: they support no holder */
   const tainted = new Set<Cite>();
@@ -2293,7 +2381,7 @@ export async function checkRules(c: RulesContent, ctx: RulesContext): Promise<Is
 
     // 0b. A quote cut from its frame: a refuted party's words shown alone as the scholar's.
     for (const [j, cite] of s.cites.entries()) {
-      const hit = await dropsAttribution(cite, text, ctx);
+      const hit = await dropsAttribution(cite, ctx, !!s.refutes);
       if (hit)
         add(
           'quote-drops-attribution',
@@ -2307,7 +2395,7 @@ export async function checkRules(c: RulesContent, ctx: RulesContext): Promise<Is
     // Ibn 'Uthaymin); a cite next to «حكى القرطبي» is his.
     for (const [j, cite] of s.cites.entries()) {
       if (cite.full) continue;
-      const hit = await excludedAround(cite, text, ctx);
+      const hit = await excludedAround(cite, text, ctx.names?.get(s.text) ?? [], ctx);
       if (hit) {
         tainted.add(cite);
         add(
@@ -2356,6 +2444,7 @@ export async function checkRules(c: RulesContent, ctx: RulesContext): Promise<Is
     for (const m of f.matchAll(SPEAKER_SAYS)) {
       const speaker = m[2]!.trim();
       if (NOT_A_NAMED_SPEAKER.test(speaker) || speaker.split(' ').length > 7) continue;
+      if (quranSpeaker(speaker, ctx.names?.get(s.text) ?? [], kinds)) continue;
       const rest = f.slice(m.index! + m[0].length);
       // the speaker's words are the Quran's own («فقال الملك: ⟦2:258:21-23⟧»): a story character speaking in the verse
       if (/^\s*⟦\d/.test(text.slice(fm.map[m.index! + m[0].length] ?? text.length))) continue;
@@ -2421,15 +2510,22 @@ export async function checkRules(c: RulesContent, ctx: RulesContext): Promise<Is
     // a cite quotes the statement; the chain naming its authority comes just before it in the segment
     const quotes = await Promise.all(cites.map(async (x) => ` ${(await withChain(x, ctx)) ?? normaliseLoose(x.quote)} `));
     const weak = await Promise.all(cites.map((x) => weakChain(x, ctx)));
-    const books = new Set(cites.map((x) => familyOf(bookOf(x.seg))));
-    const weakChecks: { hw: string; h: string; key: string; forms: string[]; naming: number[] }[] = [];
+    const books = new Set(cites.map((x) => bookOf(x.seg)));
+    const weakChecks: { hw: string; h: string; who: Who; forms: string[]; naming: number[] }[] = [];
     vw.holders.forEach((h, k) => {
       const hw = `${where}.holders[${k}]`;
-      const l = loose(h);
-      if (GROUP_WORDS.test(l)) add('holder-group', hw, 'an unnamed group is not a holder: name the group in the sentence and leave holders to named people', h);
       const ex = excludedName(h);
       if (ex) add('holder-group', hw, `an excluded author «${ex}» is not a holder (D30, D56)`, h);
       const opens = ctx.people ? holderCards(h, ctx.people) : [];
+      // a holder is a named person (his card) or a group the glossary defines: anything else is an unnamed group
+      // («بعض أهل البصرة», «نحويو الكوفيين») or a name with no card (D92: the cards and the glossary, not a word list)
+      if (ctx.people && !ex && !opens.length && !groupHolder(h, ctx.glossary))
+        add(
+          'holder-group',
+          hw,
+          'opens no person card and is no group the glossary defines (`holders`): an unnamed group is not a holder (name it in the sentence and leave holders to named people); a named man needs a card in content/people.json',
+          h,
+        );
       if (opens.length && opens.every((x) => QURAN_FIGURE.has(x.kind)))
         add(
           'holder-quran-figure',
@@ -2437,12 +2533,13 @@ export async function checkRules(c: RulesContent, ctx: RulesContext): Promise<Is
           `holder «${h}» opens the card of ${opens[0]!.name}, a Quran figure: spell out the scholar («إبراهيم النخعي», «داود الظاهري», «إسحاق بن راهويه»)`,
           h,
         );
-      const key = holderKey(h);
-      const dup = seen.get(key);
+      const who = whoIs(h, ctx.people);
+      const dup = seen.get(who.key);
       if (dup !== undefined) add('holder-duplicate', hw, `the same person as «${dup}»: list him once`, h);
-      else seen.set(key, h);
-      const author = Object.entries(AUTHORS).some(([b, names]) => books.has(b) && names.includes(l));
-      if (!author && !quotes.some((q) => holderSigns(h).some((sign) => carries(q, sign))))
+      else seen.set(who.key, h);
+      // the author of a cited book holds the view in his own words
+      const author = authorOf(who.card, books, ctx.people);
+      if (!author && !quotes.some((q) => holderSigns(h, who).some((sign) => carries(q, sign))))
         add(
           'holder-unsupported',
           hw,
@@ -2450,17 +2547,17 @@ export async function checkRules(c: RulesContent, ctx: RulesContext): Promise<Is
           h,
         );
       else if (!author) {
-        const forms = chainForms([h]);
+        const forms = chainForms([h], who);
         const naming = quotes.flatMap((q, i) => (namesIn(q, forms) ? [i] : []));
-        if (naming.length) weakChecks.push({ hw, h, key, forms, naming });
+        if (naming.length) weakChecks.push({ hw, h, who, forms, naming });
       }
     });
     const lines = weakChecks.length ? await Promise.all(cites.map((x) => lineOf(x, ctx))) : [];
-    for (const { hw, h, key, forms, naming } of weakChecks) {
+    for (const { hw, h, who, forms, naming } of weakChecks) {
       // a sound cite whose report or paragraph names him (his name too far back for the chain window)
       if (cites.some((_, i) => weak[i] === null && namesIn(lines[i]!, forms))) continue;
       const kinds = naming.map((i) => weak[i] ?? null);
-      const all = await Promise.all(naming.map((i, n) => weakFor(kinds[n]!, key, forms, cites[i]!, ctx)));
+      const all = await Promise.all(naming.map((i, n) => weakFor(kinds[n]!, who, forms, cites[i]!, ctx)));
       if (all.every(Boolean))
         add(
           'holder-weak-chain',
@@ -2483,23 +2580,22 @@ export async function checkRules(c: RulesContent, ctx: RulesContext): Promise<Is
       for (const m of ctx.names?.get(s.text) ?? []) if (cards.has(m.id) && !named.has(m.id)) named.set(m.id, m.form);
       if (!named.size) continue;
       const cites = s.cites.filter((x) => !tainted.has(x));
-      const books = new Set(cites.map((x) => familyOf(bookOf(x.seg))));
+      const books = new Set(cites.map((x) => bookOf(x.seg)));
       const quotes = await Promise.all(cites.map(async (x) => ` ${(await withChain(x, ctx)) ?? normaliseLoose(x.quote)} `));
       const weak = await Promise.all(cites.map((x) => weakChain(x, ctx)));
       let lines: string[] | undefined;
       for (const [id, form] of named) {
         const card = cards.get(id)!;
         if (QURAN_FIGURE.has(card.kind)) continue;
-        const l = loose(form);
-        if (Object.entries(AUTHORS).some(([b, names]) => books.has(b) && (names.includes(l) || names.includes(loose(card.name))))) continue;
-        const forms = chainForms([form, card.name, card.full, ...card.aliases]);
+        // the author of a cited book, named for his own words
+        if (authorOf(card, books, ctx.people)) continue;
+        const who: Who = { key: `@${card.id}`, card, names: [card.name, card.full, ...card.aliases].map(loose) };
+        const forms = chainForms([form], who);
         const naming = quotes.flatMap((q, i) => (namesIn(q, forms) ? [i] : []));
         if (!naming.length || naming.some((i) => weak[i] === null)) continue;
         lines ??= await Promise.all(cites.map((x) => lineOf(x, ctx)));
         if (cites.some((_, i) => weak[i] === null && namesIn(lines![i]!, forms))) continue;
-        const keys = [form, card.name, ...card.aliases].map(holderKey);
-        const key = keys.find((k) => k === IBN_ABBAS || k === HASAN) ?? keys[1]!;
-        const all = await Promise.all(naming.map((i) => weakFor(weak[i]!, key, forms, cites[i]!, ctx)));
+        const all = await Promise.all(naming.map((i) => weakFor(weak[i]!, who, forms, cites[i]!, ctx)));
         if (all.every(Boolean))
           add(
             'named-weak-chain',

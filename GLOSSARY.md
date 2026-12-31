@@ -54,7 +54,9 @@ One position in a disagreement, with its holders.
 _Avoid_: opinion, interpretation
 
 **Holder**:
-A person a view is credited to: a Companion, a Successor or a scholar.
+A person a view is credited to: a Companion, a Successor or a scholar, or a group the glossary defines («الأئمة الأربعة»).
+Every holder opens a person's card or that group's definition; who he is, and whether two names are one man, his card
+says.
 _Avoid_: author (unless he wrote the book), source
 
 **Preference** (اختاره):
@@ -79,7 +81,10 @@ _Avoid_: gharib, vocabulary
 **Term**:
 A religious or technical word in the explanation that a book defines, tapped to read the definition. The definition
 is the verse's own (its books') where they give one, else the one in `content/glossary.json`, which holds each term
-once, from a tafsir book or from one of Ibn 'Uthaymin's books on creed, fiqh and hadith, with its page.
+once, from a tafsir book or from one of Ibn 'Uthaymin's books on creed, fiqh and hadith, with its page. A glossary entry
+may also say what the term is in creed (`creed`: a sect, Ahl al-Sunna, or a word that judges a creed), and, for a **field
+term**, the spellings the content check looks for (`forms`): never in a heading, and marked or explained at its first use
+in the verse (ADR 0024).
 _Avoid_: glossary entry, jargon
 
 **Previous-verse link** (صلتها بما قبلها):

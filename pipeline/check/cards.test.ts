@@ -1,5 +1,6 @@
 // The knowledge layer's card rules (cards.ts; spec §2.2, §3.8, §3.10, §4.4, §4.6): for each, a case that must fail and one
 // that must pass, then the cards as content/ holds them.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { cardIssues, checkCards, type CardsContext, type CardsInput } from './cards.ts';
 import { LAYER_ERRORS } from './rules.ts';
@@ -30,6 +31,8 @@ const verses = (...keys: string[]) => new Map(keys.map((k) => [k, verse(k)]));
 const s = (text: string, quote = 'قصة البقرة التي أمر الله بني إسرائيل بذبحها', seg = SEG): Sentence => ({ text, cites: [{ seg, quote }] });
 const group = (text: string) => ({ id: 'yahud', name: 'اليهود', aliases: ['اليهود'], card: [s(text)] });
 const run = (input: Partial<CardsInput>) => checkCards({ people: [], verses: verses(), ...input }, ctx);
+/** the glossary as content/ holds it: its creed entries say what a card speaking of creed is (D92) */
+const GLOSSARY = JSON.parse(readFileSync(new URL('../../content/glossary.json', import.meta.url), 'utf8')) as CardsInput['glossary'];
 
 describe('card-yasir, card-unnamed (person cards)', () => {
   it('fails a source citing ibn-kathir: without al-Yasir’s name, and passes it named or another book', async () => {
@@ -60,11 +63,32 @@ describe('card-yasir, card-unnamed (person cards)', () => {
         person({ id: 'd', card: 'فلان: قال الذهبي إنه تلبّس ببدعة.', source: 'الذهبي، سير أعلام النبلاء، ج٧ ص٣٦١؛ src/x.ts' }),
         person({ id: 'e', card: 'أبو موسى الأشعري: صحابي.' }),
       ],
+      glossary: GLOSSARY,
     });
-    expect(r.map((i) => [i.rule, i.where])).toEqual([
+    // the people's issues (the glossary's own definitions are checked elsewhere)
+    expect(r.filter((i) => i.where.startsWith('people:')).map((i) => [i.rule, i.where])).toEqual([
       ['card-source', 'people:a.source'],
       ['card-source', 'people:c.source'],
     ]);
+  });
+  it('reads creed from the glossary’s creed entries and the card’s marks, folded, not from a list of stems (D92)', async () => {
+    const author = (id: string, card: string) => person({ id, kind: 'author', card, source: 'src/lib/content/books.ts' });
+    const r = await run({
+      people: [
+        // the old stems missed these: a sect with no stem, «اهل السنة» without its hamza, a vowel mark inside a word
+        author('a', 'فلان: كان على مذهب الحلولية.'),
+        author('b', 'فلان: من اهل السنة.'),
+        author('c', 'فلان: ردّ على المُعتزلة.'),
+        // a creed entry marked as a term
+        author('d', 'فلان: عالم ألّف في ⟦t:tafwid⟧ذلك⟦/t⟧.'),
+        // no creed: a companion's name, and words that only look like a stem («أبدع» is not «بدعة»)
+        author('e', 'فلان: صاحب كتاب أبدع فيه، يروي عن أبي موسى الأشعري.'),
+      ],
+      glossary: GLOSSARY,
+    });
+    const mine = r.filter((i) => i.where.startsWith('people:'));
+    expect(mine.map((i) => i.where)).toEqual(['people:a.source', 'people:b.source', 'people:c.source', 'people:d.source']);
+    expect(mine[0]!.message).toContain('speaks of creed');
   });
   it('makes a switched card rule an error', async () => {
     const was = LAYER_ERRORS['card-yasir'];

@@ -22,7 +22,19 @@ import * as v from 'valibot';
 import { contentDir, sourcesDir } from '../lib/paths.ts';
 import { tafsirApp } from '../lib/sources.ts';
 import { verseCounts } from '../lib/quran-meta.ts';
-import { checkRules, formatIssue, namesByText, type Issue, type Marked, type RulesContent, type RulesContext } from './rules.ts';
+import {
+  bookAuthors,
+  checkRules,
+  FIVE_AUTHORS,
+  formatIssue,
+  isPerson,
+  namesByText,
+  type Issue,
+  type Marked,
+  type RulesContent,
+  type RulesContext,
+  type Term,
+} from './rules.ts';
 import type { Card } from '../tools/people-check.ts';
 import { VerseContent, SurahIntro, type Point, type Segment, type Sentence, type VerseSources } from '../../src/lib/content/schema.ts';
 import { normaliseStrict, normaliseLoose } from '../../src/lib/text/normalise.ts';
@@ -165,13 +177,15 @@ async function unmarkedContent(raw: unknown, errors: string[]): Promise<unknown>
   return withoutNameMarks(raw);
 }
 
-/** The glossary's term ids (content/glossary.json, D92), read once: a term mark may name one of them. */
-let glossaryIds: Promise<Set<string>> | undefined;
-const glossary = () =>
-  (glossaryIds ??= readFile(path.join(contentDir, 'glossary.json'), 'utf8').then(
-    (x) => new Set((JSON.parse(x) as { id: string }[]).map((t) => t.id)),
-    () => new Set<string>(),
+/** The glossary's entries (content/glossary.json, D92), read once: the groups a holder may name, and the terms. */
+let glossaryTerms: Promise<Term[]> | undefined;
+const glossaryEntries = () =>
+  (glossaryTerms ??= readFile(path.join(contentDir, 'glossary.json'), 'utf8').then(
+    (x) => JSON.parse(x) as Term[],
+    () => [],
   ));
+/** The glossary's term ids: a term mark may name one of them. */
+const glossary = async () => new Set((await glossaryEntries()).map((t) => t.id));
 
 /** The stories' ranges (content/stories.json, the knowledge layer's; none yet until WP A6), read once. */
 let storyRanges: Promise<RulesContext['stories']> | undefined;
@@ -204,6 +218,7 @@ async function rules(
     verseWords: verse,
     stories: await stories(),
     names,
+    glossary: await glossaryEntries(),
   });
   for (const i of issues) (i.level === 'error' ? errors : warnings).push(formatIssue(i));
   return issues;
@@ -309,31 +324,37 @@ const ORDINAL = '(?:الاول|الثاني|الثالث|الرابع|الاخي
  *  Fine: a plain count («قولان», «أقوال», «وجهين»); a list item stated right after it («والقول الثاني: …»,
  *  «القراءة الأخرى «…»»); a list stated earlier in the sentence («قولين: …، وقرّب الأول»). Quotes («…») are the
  *  scholar's own words and are left alone. */
-const COUNTED_VIEW = new RegExp(
-  [
-    ` (?:[وف]?(?:رجح|اختار|اختيار)\\S*(?: \\S+){0,2}? (?:القول )?|[وف]?(?:القول|الراي|المعني|الوجه) )${ORDINAL}`,
-    ` [وف]?(?:قرب|رد|ضعف|صحح|قوي|استبعد|انكر)(?: (?:الطبري|ابن \\S+|الشنقيطي|السامرائي|السعدي|البغوي|المزيني))? (?:القول )?${ORDINAL}`,
-    ` [وف]?علي (?:القول )?${ORDINAL}`,
-    ` [وفب]?(?:القولين|الوجهين) الاولين`,
-    ' قولين اخرين',
-    ' [وف]?(?:القول|الوجه) الاخر',
-    ' [وف]?(?:قولا?|احتمالا?) اخر',
-    ' [وف]?في الثاني',
-    ' [وف]?(?:علي )?احد (?:القولين|الوجهين)',
-    ' [وفب]?الاقوال الاخري',
-    ' [وف]?(?:في |علي )?(?:الروايه|القراءه) الاخري',
-  ]
-    .map((x) => `${x}(?= |$)`)
-    .join('|'),
-  'g',
-);
+const escapeRe = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const countedViewRe = (names: string[]) =>
+  new RegExp(
+    [
+      ` (?:[وف]?(?:رجح|اختار|اختيار)\\S*(?: \\S+){0,2}? (?:القول )?|[وف]?(?:القول|الراي|المعني|الوجه) )${ORDINAL}`,
+      // «ضعّف مجاهد الثاني»: the scholar is a name the sentence marks, one of the five tafsir authors (never marked), or a
+      // name of the shape «ابن …» or «ال…ي» (D92: the marks, not a list of the names met so far)
+      ` [وف]?(?:قرب|رد|ضعف|صحح|قوي|استبعد|انكر)(?: (?:ابن \\S+|ال\\S+ي|${[...FIVE_AUTHORS, ...names].map((n) => escapeRe(normaliseLoose(n))).join('|')}))? (?:القول )?${ORDINAL}`,
+      ` [وف]?علي (?:القول )?${ORDINAL}`,
+      ` [وفب]?(?:القولين|الوجهين) الاولين`,
+      ' قولين اخرين',
+      ' [وف]?(?:القول|الوجه) الاخر',
+      ' [وف]?(?:قولا?|احتمالا?) اخر',
+      ' [وف]?في الثاني',
+      ' [وف]?(?:علي )?احد (?:القولين|الوجهين)',
+      ' [وفب]?الاقوال الاخري',
+      ' [وف]?(?:في |علي )?(?:الروايه|القراءه) الاخري',
+    ]
+      .map((x) => `${x}(?= |$)`)
+      .join('|'),
+    'g',
+  );
+const COUNTED_VIEW = countedViewRe([]);
 /** a count, then a few words and «:»: the list is stated in the sentence */
 const LIST_STATED = new RegExp(
   ` [وفب]?(?:قولان|قولين|وجهان|وجهين|معنيان|معنيين|امران|امرين|اقوال|احتمالان|احتمالين|روايتان|روايتين|قراءتان|قراءتين)(?: \\S+){0,3} ${COLON_WORD}(?= )`,
 );
-export function countedView(text: string): string | null {
+/** `names`: the people the sentence marks, as written. */
+export function countedView(text: string, names: string[] = []): string | null {
   const l = ` ${normaliseLoose(text.replace(/«[^»]*»/g, ` ${QUOTE_WORD} `).replace(/:/g, ` ${COLON_WORD} `))} `;
-  for (const m of l.matchAll(COUNTED_VIEW)) {
+  for (const m of l.matchAll(names.length ? countedViewRe(names) : COUNTED_VIEW)) {
     const after = l.slice(m.index + m[0].length);
     if (after.startsWith(` ${COLON_WORD} `) || after.startsWith(` ${QUOTE_WORD} `)) continue;
     if (LIST_STATED.test(l.slice(0, m.index + 1))) continue;
@@ -376,18 +397,24 @@ export function countedSummary(text: string): string | null {
   return m[0].trim();
 }
 /** al-Samarra'i's reasoning must read as his, not as Tibyan's own fact (S20 check, red-team): a sentence that stands
- *  on his cites alone names him («السامرائي») or opens with «وذكر», «وعنده» or «ويرى» (after a sentence that names
- *  him). When al-Tabari, Ibn Kathir, al-Sa'di or Ibn 'Uthaymin also back it, the claim stands on them and his cite is
- *  extra support. */
-const SAMARRAI_NAME = normaliseLoose('السامرائي');
+ *  on his cites alone names him or opens with «وذكر», «وعنده» or «ويرى» (after a sentence that names him). When
+ *  al-Tabari, Ibn Kathir, al-Sa'di or Ibn 'Uthaymin also back it, the claim stands on them and his cite is extra
+ *  support. Who he is the sentence's marks say (D92): it marks the card of the author of the books it cites
+ *  («⟦n:samarrai⟧السامرائي⟦/n⟧», or «فاضل السامرائي»), never his name found by its words. */
 const SPEAKER_OPENING = new RegExp(`^(?:${['وذكر', 'وعنده', 'ويرى'].map((w) => normaliseLoose(w)).join('|')}) `);
-export function namesSpeaker(text: string): boolean {
+/** `authorMarked`: the sentence marks the card of its cited books' author. */
+export function namesSpeaker(text: string, authorMarked = false): boolean {
   const l = normaliseLoose(text.replace(/⟦\/?t(?::[a-z0-9-]+)?⟧/g, ''));
-  return l.includes(SAMARRAI_NAME) || SPEAKER_OPENING.test(`${l} `);
+  return authorMarked || SPEAKER_OPENING.test(`${l} `);
 }
-/** A sentence whose every cite is al-Samarra'i's and whose text does not name him. */
-export const unnamedSamarrai = (x: Pick<Sentence, 'text' | 'cites'>): boolean =>
-  x.cites.length > 0 && x.cites.every((c) => c.seg.startsWith('samarrai-')) && !namesSpeaker(x.text);
+/** A sentence whose every cite is al-Samarra'i's and which does not name him: `marks`, the people it marks. */
+export const unnamedSamarrai = (x: Pick<Sentence, 'text' | 'cites'>, marks: Marked[] = [], cards: Card[] = []): boolean =>
+  x.cites.length > 0 &&
+  x.cites.every((c) => c.seg.startsWith('samarrai-')) &&
+  !namesSpeaker(
+    x.text,
+    marks.some((m) => x.cites.some((c) => bookAuthors(c.seg.split(':')[0]!, cards).has(m.id))),
+  );
 /** The first run of Quran words typed in the app's own text (tokens and term markup taken out), or null:
  *  four words from this verse and its neighbours, or six from anywhere in the mushaf. */
 function typedQuran(text: string, grams: Set<string>, far: Set<string>): string | null {
@@ -550,7 +577,10 @@ export async function checkVerse(key: string): Promise<GateResult> {
     if (hit) warnings.push(`${where}: Quran typed as text («${hit}»): show it as a ⟦s:a:w-w⟧ token`);
   }
   for (const [where, text] of [...inline, ...sentences.map(({ where, s: x }) => [where, x.text] as [string, string])]) {
-    const hit = countedView(text);
+    const hit = countedView(
+      text,
+      (names.get(text) ?? []).filter(isPerson).map((m) => m.form),
+    );
     if (hit) warnings.push(`${where}: a view named by its number («${hit}»): say what the view is, the reader hasn't met the list yet`);
   }
   c.summary.forEach((x, i) => {
@@ -559,10 +589,11 @@ export async function checkVerse(key: string): Promise<GateResult> {
         `summary[${i}]: the views are counted, not named: name the views if the disagreement is on the core meaning; otherwise drop the clause, since its point holds it`,
       );
   });
+  const cards = await people();
   for (const { where, s: x } of sentences)
-    if (unnamedSamarrai(x))
+    if (unnamedSamarrai(x, names.get(x.text), cards))
       warnings.push(
-        `${where}: cites al-Samarra'i but does not name him: write «السامرائي», or open with «وذكر…», «وعنده…» or «ويرى…» after a sentence that names him`,
+        `${where}: cites al-Samarra'i but does not name him: write «⟦n:samarrai⟧السامرائي⟦/n⟧», or open with «وذكر…», «وعنده…» or «ويرى…» after a sentence that names him`,
       );
   for (const [name, list] of [
     ['points', c.points],

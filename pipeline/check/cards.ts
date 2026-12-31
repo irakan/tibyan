@@ -102,8 +102,32 @@ export type CardsContext = {
 const YASIR = 'اليسير في اختصار تفسير ابن كثير';
 /** the parts of a card's source a reader sees: the repo's own files are left out (ExSheet sourceOf) */
 const shown = (source: string) => source.split('؛').filter((x) => x.trim() && !x.includes('src/'));
-/** words on someone's creed or school («أبو موسى الأشعري» is a name, not a school, so «الأشعري» is not here) */
-const CREED = /السلف|العقيد|عقيدت|أهل السن|بدع|الخوارج|الأشاعرة|المعتزل|الجهمي|الرافض|المرجئ|القدري|الماتريدي|التأويل/;
+/**
+ * Does a card speak of someone's creed or school (D92: the glossary's creed entries, not a list of word stems)? Its text,
+ * folded, marks an entry whose `creed` is set (⟦t:id⟧), or carries one's label as a word, with a clitic and «ال» or none
+ * before it and any ending after it («المعتزلي», «ببدعة», «اهل السنة»); a label of several words counts by its words
+ * before «و» («أهل السنة» of «أهل السنة والجماعة»). Besides the glossary, two words: «العقيدة», the word for creed itself,
+ * and the Maturidis, who have no entry yet. «أبو موسى الأشعري» is a name, not a school: the sect's label is «الأشاعرة».
+ */
+const LETTER = '[\\u0621-\\u064a]';
+const creedCache = new WeakMap<GlossaryTerm[], (card: string) => boolean>();
+function speaksOfCreed(glossary: GlossaryTerm[] = []): (card: string) => boolean {
+  let test = creedCache.get(glossary);
+  if (test) return test;
+  const entries = glossary.filter((t) => t.creed);
+  const ids = new Set(entries.map((t) => t.id));
+  const cores = entries.map((t) => {
+    const words = fold(t.label).split(' ');
+    const cut = words.findIndex((w, i) => i > 0 && w.startsWith('و'));
+    return (cut > 0 ? words.slice(0, cut) : words).join(' ').replace(/^ال/, '').replace(/ه$/, '');
+  });
+  const rx = new RegExp(
+    `(?<!${LETTER})(?:[وفبلك]|وب|ول|فب|فل|وك)?(?:ال|لل)?(?:${[...cores, 'عقيد', 'ماتريدي'].map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`,
+  );
+  test = (card) => [...card.matchAll(/⟦t:([a-z0-9-]+)⟧/g)].some((m) => ids.has(m[1]!)) || rx.test(fold(card));
+  creedCache.set(glossary, test);
+  return test;
+}
 const TODAY = /(?:^|[^\u0621-\u064a])(?:[وف]?اليوم|في زماننا|[وف]?الان)(?![\u0621-\u064a])/;
 const order = (key: string) => key.split(':').map(Number) as [number, number];
 const own = (text: string) =>
@@ -132,14 +156,15 @@ export async function checkCards(input: CardsInput, ctx: CardsContext): Promise<
   };
 
   // the person cards (§4.6, F11)
+  const creed = speaksOfCreed(input.glossary);
   input.people.forEach((p) => {
     if (p.source.includes('ibn-kathir:') && !p.source.includes(YASIR))
       add('card-yasir', `people:${p.id}.source`, `cites ibn-kathir: as «ابن كثير»: name the book it quotes, «${YASIR}» (D82)`, p.source);
-    if (!shown(p.source).length && (p.kind !== 'author' || CREED.test(p.card)))
+    if (!shown(p.source).length && (p.kind !== 'author' || creed(p.card)))
       add(
         'card-source',
         `people:${p.id}.source`,
-        CREED.test(p.card)
+        creed(p.card)
           ? 'speaks of creed with no source a reader can check: quote a named scholar with book and page, or say only what is proven'
           : 'shows the reader no source: name the book and page it comes from',
         p.source,
@@ -329,13 +354,14 @@ export async function cardIssues(dir = contentDir, rules?: Partial<RulesContext>
   };
   const verseWords = async (key: string) => (await verseQuran(key))?.filter((w) => !w.end).length ?? null;
   const stories = await optional('stories.json', Stories);
+  const glossary = await optional('glossary.json', Glossary);
   return checkCards(
     {
       people,
       stories,
       communities: await optional('communities.json', Communities),
       places: await optional('places.json', Places),
-      glossary: await optional('glossary.json', Glossary),
+      glossary,
       verses,
     },
     {
@@ -349,6 +375,7 @@ export async function cardIssues(dir = contentDir, rules?: Partial<RulesContext>
         },
         people,
         stories,
+        glossary,
         ...rules,
       },
     },

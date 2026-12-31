@@ -41,8 +41,9 @@ export const Sentence = v.object({
   /** a story detail reported from the books of the Jews and Christians (D47): the app shows «منقول من كتب اليهود
    *  والنصارى» after it (labels.ts ISR_TAG). Kept only as al-Yasir reports it, with a verdict in the same point. */
   isr: v.optional(v.literal(true)),
-  /** the writer's mark (D92): the sentence reports a view that explains an attribute of Allah away, in order to say it is
-   *  wrong (ADR 0007). The creed check then reads it as a refutation; the creed pass checks that it says the view is wrong. */
+  /** the writer's mark (D92): the sentence reports a view in order to say it is wrong, such as one that explains an
+   *  attribute of Allah away (ADR 0007, 0024). The checks then read it as a refutation (the creed check, and a quote cut
+   *  before the scholar's «وهذا باطل»); the creed pass checks that it says the view is wrong. */
   refutes: v.optional(v.literal(true)),
 });
 
@@ -164,6 +165,15 @@ export const GlossaryTerm = v.object({
   /** a group a view is held by: the holder forms, exactly as the verses write them («الأئمة الأربعة»), that open
    *  this definition from a «قال به» line (no person's card fits a group) */
   holders: v.optional(v.array(v.string())),
+  /** what the term is in creed (ADR 0024), for the content check: a group outside Ahl al-Sunna («المعتزلة»), Ahl
+   *  al-Sunna and the Salaf themselves, or a word that judges a creed («البدعة», «التأويل») */
+  creed: v.optional(v.picklist(['sect', 'sunni', 'term'])),
+  /** a field term the content check looks for (ADR 0024): its spellings in the app's own words, refused in a heading
+   *  (shown without its marks) and explained at a sentence's first use. A spelling with «ال» is found as written;
+   *  one without it is a noun stem, found with or without «ال» and with an ending (ة، ات، ا، ين، ون، ان) */
+  forms: v.optional(v.array(v.string())),
+  /** spellings refused in a heading only: in a sentence they are mostly the plain word («متشابه», «إسرائيلي») */
+  headingForms: v.optional(v.array(v.string())),
 });
 export const Glossary = v.pipe(
   v.array(GlossaryTerm),

@@ -21,7 +21,9 @@ import {
   type RulesContent,
   type RulesContext,
   type RuleId,
+  type Term,
   namesByText,
+  bookAuthors,
 } from './rules.ts';
 import type { Card } from '../tools/people-check.ts';
 import { qfold } from '../../src/lib/content/lists.ts';
@@ -31,6 +33,15 @@ type Sentence = { text: string; cites: { seg: string; quote: string }[] };
 const ctx = (segs: Record<string, string>, full: Record<string, string[]> = {}): RulesContext => ({
   segText: (id) => segs[id] ?? null,
   fullText: (id) => full[id] ?? null,
+});
+/** The person cards and the glossary as the gate reads them: who a holder is, and which groups the glossary defines (D92). */
+const PEOPLE = JSON.parse(readFileSync(new URL('../../content/people.json', import.meta.url), 'utf8')) as Card[];
+const GLOSSARY = JSON.parse(readFileSync(new URL('../../content/glossary.json', import.meta.url), 'utf8')) as Term[];
+/** A context with the cards and the glossary, for the rules that ask who a holder or a marked name is. */
+const withCards = (segs: Record<string, string>, full: Record<string, string[]> = {}): RulesContext => ({
+  ...ctx(segs, full),
+  people: PEOPLE,
+  glossary: GLOSSARY,
 });
 const sen = (text: string, seg: string, quote: string): Sentence => ({ text, cites: [{ seg, quote }] });
 const one = (s: Sentence): RulesContent => ({ points: [{ q: 'ما معنى الآية؟', sentences: [s] }] });
@@ -74,8 +85,25 @@ describe('excluded-author (class A)', () => {
   it('keeps the «قلت» exception only when the sentence gives the words to the book’s author', () => {
     const text = '[وَحَكَى الْقُرْطُبِيُّ أَيْ: لَوْ يُخَاطِبُنَا بِنُبُوَّتِكَ يَا مُحَمَّدُ، قُلْتُ: وَظَاهِرُ السِّيَاقِ أَعَمُّ، وَاللَّهُ أَعْلَمُ]';
     const quote = 'قُلْتُ: وَظَاهِرُ السِّيَاقِ أَعَمُّ';
-    expect(excludedAt(text, quote, 'وقال ابن كثير: وظاهر السياق أعم.', 'ibn-kathir')).toBeNull();
-    expect(excludedAt(text, quote, 'قال القرطبي: وظاهر السياق أعم.', 'ibn-kathir')).not.toBeNull();
+    // `author`: the words the sentence marks for the book's author's card
+    expect(excludedAt(text, quote, 'وقال ابن كثير: وظاهر السياق أعم.', 'ibn-kathir', ['ابن كثير'])).toBeNull();
+    expect(excludedAt(text, quote, 'قال القرطبي: وظاهر السياق أعم.', 'ibn-kathir', ['ابن كثير'])).not.toBeNull();
+    // an author the sentence does not mark is not known to be the book's
+    expect(excludedAt(text, quote, 'وقال ابن كثير: وظاهر السياق أعم.', 'ibn-kathir')).not.toBeNull();
+  });
+  it('reads the book’s author from the sentence’s marks and his card: any name his card knows, not a fixed list', async () => {
+    const text = '[وَحَكَى الْقُرْطُبِيُّ أَيْ: لَوْ يُخَاطِبُنَا بِنُبُوَّتِكَ يَا مُحَمَّدُ، قُلْتُ: وَظَاهِرُ السِّيَاقِ أَعَمُّ، وَاللَّهُ أَعْلَمُ]';
+    const quote = 'قُلْتُ: وَظَاهِرُ السِّيَاقِ أَعَمُّ';
+    const M = 'muharrar-asbab:2:118';
+    const said = (s: string, seg = 'ibn-kathir:2:118') => one(sen(s, seg, quote));
+    const x = withCards({ 'ibn-kathir:2:118': text, [M]: text });
+    // the five tafsir authors are never marked: read by their names
+    expect(await hits('excluded-author', said('وقال ابن كثير: وظاهر السياق أعم.'), x)).toHaveLength(0);
+    // any other author by the words the sentence marks for his card: the old list knew al-Muharrar's author only as «المزيني»
+    expect(await hits('excluded-author', said('وقال ⟦n:muzayni⟧خالد بن سليمان المزيني⟦/n⟧: وظاهر السياق أعم.', M), x)).toHaveLength(0);
+    // a man who did not write the cited book does not open the exception, marked or among the five
+    expect(await hits('excluded-author', said('وقال ⟦n:shinqiti⟧الشنقيطي⟦/n⟧: وظاهر السياق أعم.', M), x)).toHaveLength(1);
+    expect(await hits('excluded-author', said('وقال الطبري: وظاهر السياق أعم.'), x)).toHaveLength(1);
   });
 
   it('does not take Sunni narrators named الرازي or الأصم for the excluded authors', () => {
@@ -120,13 +148,23 @@ describe('holders (class G)', () => {
   });
   it('fails unnamed groups and excluded authors as holders, passes named people', async () => {
     for (const h of ['بعض أهل البصرة', 'نحويو الكوفيين', 'آخرون', 'القرطبي'])
-      expect(await hits('holder-group', view([h]), ctx({ [T]: seg })), h).toHaveLength(1);
-    expect(await hits('holder-group', view(['مجاهد', 'سفيان الثوري']), ctx({ [T]: seg }))).toHaveLength(0);
+      expect(await hits('holder-group', view([h]), withCards({ [T]: seg })), h).toHaveLength(1);
+    expect(await hits('holder-group', view(['مجاهد', 'سفيان الثوري']), withCards({ [T]: seg }))).toHaveLength(0);
+  });
+  it('reads a holder as a person by his card and a group by the glossary’s `holders` (D92), not by a list of group words', async () => {
+    // groups the old word list did not know: a school, the people of a town, a nameless «من قال»
+    for (const h of ['الحنفية', 'أهل المدينة', 'من قال بالنسخ', 'فقهاء الحجاز'])
+      expect(await hits('holder-group', view([h]), withCards({ [T]: seg })), h).toHaveLength(1);
+    // a group the glossary defines, and a man with a qualifier after his name
+    expect(await hits('holder-group', view(['الأئمة الأربعة', 'المالكية', 'مالك في رواية']), withCards({ [T]: seg }))).toHaveLength(0);
   });
   it('fails one person listed under two names, passes two people who share a first name', async () => {
-    const d = await hits('holder-duplicate', view(['سفيان', 'الثوري']), ctx({ [T]: seg }));
+    const d = await hits('holder-duplicate', view(['سفيان', 'الثوري']), withCards({ [T]: seg }));
     expect(d.map((x) => x.where)).toEqual(['points[0].views[0].holders[1]']);
-    expect(await hits('holder-duplicate', view(['عطاء', 'عطاء الخراساني']), ctx({ [T]: seg }))).toHaveLength(0);
+    expect(await hits('holder-duplicate', view(['عطاء', 'عطاء الخراساني']), withCards({ [T]: seg }))).toHaveLength(0);
+    // the old list of 38 men did not know these: one man by any two names his card knows
+    expect((await hits('holder-duplicate', view(['الصديق', 'أبو بكر']), withCards({ [T]: seg }))).map((x) => x.text)).toEqual(['أبو بكر']);
+    expect((await hits('holder-duplicate', view(['مالك بن أنس', 'مالك في رواية']), withCards({ [T]: seg }))).map((x) => x.text)).toEqual(['مالك في رواية']);
   });
   it('counts a name in the accusative («سألت مجاهدًا»)', async () => {
     const T2 = 'tabari:2:203';
@@ -175,19 +213,21 @@ describe('holder-weak-chain (writer.md weak-chain rulings)', () => {
     points: [{ q: 'ما الصبر؟', sentences: [], views: [{ label: 'العون', holders, sentences: [sen('الصبر عون على الطاعة.', T, quote)] }] }],
   });
   it('fails a holder named only in a «حُدِّثت عن» report, and Ibn ‘Abbas named only through al-‘Awfi', async () => {
-    expect((await hits('holder-weak-chain', one(['الربيع'], 'اعلموا أنهما عون على طاعة الله'), ctx({ [T]: seg }))).map((x) => x.text)).toEqual(['الربيع']);
-    expect((await hits('holder-weak-chain', one(['ابن عباس'], 'الصبر عون على الطاعة'), ctx({ [T]: seg }))).map((x) => x.text)).toEqual(['ابن عباس']);
+    expect((await hits('holder-weak-chain', one(['الربيع'], 'اعلموا أنهما عون على طاعة الله'), withCards({ [T]: seg }))).map((x) => x.text)).toEqual([
+      'الربيع',
+    ]);
+    expect((await hits('holder-weak-chain', one(['ابن عباس'], 'الصبر عون على الطاعة'), withCards({ [T]: seg }))).map((x) => x.text)).toEqual(['ابن عباس']);
   });
   it('only warns, and says why, when the full Ibn Kathir text is not here to settle it (a copy without the sources)', async () => {
     const [hit] = await hits('holder-weak-chain', one(['الربيع'], 'اعلموا أنهما عون على طاعة الله'), { segText: (id) => (id === T ? seg : null) });
     expect(hit?.level).toBe('warning');
     expect(hit?.message).toContain('Not settled');
-    const [withFull] = await hits('holder-weak-chain', one(['الربيع'], 'اعلموا أنهما عون على طاعة الله'), ctx({ [T]: seg }));
+    const [withFull] = await hits('holder-weak-chain', one(['الربيع'], 'اعلموا أنهما عون على طاعة الله'), withCards({ [T]: seg }));
     expect(withFull?.level).toBe('error');
   });
   it('passes a sound chain, and a holder another cite of the view names', async () => {
-    expect(await hits('holder-weak-chain', one(['مجاهد'], 'الصبر الصوم'), ctx({ [T]: seg }))).toHaveLength(0);
-    expect(await hits('holder-weak-chain', one(['أبو العالية'], 'استعينوا بالصبر والصلاة على مرضاة الله'), ctx({ [T]: seg }))).toHaveLength(0);
+    expect(await hits('holder-weak-chain', one(['مجاهد'], 'الصبر الصوم'), withCards({ [T]: seg }))).toHaveLength(0);
+    expect(await hits('holder-weak-chain', one(['أبو العالية'], 'استعينوا بالصبر والصلاة على مرضاة الله'), withCards({ [T]: seg }))).toHaveLength(0);
     const both: RulesContent = {
       points: [
         {
@@ -203,7 +243,7 @@ describe('holder-weak-chain (writer.md weak-chain rulings)', () => {
         },
       ],
     };
-    expect(await hits('holder-weak-chain', both, ctx({ [T]: seg, 'ibn-kathir:2:153': 'وَكَذَا رُوِيَ عَنِ ابْنِ عَبَّاسٍ' }))).toHaveLength(0);
+    expect(await hits('holder-weak-chain', both, withCards({ [T]: seg, 'ibn-kathir:2:153': 'وَكَذَا رُوِيَ عَنِ ابْنِ عَبَّاسٍ' }))).toHaveLength(0);
   });
   // tabari:2:58, reports 1011 and 1017, then al-Tabari's own conclusion
   const seg58 = [
@@ -214,36 +254,36 @@ describe('holder-weak-chain (writer.md weak-chain rulings)', () => {
   ].join('\n');
   it('reads the quote’s own opening («قال ابن عباس» after «قال ابن جريج،»)', async () => {
     expect(
-      (await hits('holder-weak-chain', one(['ابن عباس'], 'قال ابن عباس: ﴿قولوا حطة﴾ قال: يحط عنكم خطاياكم'), ctx({ [T]: seg58 }))).map((x) => x.text),
+      (await hits('holder-weak-chain', one(['ابن عباس'], 'قال ابن عباس: ﴿قولوا حطة﴾ قال: يحط عنكم خطاياكم'), withCards({ [T]: seg58 }))).map((x) => x.text),
     ).toEqual(['ابن عباس']);
   });
   it('does not read al-Tabari’s own words after a report as that report', async () => {
-    expect(await hits('holder-weak-chain', one(['ابن عباس'], 'والذي هو أقرب عندي في ذلك إلى الصواب'), ctx({ [T]: seg58 }))).toHaveLength(0);
+    expect(await hits('holder-weak-chain', one(['ابن عباس'], 'والذي هو أقرب عندي في ذلك إلى الصواب'), withCards({ [T]: seg58 }))).toHaveLength(0);
   });
   it('treats «وحُدِّثت عن» and «كما حُدِّثت عن» as a missing link', async () => {
     const s =
       '٣٢٧ - وحُدِّثت عن عمار بن الحسن قال، حدثنا ابن أبي جعفر، عن أبيه، عن الربيع: مرض، شك.\n٨٣٩ - كما حُدِّثت عن عمار قال، حدثنا ابن أبي جعفر، عن أبيه، عن قتادة: فريضتان واجبتان.';
-    expect((await hits('holder-weak-chain', one(['الربيع'], 'مرض، شك'), ctx({ [T]: s }))).map((x) => x.text)).toEqual(['الربيع']);
-    expect((await hits('holder-weak-chain', one(['قتادة'], 'فريضتان واجبتان'), ctx({ [T]: s }))).map((x) => x.text)).toEqual(['قتادة']);
+    expect((await hits('holder-weak-chain', one(['الربيع'], 'مرض، شك'), withCards({ [T]: s }))).map((x) => x.text)).toEqual(['الربيع']);
+    expect((await hits('holder-weak-chain', one(['قتادة'], 'فريضتان واجبتان'), withCards({ [T]: s }))).map((x) => x.text)).toEqual(['قتادة']);
   });
   it('fails a holder reached only through an abandoned narrator (ليث بن أبي سليم), and not one through الليث بن سعد', async () => {
     const s =
       '٥٠٨٠ - حدثنا ابن وكيع قال، حدثنا أبي، عن سفيان، عن ليث، عن مجاهد قال: الوارث هو الصبي.\n٥٠٨١ - حدثني يونس قال، أخبرنا ابن وهب قال، حدثني الليث بن سعد، عن يحيى، عن مجاهد قال: على الولي النفقة.';
-    expect((await hits('holder-weak-chain', one(['مجاهد'], 'الوارث هو الصبي'), ctx({ [T]: s }))).map((x) => x.text)).toEqual(['مجاهد']);
-    expect(await hits('holder-weak-chain', one(['مجاهد'], 'على الولي النفقة'), ctx({ [T]: s }))).toHaveLength(0);
+    expect((await hits('holder-weak-chain', one(['مجاهد'], 'الوارث هو الصبي'), withCards({ [T]: s }))).map((x) => x.text)).toEqual(['مجاهد']);
+    expect(await hits('holder-weak-chain', one(['مجاهد'], 'على الولي النفقة'), withCards({ [T]: s }))).toHaveLength(0);
   });
   it('does not take «جابر بن يزيد بن رفاعة» for Jabir al-Ju‘fi, and fails «عمن حدثه» and «عمن ذكره»', async () => {
     const s =
       '٧٢٨ - حدثنا ابن حميد قال، حدثنا جرير، عن جابر بن يزيد بن رفاعة، عن محارب بن دثار قال: هي السنبلة.\n٧٣٠ - حدثنا ابن حميد قال، حدثنا سلمة، عن ابن إسحاق، عمن حدثه، عن ابن عباس قال: هي الكرمة.\n٧٣١ - حدثنا ابن حميد قال، حدثنا جرير، عن منصور، عمن ذكره، عن عكرمة قال: هي التينة.';
-    expect(await hits('holder-weak-chain', one(['محارب بن دثار'], 'هي السنبلة'), ctx({ [T]: s }))).toHaveLength(0);
-    expect((await hits('holder-weak-chain', one(['ابن عباس'], 'هي الكرمة'), ctx({ [T]: s }))).map((x) => x.text)).toEqual(['ابن عباس']);
-    expect((await hits('holder-weak-chain', one(['عكرمة'], 'هي التينة'), ctx({ [T]: s }))).map((x) => x.text)).toEqual(['عكرمة']);
+    expect(await hits('holder-weak-chain', one(['محارب بن دثار'], 'هي السنبلة'), withCards({ [T]: s }))).toHaveLength(0);
+    expect((await hits('holder-weak-chain', one(['ابن عباس'], 'هي الكرمة'), withCards({ [T]: s }))).map((x) => x.text)).toEqual(['ابن عباس']);
+    expect((await hits('holder-weak-chain', one(['عكرمة'], 'هي التينة'), withCards({ [T]: s }))).map((x) => x.text)).toEqual(['عكرمة']);
   });
   it('fails Husayn b. Qays («حنش، عن عكرمة») but not Hanash al-San‘ani', async () => {
     const s =
       '١٩١٤ - حدثني يونس قال، أخبرنا ابن وهب قال، أخبرني ابن لهيعة، عن ابن هبيرة، عن حنش، عن ابن عباس قال: هي الكلمات.\n١٩٢٠ - حدثنا ابن حميد قال، حدثنا جرير، عن حنش، عن عكرمة، عن ابن عباس قال: هي المناسك.';
-    expect(await hits('holder-weak-chain', one(['ابن عباس'], 'هي الكلمات'), ctx({ [T]: s }))).toHaveLength(0);
-    expect((await hits('holder-weak-chain', one(['ابن عباس'], 'هي المناسك'), ctx({ [T]: s }))).map((x) => x.text)).toEqual(['ابن عباس']);
+    expect(await hits('holder-weak-chain', one(['ابن عباس'], 'هي الكلمات'), withCards({ [T]: s }))).toHaveLength(0);
+    expect((await hits('holder-weak-chain', one(['ابن عباس'], 'هي المناسك'), withCards({ [T]: s }))).map((x) => x.text)).toEqual(['ابن عباس']);
   });
   it('fails an unnamed sheikh («حدثني شيخ من غافق», «عن بعض أشياخه») as a missing link, and passes a sheikh named', async () => {
     const s = [
@@ -251,16 +291,16 @@ describe('holder-weak-chain (writer.md weak-chain rulings)', () => {
       '٥٨٨٠ - حدثني يونس قال، أخبرنا ابن وهب قال، أخبرني عبد الرحمن، عن بعض أشياخه قال: تحمله الملائكة.',
       '٦٢٤٣ - حدثني يونس قال، أخبرنا ابن وهب قال، حدثني شيخنا الليث بن سعد، عن يحيى قال: هي الخيل.',
     ].join('\n');
-    expect((await hits('holder-weak-chain', one(['أبو الدرداء'], 'أن أبا الدرداء كان ينظر إلى الخيل مربوطة'), ctx({ [T]: s }))).map((x) => x.text)).toEqual([
-      'أبو الدرداء',
-    ]);
-    expect((await hits('holder-weak-chain', one(['عبد الرحمن'], 'تحمله الملائكة'), ctx({ [T]: s }))).map((x) => x.text)).toEqual(['عبد الرحمن']);
-    expect(await hits('holder-weak-chain', one(['يحيى'], 'هي الخيل'), ctx({ [T]: s }))).toHaveLength(0);
+    expect(
+      (await hits('holder-weak-chain', one(['أبو الدرداء'], 'أن أبا الدرداء كان ينظر إلى الخيل مربوطة'), withCards({ [T]: s }))).map((x) => x.text),
+    ).toEqual(['أبو الدرداء']);
+    expect((await hits('holder-weak-chain', one(['عبد الرحمن'], 'تحمله الملائكة'), withCards({ [T]: s }))).map((x) => x.text)).toEqual(['عبد الرحمن']);
+    expect(await hits('holder-weak-chain', one(['يحيى'], 'هي الخيل'), withCards({ [T]: s }))).toHaveLength(0);
   });
   it('does not read «سألت الحسن عن رجل…» (a question) as an unnamed link', async () => {
     const s =
       '٤٤٩٨ - حدثنا ابن بشار قال، حدثنا ابن أبي عدي، عن ابن عون قال: سألت الحسن عن رجل ترضع امرأته صبيًّا، فحلف أن لا يقربها حتى تفطمه، فقال: ما أرى هذا بإيلاء. وقال ابن سيرين: ما أعلم الإيلاء إلا في الغضب.';
-    expect(await hits('holder-weak-chain', one(['ابن سيرين'], 'ما أعلم الإيلاء إلا في الغضب'), ctx({ [T]: s }))).toHaveLength(0);
+    expect(await hits('holder-weak-chain', one(['ابن سيرين'], 'ما أعلم الإيلاء إلا في الغضب'), withCards({ [T]: s }))).toHaveLength(0);
   });
   it('fails Ibn ‘Abbas named only in Ibn Kathir’s own «وقال العوفي عن ابن عباس»', async () => {
     const K = 'ibn-kathir:2:87';
@@ -268,35 +308,35 @@ describe('holder-weak-chain (writer.md weak-chain rulings)', () => {
     const v = (holders: string[], quote: string): RulesContent => ({
       points: [{ q: 'ما القدس؟', sentences: [], views: [{ label: 'الطهر', holders, sentences: [sen('القدس الطهر.', K, quote)] }] }],
     });
-    expect((await hits('holder-weak-chain', v(['ابن عباس'], 'الْقُدُسُ: الطُّهْرُ'), ctx({ [K]: ik }))).map((x) => x.text)).toEqual(['ابن عباس']);
-    expect(await hits('holder-weak-chain', v(['مجاهد'], 'الْقُدُسُ: اللَّهُ تَعَالَى'), ctx({ [K]: ik }))).toHaveLength(0);
+    expect((await hits('holder-weak-chain', v(['ابن عباس'], 'الْقُدُسُ: الطُّهْرُ'), withCards({ [K]: ik }))).map((x) => x.text)).toEqual(['ابن عباس']);
+    expect(await hits('holder-weak-chain', v(['مجاهد'], 'الْقُدُسُ: اللَّهُ تَعَالَى'), withCards({ [K]: ik }))).toHaveLength(0);
   });
   it('treats «حدثنا عن» (no named teacher) as a missing link', async () => {
     const s = '٥٥٧٥ - حدثنا عن الحسين بن الفرج قال، سمعت أبا معاذ قال، أخبرنا عبيد قال، سمعت الضحاك يقول: نسختها آية الميراث.';
-    expect((await hits('holder-weak-chain', one(['الضحاك'], 'نسختها آية الميراث'), ctx({ [T]: s }))).map((x) => x.text)).toEqual(['الضحاك']);
+    expect((await hits('holder-weak-chain', one(['الضحاك'], 'نسختها آية الميراث'), withCards({ [T]: s }))).map((x) => x.text)).toEqual(['الضحاك']);
   });
   it('fails a holder reached only through عمرو بن عبيد (abandoned), and not one through «عمرو بن عبيد الله»', async () => {
     const s =
       '٦٤٨٨ - حدثني المثنى قال، حدثنا إسحاق قال، حدثنا ابن أبي جعفر، عن أبيه، عن عمرو بن عبيد، عن الحسن قال: هي محكمة لم تنسخ.\n٦٤٩٠ - حدثنا ابن حميد قال، حدثنا جرير، عن عمرو بن عبيد الله، عن الحسن قال: هي منسوخة نسختها التي بعدها.';
-    expect((await hits('holder-weak-chain', one(['الحسن'], 'هي محكمة لم تنسخ'), ctx({ [T]: s }))).map((x) => x.text)).toEqual(['الحسن']);
-    expect(await hits('holder-weak-chain', one(['الحسن'], 'هي منسوخة نسختها التي بعدها'), ctx({ [T]: s }))).toHaveLength(0);
+    expect((await hits('holder-weak-chain', one(['الحسن'], 'هي محكمة لم تنسخ'), withCards({ [T]: s }))).map((x) => x.text)).toEqual(['الحسن']);
+    expect(await hits('holder-weak-chain', one(['الحسن'], 'هي منسوخة نسختها التي بعدها'), withCards({ [T]: s }))).toHaveLength(0);
   });
   it('fails a holder reached only through جويبر (abandoned)', async () => {
     const s = '٥٨٦٧ - حدثنا ابن حميد قال، حدثنا جرير، عن جويبر، عن الضحاك قال: كرسيه الذي يوضع تحت العرش.';
-    expect((await hits('holder-weak-chain', one(['الضحاك'], 'كرسيه الذي يوضع تحت العرش'), ctx({ [T]: s }))).map((x) => x.text)).toEqual(['الضحاك']);
+    expect((await hits('holder-weak-chain', one(['الضحاك'], 'كرسيه الذي يوضع تحت العرش'), withCards({ [T]: s }))).map((x) => x.text)).toEqual(['الضحاك']);
   });
   it('reads the chain from the report’s number however far back it is (a long report, the name again near the quote)', async () => {
     const story = 'ثم ذكر القصة بطولها، وما كان من أمر القوم في ذلك، وما قالوه وما قيل لهم. '.repeat(30); // over 1500 characters
     const s = `٤٧٤٥ - حدثني يونس قال، أخبرنا ابن وهب قال، قال ابن زيد: لا يكتمن الحيض ولا الولد.\n٤٧٤٦ - حدثني يحيى بن أبي طالب قال، حدثنا يزيد قال، أخبرنا جويبر، عن الضحاك في قوله: ${story} قال الضحاك: الحيض والولد هو الذي ائتمن عليه النساء.`;
     expect(s.indexOf('الحيض والولد هو') - s.indexOf('جويبر')).toBeGreaterThan(1500);
-    expect((await hits('holder-weak-chain', one(['الضحاك'], 'الحيض والولد هو الذي ائتمن عليه النساء'), ctx({ [T]: s }))).map((x) => x.text)).toEqual([
+    expect((await hits('holder-weak-chain', one(['الضحاك'], 'الحيض والولد هو الذي ائتمن عليه النساء'), withCards({ [T]: s }))).map((x) => x.text)).toEqual([
       'الضحاك',
     ]);
-    expect(await hits('holder-weak-chain', one(['ابن زيد'], 'لا يكتمن الحيض ولا الولد'), ctx({ [T]: s }))).toHaveLength(0);
+    expect(await hits('holder-weak-chain', one(['ابن زيد'], 'لا يكتمن الحيض ولا الولد'), withCards({ [T]: s }))).toHaveLength(0);
   });
   it('fails a holder reached only through ابن لهيعة (weak), but not from Ibn Wahb (see the Hanash test)', async () => {
     const s = '٤٣٦٧ - حدثني المثنى قال، حدثنا أسد بن موسى قال، حدثنا ابن لهيعة، عن أبي الأسود، عن عروة، عن عائشة قالت: لا تحلفوا بالله وإن بررتم.';
-    expect((await hits('holder-weak-chain', one(['عائشة'], 'لا تحلفوا بالله وإن بررتم'), ctx({ [T]: s }))).map((x) => x.text)).toEqual(['عائشة']);
+    expect((await hits('holder-weak-chain', one(['عائشة'], 'لا تحلفوا بالله وإن بررتم'), withCards({ [T]: s }))).map((x) => x.text)).toEqual(['عائشة']);
   });
   it('fails Layth after «سمعت», a bare Jabir before a successor (al-Ju\u2018fi), Isma\u2018il b. Muslim from al-Hasan, Tarif b. Shihab, Hafs b. \u2018Umar al-\u2018Adani, and Ja\u2018far from his father from \u2018Ali; passes Jabir b. Zayd', async () => {
     const s = [
@@ -322,16 +362,16 @@ describe('holder-weak-chain (writer.md weak-chain rulings)', () => {
       ['ابن عمر', 'رجع مغفورا له'],
       ['مجاهد', 'ليس عليه اثم'],
     ] as const)
-      expect((await hits('holder-weak-chain', one([h], q), ctx({ [T]: s }))).map((x) => x.text)).toEqual([h]);
-    expect(await hits('holder-weak-chain', one(['جابر بن زيد'], 'لا يأكلها إلا مضطر'), ctx({ [T]: s }))).toHaveLength(0);
+      expect((await hits('holder-weak-chain', one([h], q), withCards({ [T]: s }))).map((x) => x.text)).toEqual([h]);
+    expect(await hits('holder-weak-chain', one(['جابر بن زيد'], 'لا يأكلها إلا مضطر'), withCards({ [T]: s }))).toHaveLength(0);
   });
   it('fails a holder reached only through يزيد بن أبي زياد (weak), and not one through يزيد بن زياد بن أبي الجعد', async () => {
     const s =
       '٤١١٠ - حدثنا محمد بن المثنى قال، حدثنا محمد بن نافع قال، حدثنا شعبة، عن يزيد بن أبي زياد، عن أبي الأحوص، عن عبد الله أنه قال: إياكم وهذه الكعاب فإنها من الميسر.\n٤٥٧٨ - حدثنا أبو كريب قال، حدثنا أبو نعيم، عن يزيد بن زياد بن أبي الجعد، عن الحكم، عن مقسم، عن ابن عباس قال، عزيمة الطلاق انقضاء الأربعة.';
-    expect((await hits('holder-weak-chain', one(['ابن مسعود'], 'إياكم وهذه الكعاب فإنها من الميسر'), ctx({ [T]: s }))).map((x) => x.text)).toEqual([
+    expect((await hits('holder-weak-chain', one(['ابن مسعود'], 'إياكم وهذه الكعاب فإنها من الميسر'), withCards({ [T]: s }))).map((x) => x.text)).toEqual([
       'ابن مسعود',
     ]);
-    expect(await hits('holder-weak-chain', one(['ابن عباس'], 'عزيمة الطلاق انقضاء الأربعة'), ctx({ [T]: s }))).toHaveLength(0);
+    expect(await hits('holder-weak-chain', one(['ابن عباس'], 'عزيمة الطلاق انقضاء الأربعة'), withCards({ [T]: s }))).toHaveLength(0);
   });
   it('fails al-Hasan reached only through «معمر، عن الحسن», and not through «معمر، عن قتادة، عن الحسن», nor Qatada in «معمر، عن الحسن وقتادة»', async () => {
     const s = [
@@ -339,11 +379,11 @@ describe('holder-weak-chain (writer.md weak-chain rulings)', () => {
       '٢٤٩٠- حدثنا الحسن بن يحيى قال، أخبرنا عبد الرزاق قال، أخبرنا معمر، عن قتادة، عن الحسن قال: غير باغ في أكله ولا عاد.',
       '٢٤٩٢- حدثنا الحسن بن يحيى قال، أخبرنا عبد الرزاق قال، أخبرنا معمر، عن الحسن وقتادة قالا: لا يأكلها وهو غني عنها.',
     ].join('\n');
-    expect((await hits('holder-weak-chain', one(['الحسن البصري'], 'غير باغ فيها ولا معتد فيها بأكلها'), ctx({ [T]: s }))).map((x) => x.text)).toEqual([
+    expect((await hits('holder-weak-chain', one(['الحسن البصري'], 'غير باغ فيها ولا معتد فيها بأكلها'), withCards({ [T]: s }))).map((x) => x.text)).toEqual([
       'الحسن البصري',
     ]);
-    expect(await hits('holder-weak-chain', one(['الحسن البصري'], 'غير باغ في أكله ولا عاد'), ctx({ [T]: s }))).toHaveLength(0);
-    expect(await hits('holder-weak-chain', one(['قتادة'], 'لا يأكلها وهو غني عنها'), ctx({ [T]: s }))).toHaveLength(0);
+    expect(await hits('holder-weak-chain', one(['الحسن البصري'], 'غير باغ في أكله ولا عاد'), withCards({ [T]: s }))).toHaveLength(0);
+    expect(await hits('holder-weak-chain', one(['قتادة'], 'لا يأكلها وهو غني عنها'), withCards({ [T]: s }))).toHaveLength(0);
   });
   it('fails a holder reached only through الحارث الأعور («عن الحارث، عن علي») or الفرات بن السائب or عبد الوهاب بن مجاهد, and not الحارث بن سويد', async () => {
     const s = [
@@ -354,14 +394,14 @@ describe('holder-weak-chain (writer.md weak-chain rulings)', () => {
       '٣١٢٤ - حدثنا ابن بشار قال، حدثنا يحيى، عن الحارث بن أبي ذباب، عن علي بن زيد قال: هي المغرب.',
       '٣١٢٥ - حدثنا ابن حميد قال، حدثنا جرير، عن عبد الوهاب بن مجاهد، عن عطاء قال: هي العشاء.',
     ].join('\n');
-    expect((await hits('holder-weak-chain', one(['علي بن أبي طالب'], 'الصلاة الوسطى صلاة العصر'), ctx({ [T]: s }))).map((x) => x.text)).toEqual([
+    expect((await hits('holder-weak-chain', one(['علي بن أبي طالب'], 'الصلاة الوسطى صلاة العصر'), withCards({ [T]: s }))).map((x) => x.text)).toEqual([
       'علي بن أبي طالب',
     ]);
-    expect((await hits('holder-weak-chain', one(['الحارث'], 'هي العصر'), ctx({ [T]: s }))).map((x) => x.text)).toEqual(['الحارث']);
-    expect(await hits('holder-weak-chain', one(['علي بن أبي طالب'], 'هي صلاة الفجر'), ctx({ [T]: s }))).toHaveLength(0);
-    expect((await hits('holder-weak-chain', one(['ميمون بن مهران'], 'هي الظهر'), ctx({ [T]: s }))).map((x) => x.text)).toEqual(['ميمون بن مهران']);
-    expect(await hits('holder-weak-chain', one(['علي بن زيد'], 'هي المغرب'), ctx({ [T]: s }))).toHaveLength(0);
-    expect((await hits('holder-weak-chain', one(['عطاء'], 'هي العشاء'), ctx({ [T]: s }))).map((x) => x.text)).toEqual(['عطاء']);
+    expect((await hits('holder-weak-chain', one(['الحارث'], 'هي العصر'), withCards({ [T]: s }))).map((x) => x.text)).toEqual(['الحارث']);
+    expect(await hits('holder-weak-chain', one(['علي بن أبي طالب'], 'هي صلاة الفجر'), withCards({ [T]: s }))).toHaveLength(0);
+    expect((await hits('holder-weak-chain', one(['ميمون بن مهران'], 'هي الظهر'), withCards({ [T]: s }))).map((x) => x.text)).toEqual(['ميمون بن مهران']);
+    expect(await hits('holder-weak-chain', one(['علي بن زيد'], 'هي المغرب'), withCards({ [T]: s }))).toHaveLength(0);
+    expect((await hits('holder-weak-chain', one(['عطاء'], 'هي العشاء'), withCards({ [T]: s }))).map((x) => x.text)).toEqual(['عطاء']);
   });
   it('fails a holder reached only through أبو بكر الهذلي, in each form al-Tabari writes him, and not Abu Bakr b. ‘Ayyash', async () => {
     // tabari:2:30 report 597 and tabari:2:31 report 673
@@ -371,13 +411,15 @@ describe('holder-weak-chain (writer.md weak-chain rulings)', () => {
       '٧٠١ - حدثنا ابن حميد قال، حدثنا سلمة، عن أبي بكر الهذلي، عن الحسن قال: هي الأرض.',
       '٧٠٢ - حدثنا أبو كريب قال، حدثنا أبو بكر بن عياش، عن عاصم، عن زر قال: هي السماء.',
     ].join('\n');
-    expect((await hits('holder-weak-chain', one(['قتادة'], 'قال لهم: إني فاعل'), ctx({ [T]: s }))).map((x) => x.text)).toEqual(['قتادة']);
-    expect((await hits('holder-weak-chain', one(['قتادة'], 'أني لم أخلق خلقًا إلا كنتم أعلم منه'), ctx({ [T]: s }))).map((x) => x.text)).toEqual(['قتادة']);
+    expect((await hits('holder-weak-chain', one(['قتادة'], 'قال لهم: إني فاعل'), withCards({ [T]: s }))).map((x) => x.text)).toEqual(['قتادة']);
+    expect((await hits('holder-weak-chain', one(['قتادة'], 'أني لم أخلق خلقًا إلا كنتم أعلم منه'), withCards({ [T]: s }))).map((x) => x.text)).toEqual([
+      'قتادة',
+    ]);
     // al-Hasan has Jarir's and Mubarak's route in the same report
-    expect(await hits('holder-weak-chain', one(['الحسن البصري'], 'قال لهم: إني فاعل'), ctx({ [T]: s }))).toHaveLength(0);
-    expect(await hits('holder-weak-chain', one(['الحسن البصري'], 'أني لم أخلق خلقًا إلا كنتم أعلم منه'), ctx({ [T]: s }))).toHaveLength(0);
-    expect((await hits('holder-weak-chain', one(['الحسن البصري'], 'هي الأرض'), ctx({ [T]: s }))).map((x) => x.text)).toEqual(['الحسن البصري']);
-    expect(await hits('holder-weak-chain', one(['زر بن حبيش'], 'هي السماء'), ctx({ [T]: s }))).toHaveLength(0);
+    expect(await hits('holder-weak-chain', one(['الحسن البصري'], 'قال لهم: إني فاعل'), withCards({ [T]: s }))).toHaveLength(0);
+    expect(await hits('holder-weak-chain', one(['الحسن البصري'], 'أني لم أخلق خلقًا إلا كنتم أعلم منه'), withCards({ [T]: s }))).toHaveLength(0);
+    expect((await hits('holder-weak-chain', one(['الحسن البصري'], 'هي الأرض'), withCards({ [T]: s }))).map((x) => x.text)).toEqual(['الحسن البصري']);
+    expect(await hits('holder-weak-chain', one(['زر بن حبيش'], 'هي السماء'), withCards({ [T]: s }))).toHaveLength(0);
   });
 });
 
@@ -444,7 +486,7 @@ describe('named-weak-chain (a man named in a sentence)', () => {
       '٢٠٣٠ - حُدِّثت عن عمار قال، حدثنا إسحاق، عن أبي جعفر، عن الربيع قال: ومن كفر فأرزقه أيضًا.',
       '٢٠٣٤ - حدثنا ابن حميد قال، حدثنا سلمة، عن ابن إسحاق قال: لما قال إبراهيم ذلك عدل الدعوة عمن أبى الله.',
     ].join('\n');
-    const people2 = [...people, card('ibn-ishaq', 'ابن إسحاق', ['ابن إسحاق', 'محمد بن إسحاق'])];
+    const people2 = [...people, card('ibn-ishaq', 'ابن إسحاق', ['ابن إسحاق', 'محمد بن إسحاق']), card('rabi', 'الربيع بن أنس', ['الربيع بن أنس', 'الربيع'])];
     const x2: RulesContext = { ...ctx({ [T2]: s2 }), people: people2 };
     const said = 'وذكر ⟦n:ibn-ishaq⟧ابن إسحاق⟦/n⟧ أن إبراهيم عدل الدعوة عمن أبى الله.';
     expect(await hits('named-weak-chain', s1(said, [T2, 'ومن كفر فأرزقه أيضًا']), x2)).toHaveLength(0);
@@ -474,6 +516,21 @@ describe('named-weak-chain (a man named in a sentence)', () => {
   it('is a warning: the verse still passes', async () => {
     const r = await run(s1(abbas, [T, 'الصبر عون على الطاعة']), x);
     expect(r.filter((i) => i.rule === 'named-weak-chain').map((i) => i.level)).toEqual(['warning']);
+  });
+});
+
+describe('vague-name (D75: name people)', () => {
+  const said = (text: string) => one(sen(text, 'muharrar-asbab:2:115', 'كذا وكذا وكذا'));
+  it('fails an author named by his book, for any book of the library: the old rule knew only «صاحب المحرر»', async () => {
+    const h = await hits('vague-name', said('وذكر صاحب المحرر أن الآية نزلت في النافلة.'));
+    expect(h.map((i) => i.message)).toEqual([
+      'name the author: «خالد المزيني» (in holders and preferredBy, a name his person card knows), not «صاحب المحرر في أسباب نزول القرآن من خلال الكتب التسعة»',
+    ]);
+    for (const t of ['وذكر صاحبُ «السراج» أن الريب الشك.', 'وقال صاحب أضواء البيان كذا.', 'وذكر صاحب التفسير الميسر أن المعنى كذا.'])
+      expect(await hits('vague-name', said(t)), t).toHaveLength(1);
+  });
+  it('passes «صاحب» before a word that opens no book’s title', async () => {
+    expect(await hits('vague-name', said('ويعطى صاحب الحق حقه.'))).toHaveLength(0);
   });
 });
 
@@ -656,6 +713,23 @@ describe('paraphrase-as-quote (U0)', () => {
       ),
     ).toHaveLength(0);
   });
+  it('reads a group or a man of the Quran’s stories from the marks: he speaks in the Quran, not in the book (D92)', async () => {
+    const T2 = 'tabari:2:80';
+    const q = 'لن ندخل النار إلا تحلة القسم';
+    const said = (text: string) => one(sen(text, T2, q));
+    // a marked group, and a Quran figure, are no scholar whose words the cite must hold
+    expect(await hits('paraphrase-as-quote', said('فقالت ⟦n:community:yahud⟧اليهود⟦/n⟧: لن تمسنا النار إلا أيامًا قليلة.'), withCards({}))).toHaveLength(0);
+    expect(await hits('paraphrase-as-quote', said('قال ⟦n:iblis⟧إبليس⟦/n⟧: أنا خير من آدم.'), withCards({}))).toHaveLength(0);
+    // the old list did not know these, and flagged them falsely
+    expect(await hits('paraphrase-as-quote', said('قال ⟦n:firawn⟧فرعون⟦/n⟧: أنا ربكم.'), withCards({}))).toHaveLength(0);
+    expect(await hits('paraphrase-as-quote', said('قالت ⟦n:community:bani-israil⟧بنو إسرائيل⟦/n⟧: لن نصبر.'), withCards({}))).toHaveLength(0);
+    // the longest name decides: «إبراهيم النخعي» is the scholar, though «إبراهيم» the prophet is marked too
+    expect(
+      await hits('paraphrase-as-quote', said('دعا ⟦n:ibrahim⟧إبراهيم⟦/n⟧ لذريته، وقال ⟦n:nakhai⟧إبراهيم النخعي⟦/n⟧: هي دعوة عامة.'), withCards({})),
+    ).toHaveLength(1);
+    // unmarked words the old list let through are speakers now: «الكفار», «الشيطان» have no card to say otherwise
+    expect(await hits('paraphrase-as-quote', said('وقال الكفار: لن تمسنا النار.'), withCards({}))).toHaveLength(1);
+  });
   it('passes the same frame with the cite’s own words, and passes «ذكر الطبري أن…»', async () => {
     expect(await hits('paraphrase-as-quote', one(sen('وقال الطبري: خالصًا لله جل ثناؤه، دون سائر ما يُعبد من دونه.', T, quote)))).toHaveLength(0);
     expect(await hits('paraphrase-as-quote', one(sen('وذكر الطبري أن الحمد خالص لله دون كل معبود.', T, quote)))).toHaveLength(0);
@@ -717,11 +791,35 @@ describe("role-scope (al-Samarra'i: wording points only)", () => {
     expect(await hits('role-scope', one(sen('قال الطبري: كذا.', 'tabari:1:5', 'كذا وكذا وكذا')))).toHaveLength(0);
   });
   it('counts him as the author of his own words: «السامرائي» as a holder needs no other support', async () => {
-    const viewed: RulesContent = {
+    const viewed = (h: string): RulesContent => ({
       points: [],
-      eloquence: [{ q: 'لماذا؟', sentences: [], views: [{ label: 'الاختصاص', holders: ['السامرائي'], sentences: [cite] }] }],
-    };
-    expect(await hits('holder-unsupported', viewed, ctx({ [S]: seg }))).toHaveLength(0);
+      eloquence: [{ q: 'لماذا؟', sentences: [], views: [{ label: 'الاختصاص', holders: [h], sentences: [cite] }] }],
+    });
+    expect(await hits('holder-unsupported', viewed('السامرائي'), withCards({ [S]: seg }))).toHaveLength(0);
+    // the author is his card (D92), and only for a book he wrote
+    expect(await hits('holder-unsupported', viewed('ابن كثير'), withCards({ [S]: seg }))).toHaveLength(1);
+  });
+  it('knows a book’s author by his card, under any name it knows: al-Muharrar’s «خالد بن سليمان المزيني», which the old list missed', async () => {
+    const M = 'muharrar-asbab:2:115';
+    const m = 'والذي يظهر لي والله أعلم أن سبب نزول الآية حديث ابن عمر في صلاة النافلة على الراحلة';
+    const viewed = (h: string): RulesContent => ({
+      points: [{ q: 'ما سبب النزول؟', sentences: [], views: [{ label: 'النافلة', holders: [h], sentences: [sen('نزلت في النافلة على الراحلة.', M, m)] }] }],
+    });
+    for (const h of ['المزيني', 'خالد بن سليمان المزيني']) expect(await hits('holder-unsupported', viewed(h), withCards({ [M]: m })), h).toHaveLength(0);
+    expect(await hits('holder-unsupported', viewed('ابن كثير'), withCards({ [M]: m }))).toHaveLength(1);
+  });
+  it('derives each book’s author cards from books.ts and the cards, not a list', () => {
+    const of = (b: string) => [...bookAuthors(b, PEOPLE)].toSorted();
+    expect(of('tabari')).toEqual(['tabari']);
+    expect(of('ibn-kathir')).toEqual(['ibn-kathir', 'yasir-committee']);
+    expect(of('ibn-uthaymin-tafsir')).toEqual(['ibn-uthaymin']);
+    expect(of('samarrai-lamasat')).toEqual(['samarrai']);
+    expect(of('muyassar')).toEqual(['muyassar']);
+    expect(of('mukhtasar')).toEqual(['mukhtasar']);
+    expect(of('muharrar-asbab')).toEqual(['muzayni']);
+    expect(of('daf-iham')).toEqual(['shinqiti']);
+    expect(of('siraj')).toEqual(['khudayri']);
+    expect(of('no-such-book')).toEqual([]);
   });
 });
 
@@ -798,7 +896,20 @@ describe('quote-drops-attribution (a quote cut from the frame that gives it to a
     const s = { [T]: 'ومن الناس من قال: الإيمان قول باللسان فقط. وهو إذا نطق بالشهادتين كمل إيمانه ؛ وهذا باطل بنص القرآن.' };
     const q = 'وهو إذا نطق بالشهادتين كمل إيمانه';
     expect(await hits('quote-drops-attribution', one(sen('من نطق بالشهادتين كمل إيمانه.', T, q)), ctx(s))).toHaveLength(1);
-    expect(await hits('quote-drops-attribution', one(sen('وأبطل ابن عثيمين قول من جعل الإيمان نطقًا فقط.', T, q)), ctx(s))).toHaveLength(0);
+    // the writer's mark says the sentence reports the view to refute it (D92)
+    const marked = { ...sen('وأبطل ابن عثيمين قول من جعل الإيمان نطقًا فقط.', T, q), refutes: true as const };
+    expect(await hits('quote-drops-attribution', one(marked), ctx(s))).toHaveLength(0);
+  });
+  it('reads no refuting word in the sentence: only the mark turns it off (D92)', async () => {
+    const T = 'ibn-uthaymin:2:8';
+    const s = { [T]: 'ومن الناس من قال: الإيمان قول باللسان فقط. وهو إذا نطق بالشهادتين كمل إيمانه ؛ وهذا باطل بنص القرآن.' };
+    const q = 'وهو إذا نطق بالشهادتين كمل إيمانه';
+    // the old word list let this through: «ردّ» in passing, in a sentence that gives the view as the people's answer
+    const passing = 'وردّ الناس على هذا فقالوا: من نطق بالشهادتين كمل إيمانه.';
+    expect(await hits('quote-drops-attribution', one(sen(passing, T, q)), ctx(s))).toHaveLength(1);
+    // and flagged a refutation in words it did not know («فاسد»): the mark says it
+    const fasid = { ...sen('وهو قول فاسد عند ابن عثيمين: أن من نطق بالشهادتين كمل إيمانه.', T, q), refutes: true as const };
+    expect(await hits('quote-drops-attribution', one(fasid), ctx(s))).toHaveLength(0);
   });
   it('is a warning', async () => {
     const r = await run(one(sen('وفي ذلك ردّ على من يزعم ذلك.', U(272), 'إن العبد مستقل بعمله')), x);
@@ -1243,14 +1354,14 @@ describe('the knowledge layer’s switches (LAYER_ERRORS)', () => {
     const c: RulesContent = {
       points: [{ q: 'أنواع النسخ', sentences: [{ text: 'ورجّح الطبري أن التخيير نُسخ في حق الصحيح المقيم.', cites: [] }] }],
     };
-    expect((await hits('bare-term', c)).map((i) => [i.where, i.level])).toEqual([
+    expect((await hits('bare-term', c, withCards({}))).map((i) => [i.where, i.level])).toEqual([
       ['points[0].q', 'error'],
       ['points[0].sentences[0]', 'warning'],
     ]);
     const was = LAYER_ERRORS['bare-term'];
     LAYER_ERRORS['bare-term'] = false;
     try {
-      expect((await hits('bare-term', c)).map((i) => i.level)).toEqual(['warning', 'warning']);
+      expect((await hits('bare-term', c, withCards({}))).map((i) => i.level)).toEqual(['warning', 'warning']);
     } finally {
       LAYER_ERRORS['bare-term'] = was;
     }
@@ -1347,7 +1458,7 @@ describe('bare-term', () => {
       lessons: [pt('أنواع النسخ'), pt('سبب إنكار اليهود للنسخ')],
       who: [{ kind: 'addressee', point: 'p0', line: { text: 'المخاطَب: بنو إسرائيل.', cites: [] } }],
     };
-    expect((await hits('bare-term', c)).map((i) => i.where)).toEqual([
+    expect((await hits('bare-term', c, withCards({}))).map((i) => i.where)).toEqual([
       'who[0].line',
       'points[0].q',
       'points[1].q',
@@ -1365,11 +1476,11 @@ describe('bare-term', () => {
       points: [pt('ما النسخ؟'), pt('ما معنى المتشابه؟'), pt('ما سبب نزول الآية؟'), pt('إلى مَن يتوجّه الكلام في ⟦2:40:1-3⟧؟'), pt('هل رُفع حكم ⟦2:184:9-12⟧؟')],
       lessons: [pt('عدل الله في مخاطبة عباده'), pt('قول ابن عباس: «أول ما نُسخ من القرآن القبلة»')],
     };
-    expect(await hits('bare-term', c)).toEqual([]);
+    expect(await hits('bare-term', c, withCards({}))).toEqual([]);
   });
   it('warns on a word in a sentence until the verse explains it: «أي…», «(وهذا يسمى النسخ)», «النسخ: أن…», its term token', async () => {
     const bare = { points: [pt('هل بقي حكمها؟', { sentences: [said('ورجّح الطبري أن التخيير نُسخ في حق الصحيح المقيم.')] })] };
-    expect((await hits('bare-term', bare)).map((i) => [i.where, i.level])).toEqual([['points[0].sentences[0]', 'warning']]);
+    expect((await hits('bare-term', bare, withCards({}))).map((i) => [i.where, i.level])).toEqual([['points[0].sentences[0]', 'warning']]);
     for (const first of [
       'ثم نُسخ ذلك، أي: رُفع حكمه، وجاء حكم آخر مكانه.',
       'ثم رُفع هذا التخيير ووجب عليه الصوم (وهذا يسمى النسخ).',
@@ -1381,7 +1492,7 @@ describe('bare-term', () => {
         summary: [said(first)],
         points: [pt('هل بقي حكمها؟', { sentences: [said('ورجّح الطبري أن التخيير نُسخ في حق الصحيح المقيم.'), said('وعن ابن عباس أنها ليست بمنسوخة.')] })],
       };
-      expect(await hits('bare-term', c), first).toEqual([]);
+      expect(await hits('bare-term', c, withCards({})), first).toEqual([]);
     }
   });
   it('passes «نسخة» (a copy), «متشابهًا» in a sentence, and warns on «المخاطَب» there', async () => {
@@ -1393,7 +1504,29 @@ describe('bare-term', () => {
       ],
       points: [],
     };
-    expect((await hits('bare-term', c)).map((i) => i.where)).toEqual(['summary[2]']);
+    expect((await hits('bare-term', c, withCards({}))).map((i) => i.where)).toEqual(['summary[2]']);
+  });
+  it('reads which words are field terms from the glossary (`forms`, `headingForms`), not a list in the code (D92)', async () => {
+    const ihsar: Term = { id: 'ihsar', label: 'الإحصار', forms: ['الإحصار'] };
+    const c: RulesContent = {
+      points: [pt('ما حكم الإحصار في الحج؟', { sentences: [said('ومن منعه عدو فهو في الإحصار.')] })],
+    };
+    // an entry with `forms` is looked for: the heading fails, and the sentence warns until it marks or explains it
+    const x = { ...withCards({}), glossary: [...GLOSSARY, ihsar] };
+    expect((await hits('bare-term', c, x)).map((i) => [i.where, i.level])).toEqual([
+      ['points[0].q', 'error'],
+      ['points[0].sentences[0]', 'warning'],
+    ]);
+    // an entry without them is not: the glossary decides, the code holds no word of it
+    expect(await hits('bare-term', c, withCards({}))).toEqual([]);
+    // the old list never read «المتشابه», «الإسرائيليات» or «سبب النزول» in a sentence: their entries' `forms` do
+    for (const t of ['وهذه الآية من المتشابه.', 'وهذا الخبر من الإسرائيليات.', 'وذكر المزيني سبب النزول.'])
+      expect(
+        (await hits('bare-term', { summary: [said(t)], points: [] }, withCards({}))).map((i) => i.level),
+        t,
+      ).toEqual(['warning']);
+    // and the mark explains it
+    expect(await hits('bare-term', { summary: [said('وهذه الآية من ⟦t:mutashabih⟧المتشابه⟦/t⟧.')], points: [] }, withCards({}))).toEqual([]);
   });
 });
 

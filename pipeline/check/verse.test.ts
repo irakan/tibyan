@@ -1,34 +1,51 @@
 // The gate's warnings in verse.ts: views named by their number, a summary that counts the views, a view opening
 // «وفي رواية أخرى», and al-Samarra'i's reasoning with no speaker. Fixtures are real-shaped sentences from the verses.
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { countedSummary, countedView, namesSpeaker, otherReportOpening, unnamedSamarrai } from './verse.ts';
+import { namesByText } from './rules.ts';
+import type { Card } from '../tools/people-check.ts';
+import { withoutNameMarks } from '../../src/lib/content/tokens.ts';
 
+const PEOPLE = JSON.parse(readFileSync(new URL('../../content/people.json', import.meta.url), 'utf8')) as Card[];
 const cite = (seg: string) => ({ seg, quote: 'x y z' });
-const sam = (text: string, extra: string[] = []) => ({ text, cites: [cite('samarrai-nahw:2:178'), ...extra.map(cite)] });
+const sam = (text: string, extra: string[] = []) => ({ text: withoutNameMarks(text), cites: [cite('samarrai-nahw:2:178'), ...extra.map(cite)] });
+/** As the gate reads a sentence: its name marks read, then taken out (verse.ts). */
+const unnamed = (x: ReturnType<typeof sam>, marked = x.text) => unnamedSamarrai(x, namesByText(marked).get(x.text), PEOPLE);
+/** The people a sentence marks, as written. */
+const marks = (t: string) => (namesByText(t).get(withoutNameMarks(t)) ?? []).map((m) => m.form);
 
 describe('unnamedSamarrai', () => {
   it('warns on a sentence that stands on his cites alone and does not name him', () => {
-    expect(unnamedSamarrai(sam('أما الآية الأخرى فهي في الشدة على الكافرين، فناسبتها كلمة أشد.'))).toBe(true);
-    expect(unnamedSamarrai({ text: 'لأن «ال» تدل على أن الحمد كله لله.', cites: [cite('samarrai-tabir:1:2'), cite('samarrai-nahw:1:2')] })).toBe(true);
-    expect(unnamedSamarrai(sam('فقال: إن ذلك أبلغ.'))).toBe(true); // «قال» does not name him
-    expect(unnamedSamarrai(sam('ذكر أن الكلام هنا عن العبادة.'))).toBe(true); // «ذكر» without «و»
+    expect(unnamed(sam('أما الآية الأخرى فهي في الشدة على الكافرين، فناسبتها كلمة أشد.'))).toBe(true);
+    expect(unnamed({ text: 'لأن «ال» تدل على أن الحمد كله لله.', cites: [cite('samarrai-tabir:1:2'), cite('samarrai-nahw:1:2')] })).toBe(true);
+    expect(unnamed(sam('فقال: إن ذلك أبلغ.'))).toBe(true); // «قال» does not name him
+    expect(unnamed(sam('ذكر أن الكلام هنا عن العبادة.'))).toBe(true); // «ذكر» without «و»
   });
   it('passes when another book backs the sentence: the claim stands on it', () => {
     for (const other of ['tabari:2:217', 'ibn-kathir:2:217', 'saadi:2:217', 'ibn-uthaymin:2:217'])
-      expect(unnamedSamarrai(sam('أما الآية الأخرى فهي في الشدة.', [other])), other).toBe(false);
+      expect(unnamed(sam('أما الآية الأخرى فهي في الشدة.', [other])), other).toBe(false);
   });
-  it('passes a sentence that names him or opens with «وذكر», «وعنده», «ويرى», and one with no cites', () => {
+  it('passes a sentence that marks him or opens with «وذكر», «وعنده», «ويرى», and one with no cites', () => {
     for (const t of [
       'وعنده أن آية النحل جاءت بعد ذكر قرية.',
       'ويرى أن الضم يدل على الثبات.',
-      'يرى السامرائي أن الطهارة هنا من الحيض.',
+      'يرى ⟦n:samarrai⟧السامرائي⟦/n⟧ أن الطهارة هنا من الحيض.',
       'وذكر أن الكلام هنا عن العبادة.',
-      'وهذا عند السامرائي أبلغ.',
-    ]) {
-      expect(namesSpeaker(t), t).toBe(true);
-      expect(unnamedSamarrai(sam(t)), t).toBe(false);
-    }
-    expect(unnamedSamarrai({ text: 'أما الآية الأخرى فهي في الشدة.', cites: [] })).toBe(false);
+      'وهذا عند ⟦n:samarrai⟧السامرائي⟦/n⟧ أبلغ.',
+    ])
+      expect(unnamed(sam(t), t), t).toBe(false);
+    expect(namesSpeaker('ويرى أن الضم يدل على الثبات.')).toBe(true);
+    expect(unnamed({ text: 'أما الآية الأخرى فهي في الشدة.', cites: [] })).toBe(false);
+  });
+  it('reads him from the marks (D92): any name his card is marked under, and never another man', () => {
+    // the old check looked for the word «السامرائي»: «الدكتور فاضل» was a false flag
+    const t = 'ويرى الدكتور ⟦n:samarrai⟧فاضل⟦/n⟧ أن الضم يدل على الثبات.'.replace('ويرى ', 'وبيّن ');
+    expect(unnamed(sam(t), t)).toBe(false);
+    // his name unmarked is plain text, and another man marked does not name him
+    expect(unnamed(sam('وبيّن السامرائي أن الضم يدل على الثبات.'))).toBe(true);
+    const other = 'وبيّن ⟦n:shinqiti⟧الشنقيطي⟦/n⟧ أن الضم يدل على الثبات.';
+    expect(unnamed(sam(other), other)).toBe(true);
   });
 });
 
@@ -50,6 +67,16 @@ describe('countedView', () => {
       ['ما معنى ⟦2:208:6⟧ في القراءة الأخرى؟', 'في القراءه الاخري'],
     ])
       expect(countedView(t!), t).toBe(hit);
+  });
+  it('reads the scholar who ranks a view from the marks and the five tafsir authors, not a list of names (D92)', () => {
+    // names the old list did not know: a marked man, and Ibn ‘Uthaymin as «العثيمين»
+    const t = 'وضعّف ⟦n:mujahid⟧مجاهد⟦/n⟧ الثاني.';
+    expect(countedView(withoutNameMarks(t), marks(t))).toBe('وضعف مجاهد الثاني');
+    expect(countedView('وقرّب العثيمين الأول.')).toBe('وقرب العثيمين الاول');
+    // a name the old list had, now by the shape of the name
+    expect(countedView('ورد البغوي الثاني.')).toBe('ورد البغوي الثاني');
+    // «ورد» meaning "came" before a word that is no name
+    expect(countedView('ورد في الحديث الأول.')).toBeNull();
   });
   it('passes plain counts, stated lists, named items, quotes and other «الأول»', () => {
     for (const t of [
