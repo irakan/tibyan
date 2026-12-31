@@ -69,6 +69,6 @@ export function citeView(
 export function citeLabel(seg: Segment | undefined, book: BookRef | undefined, start: number | undefined): string {
   const name = book ? bookName(book.id) : '';
   if (!seg) return name;
-  const where = pagesLabel(pagesAt(seg, start ?? 0));
+  const where = seg.unprinted ?? pagesLabel(pagesAt(seg, start ?? 0));
   return where ? `${name}، ${where}` : name;
 }

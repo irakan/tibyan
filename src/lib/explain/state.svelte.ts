@@ -63,7 +63,7 @@ export class Explain {
   #picked: Element | null = null;
   /** a short note at the foot of the screen («سُجّلت · تراجع»), with its undo */
   toast: { text: string; undo?: () => void } | null = $state(null);
-  /** «اضغط الجملة لترى نصّ الكتاب»: shown until the first sentence is tapped (ExplainBody, Sentence) */
+  /** «اضغط الجملة لترى نصوص الكتب التي أُخذت منها»: shown until the first sentence is tapped (ExplainBody, Sentence) */
   hint = $state(false);
   /** the question being read (nearest the top), for the contents and the sticky question */
   at: string | null = $state(null);

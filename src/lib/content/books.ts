@@ -130,7 +130,7 @@ const entries: Entry[] = [
     roles: ['meaning', 'lessons', 'eloquence', 'connections', 'intro'],
     // the words: tafsir.app's full Ibn Kathir, kept where al-Yasir's printed pages keep them (pipeline/build/ibn-kathir.ts,
     // checked by pipeline/check/yasir-print.ts); the reader's volume and page: al-Yasir's, from those pages
-    via: 'حروف النص من تفسير ابن كثير الكامل في موقع tafsir.app، مقابَلةً كلمةً كلمة بصور صفحات «اليسير» المطبوع، ومنها أرقام المجلدات والصفحات',
+    via: 'حروف النص من تفسير ابن كثير الكامل في موقع tafsir.app، مقابَلةً كلمةً كلمة بصور صفحات «اليسير في اختصار تفسير ابن كثير» المطبوع، ومنها أرقام المجلدات والصفحات',
   },
   {
     id: 'saadi',
@@ -299,10 +299,10 @@ const entries: Entry[] = [
     id: 'mukhtasar',
     about: 'تفسير مختصر للقرآن، كتبته جماعة من علماء التفسير في مركز تفسير للدراسات القرآنية.',
     author: 'جماعة من علماء التفسير، مركز تفسير للدراسات القرآنية',
-    edition: 'مركز تفسير، الطبعة الثالثة',
+    edition: 'مركز تفسير، الطبعة الثالثة، ١٤٣٦هـ',
     printing: 'طبعة مركز تفسير للدراسات القرآنية',
     roles: ['intro'],
-    via: 'النص من موقع tafsir.app',
+    via: 'النص من موقع tafsir.app، وصفحة مقدمة كل سورة من «المكتبة الشاملة» (الكتاب رقم ١٨١٠٢ فيها، وترقيمه مثل الكتاب المطبوع)',
     note: 'يُؤخذ منه ما تهدف إليه السورة (مقاصدها) فقط.',
   },
   {
@@ -312,7 +312,7 @@ const entries: Entry[] = [
     edition: 'دار ابن الجوزي، الطبعة الأولى، ١٤٢٧هـ',
     printing: 'طبعة دار ابن الجوزي',
     roles: ['reasons'],
-    via: 'موقع «الموسوعة القرآنية» (الكتاب رقم ٤٦٠ في قسم «أسباب النزول» منه)',
+    via: 'النص من موقع «الموسوعة القرآنية» (الكتاب رقم ٤٦٠ في قسم «أسباب النزول» منه)، والمجلد والصفحة من «المكتبة الشاملة» (الكتاب رقم ٩٥٥٥٩ فيها، وترقيمه مثل الكتاب المطبوع)',
     note: 'تُذكر الحادثة التي نزلت الآية بسببها، مع حكم المؤلف على صحة روايتها.',
   },
   // The books the method page's standings quote (standings.ts), on their printed pages only, with no role in the

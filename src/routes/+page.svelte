@@ -163,7 +163,7 @@
        wording, and that every sentence has its source; «كيف يعمل تبيان» says the rest. -->
   <div class="first-note">
     <p>
-      يجمع تبيان كلام العلماء في الآية من كتبهم في شرح واحد، بعبارة الذكاء الاصطناعي، ولكل جملة فيه مصدرها: نصّ الكتاب بحروفه.
+      يجمع تبيان كلام العلماء في الآية من كتبهم في شرح واحد، بعبارة الذكاء الاصطناعي، ولكل جملة فيه مصدرها: نصوص الكتب بحروفها.
       <a href="/welcome">كيف يعمل {appNamePlain}<Icon name="forward" /></a>
     </p>
     <button type="button" class="x" onclick={markWelcomed}><Icon name="close" /><span class="sr-only">أغلق هذه الملاحظة</span></button>

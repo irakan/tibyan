@@ -256,7 +256,7 @@
           </div>
         {/if}
 
-        {#if ex.hint}<p class="first-hint"><Icon name="info" /><span>اضغط الجملة لترى نصّ الكتاب</span></p>{/if}
+        {#if ex.hint}<p class="first-hint"><Icon name="info" /><span>اضغط الجملة لترى نصوص الكتب التي أُخذت منها</span></p>{/if}
 
         {#if c.summary.length}<div class="summary"><Prose list={c.summary} lead /></div>{/if}
 

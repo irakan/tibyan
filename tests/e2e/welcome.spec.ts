@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 import { AI_DIFFERENCE } from '../../src/lib/content/ai-difference.ts';
 import { builtVerse } from './helpers.ts';
 
-const NOTE = 'يجمع تبيان كلام العلماء في الآية من كتبهم في شرح واحد، بعبارة الذكاء الاصطناعي، ولكل جملة فيه مصدرها: نصّ الكتاب بحروفه.';
+const NOTE = 'يجمع تبيان كلام العلماء في الآية من كتبهم في شرح واحد، بعبارة الذكاء الاصطناعي، ولكل جملة فيه مصدرها: نصوص الكتب بحروفها.';
 
 test.describe('a first visit', () => {
   test.use({ storageState: { cookies: [], origins: [] } });
@@ -32,7 +32,7 @@ test.describe('a first visit', () => {
     await page.locator('.first-note').getByRole('link', { name: 'كيف يعمل تبيان' }).click();
     await expect(page).toHaveURL(/\/welcome$/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('فهم القرآن آيةً بعد آية، من كتب العلماء.');
-    await expect(page.locator('.wl-p.ink')).toHaveText('الشرح بعبارة الذكاء الاصطناعي، أُخذ من كتب العلماء. اضغط أي جملة لترى نصّ الكتاب الذي أُخذت منه.');
+    await expect(page.locator('.wl-p.ink')).toHaveText('الشرح بعبارة الذكاء الاصطناعي، أُخذ من كتب العلماء. اضغط أي جملة لترى نصوص الكتب التي أُخذت منها.');
     // al-Fatiha 5 in three parts: the verse with its hard words, the first summary sentence, its first two questions
     const demo = page.getByRole('figure', { name: /صفحة آية/ });
     await expect(demo.locator('.wl-verse')).toContainText('۝٥');

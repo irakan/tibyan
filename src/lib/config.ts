@@ -8,7 +8,7 @@ export const siteUrl = 'https://tibyan.tibyan-app.workers.dev';
 export const repoUrl = 'https://github.com/irakan/tibyan';
 export const appTagline = 'فهم القرآن آيةً بعد آية، من كتب العلماء';
 /** the page description and the manifest's (app.html takes it through hooks.server.ts) */
-export const appDescription = 'يجمع ما قاله العلماء في كل آية من كتبهم في شرح واحد بعربية سهلة، صاغه الذكاء الاصطناعي، وتحت كل جملة نصّ الكتاب الذي أُخذت منه.';
+export const appDescription = 'يجمع ما قاله العلماء في كل آية من كتبهم في شرح واحد بعربية سهلة، صاغه الذكاء الاصطناعي، وتحت كل جملة نصوص الكتب التي أُخذت منها.';
 /** The surahs this release explains: 1 to this (al-Fatiha and al-Baqara). The others show that they come later. */
 export const releasedSurahs = 2;
 /** the paper of the two themes (app.css --paper): the browser's bar, the manifest, the icon tiles */

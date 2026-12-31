@@ -2,6 +2,7 @@
 // far faster than component instances, and each word gets an id so highlighting is O(1) (highlight.ts).
 // Taps are handled by one delegated listener per view (data-w = "s:a:p").
 // All Quran text comes from content/quran (D37): `dk` for the flowing view, `g` + the page font for pages.
+import { releasedSurahs } from '../config.ts';
 import { ar, verseRef } from '../text/arabic.ts';
 import type { PageLayout, Surah, Verse, Word } from './types.ts';
 
@@ -148,7 +149,7 @@ export function pageHtml(layout: PageLayout, o: PageOptions): string {
       const key = esc(`${ref.key}:${ref.p}`);
       const [s, a] = ref.key.split(':').map(Number) as [number, number];
       html += w.end
-        ? `<button type="button" class="w n" id="m${key}" data-w="${key}" aria-label="${esc(verseRef(s, a))}، اعرض الشرح">${esc(w.g)}</button>`
+        ? `<button type="button" class="w n" id="m${key}" data-w="${key}" aria-label="${esc(verseRef(s, a))}${s > releasedSurahs ? '، لم يُعدّ الشرح بعد' : '، اعرض الشرح'}">${esc(w.g)}</button>`
         : `<span class="w" id="m${key}" data-w="${key}" aria-hidden="true">${esc(w.g)}</span>`;
       if (!w.end) {
         const t = text.get(ref.key) ?? text.set(ref.key, []).get(ref.key)!;

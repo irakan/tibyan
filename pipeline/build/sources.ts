@@ -352,7 +352,9 @@ if (mainText) console.log(`saadi: ${mainText} groups from al-Luwayhiq's main tex
     }
     const e = await tafsirApp('muyassar', s, 1);
     const cut = e?.text.indexOf('* [التفسير]') ?? -1;
-    if (e && cut > 0) addIntro(s, { id: `muyassar:intro:${s}`, book: 'muyassar', text: e.text.slice(0, cut).trim(), covers: [] });
+    // «تسمية السورة» and «من مقاصد السورة» are in the digital copy only (books.ts via): no edition, no page
+    const unprinted = 'من النسخة الرقمية على موقع QuranEnc، وليس في الكتاب المطبوع';
+    if (e && cut > 0) addIntro(s, { id: `muyassar:intro:${s}`, book: 'muyassar', unprinted, text: e.text.slice(0, cut).trim(), covers: [] });
   }
 }
 

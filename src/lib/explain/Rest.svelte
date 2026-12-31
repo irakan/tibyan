@@ -248,7 +248,7 @@
 {/if}
 
 <p class="report">
-  رأيت في شرح هذه الآية خطأً، أو جملةً لا يقولها نصّ كتابها؟ <a class="jump" href={reportHref} rel="noopener">أبلغ عنه</a>
+  رأيت في شرح هذه الآية خطأً، أو جملةً لا تقولها نصوص كتبها؟ <a class="jump" href={reportHref} rel="noopener">أبلغ عنه</a>
   <span class="aside">(في موقع GitHub، ويحتاج حسابًا فيه)</span>
 </p>
 

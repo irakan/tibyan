@@ -284,6 +284,9 @@ export const Segment = v.object({
   book: v.string(),
   /** the part of the book the text is, when the book is quoted by parts: Ibn 'Uthaymin's «الفوائد» and «التفسير» */
   section: v.optional(v.string()),
+  /** where the text is from when the printed book does not have it (al-Muyassar's surah openings): said in place of the
+   *  edition and its pages wherever the text is quoted */
+  unprinted: v.optional(v.string()),
   text: v.string(),
   vol: v.optional(v.string()),
   page: v.optional(v.number()),

@@ -121,6 +121,19 @@ describe('the explanation model', () => {
     expect(citeLabel(tabari, bookById.get('tabari'), loc.start)).toMatch(/^«جامع البيان عن تأويل آي القرآن» للطبري، المجلد ٥، الصفحة [٠-٩]+$/);
   });
 
+  it('says where a text the printed book does not have is from, in place of a page (al-Muyassar’s surah openings)', () => {
+    const intro = JSON.parse(readFileSync('content/sources/1/intro.json', 'utf8')).segments as Segment[];
+    const opening = intro.find((x) => x.id === 'muyassar:intro:1')!;
+    expect(citeLabel(opening, bookById.get('muyassar'), 0)).toBe('«التفسير الميسر»، من النسخة الرقمية على موقع QuranEnc، وليس في الكتاب المطبوع');
+    // every other quoted text has its print page
+    const unprinted = readdirSync('content/sources', { recursive: true })
+      .filter((f) => String(f).endsWith('.json'))
+      .flatMap((f) =>
+        (JSON.parse(readFileSync(path.join('content/sources', String(f)), 'utf8')).segments as Segment[]).filter((x) => x.unprinted).map((x) => x.id),
+      );
+    expect(unprinted.toSorted()).toEqual(['muyassar:intro:1', 'muyassar:intro:2']);
+  });
+
   it('heads a part of a book by the part’s own name, never a bare «تفسير» that reads as any tafsir', () => {
     expect(blockHeading({ section: 'الفوائد' }, bookById.get('ibn-uthaymin'))).toBe('قسم «الفوائد»');
     expect(blockHeading({ section: 'التفسير' }, bookById.get('ibn-uthaymin-tafsir'))).toBe('قسم «التفسير»');

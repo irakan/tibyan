@@ -71,7 +71,7 @@
 {#snippet block(seg: Segment, from: string)}
   {const book = $derived(bookById.get(seg.book))}
   {const heading = $derived(blockHeading(seg, book))}
-  {const facts = $derived([from, where(seg), covered(seg), minutes(seg) >= 2 ? `قراءة ${minutesCount(minutes(seg))}` : ''].filter(Boolean))}
+  {const facts = $derived([from, seg.unprinted ?? where(seg), covered(seg), minutes(seg) >= 2 ? `قراءة ${minutesCount(minutes(seg))}` : ''].filter(Boolean))}
   <details class="orig-book defer-layout" data-seg={seg.id} open={ex.open[seg.id]} ontoggle={(e) => (ex.open[seg.id] = e.currentTarget.open)}>
     <summary>
       <span class="grow">

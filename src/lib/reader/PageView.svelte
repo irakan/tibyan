@@ -15,6 +15,7 @@
   import { parseKey, surahInfo } from '../quran/surahs.ts';
   import { PAGES, type Word } from '../quran/types.ts';
   import { contentReady } from '../ready.ts';
+  import { releasedSurahs } from '../config.ts';
   import { settings } from '../settings.svelte.ts';
   import { ar, verseRef } from '../text/arabic.ts';
 
@@ -246,7 +247,10 @@
     <div class="pv-bar" role="group" aria-label="الآية المختارة">
       <span class="grow">{verseRef(chosen.s, chosen.a)}</span>
       <button type="button" class="pv-act" onclick={() => onplay(chosen.s, chosen.a)}><Icon name="play" /><span>استمع</span></button>
-      <a class="pv-act" href="/{chosen.s}/{chosen.a}" onclick={open}><span>اعرض الشرح</span><Icon name="forward" /></a>
+      <!-- a surah not explained yet: its verse's page, which says so (as the flow view's links do) -->
+      <a class="pv-act" href="/{chosen.s}/{chosen.a}" onclick={open}>
+        <span>{chosen.s > releasedSurahs ? 'صفحة الآية' : 'اعرض الشرح'}</span><Icon name="forward" />
+      </a>
     </div>
   {/if}
 </div>

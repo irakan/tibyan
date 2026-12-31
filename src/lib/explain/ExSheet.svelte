@@ -327,7 +327,7 @@
     {#each list as cite, i (i)}
       {const q = $derived(quoteOf(cite))}
       {const first = $derived(firsts.has(cite))}
-      {const ed = $derived(first ? (q.book?.printing ?? '') : '')}
+      {const ed = $derived(q.seg?.unprinted ?? (first ? (q.book?.printing ?? '') : ''))}
       <li>
         <blockquote class="quote"><BookText text={q.text} takhrij={q.takhrij ? [{ start: 0, end: q.text.length }] : []} /></blockquote>
         <!-- «جامع البيان عن تأويل آي القرآن» للطبري, then «المجلد ٥، الصفحة ٣٨٦» on its own line (a long name wraps

@@ -13,6 +13,7 @@
   import { loadMeta, loadSurah } from '../quran/data.ts';
   import { parseKey, surahInfo } from '../quran/surahs.ts';
   import type { Meta } from '../quran/types.ts';
+  import { releasedSurahs } from '../config.ts';
   import { settings } from '../settings.svelte.ts';
   import { ar } from '../text/arabic.ts';
   import { readExplained, readPosition, savePosition } from '../user/position.ts';
@@ -50,11 +51,13 @@
     if (settings.view === 'flow') flowS = s;
   });
 
-  // The one-time hint (UX 15, 16): until a first explanation is opened from the reader.
+  // The one-time hint (UX 15, 16): until a first explanation is opened from the reader. It speaks of the explanation and
+  // the hard words, so it shows only in a surah that has them.
   const HINT = 'tibyan:hint-reader';
   let hint = $state(false);
+  const hintHere = $derived(hint && s <= releasedSurahs);
   function hintSeen() {
-    if (!hint) return;
+    if (!hintHere) return;
     hint = false;
     try {
       localStorage.setItem(HINT, '1');
@@ -210,7 +213,7 @@
   {/if}
 {/snippet}
 {#snippet hintBox()}
-  {#if hint}
+  {#if hintHere}
     <p class="r-hint">
       <Icon name="info" /><span>
         {settings.view === 'page' ? 'اضغط كلمة لتختار آيتها، ثم افتح شرحها.' : 'اضغط الآية لترى شرحها.'} الكلمات الصعبة تُشرح في صفحة الآية.

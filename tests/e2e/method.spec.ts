@@ -4,6 +4,7 @@ import { expect, test } from '@playwright/test';
 import { AI_DIFFERENCE } from '../../src/lib/content/ai-difference.ts';
 import { books } from '../../src/lib/content/books.ts';
 import { repoUrl } from '../../src/lib/config.ts';
+import { sectsProof } from '../../src/lib/content/standings.ts';
 
 const his = books.filter((b) => b.group === 'samarrai');
 // the text source most of them share is said once; the others say their own with their title
@@ -45,12 +46,22 @@ test('al-Samarra’i’s books are one entry, last, with what they are used for 
   await expect(entry).toBeInViewport();
 });
 
-test('the creed rule keeps its rule and says who it means, but names none of those scholars (D74, app-text B2)', async ({ page }) => {
+test('the creed rule keeps its rule and says who it means, with its proof, but names none of those scholars (D74, app-text B2)', async ({ page }) => {
   await page.goto('/method');
   // as read, not as the source wraps it
-  const rule = (await page.locator('.rules li', { hasText: 'لا يُسمّى في الشرح' }).textContent())!.replaceAll(/\s+/g, ' ');
-  expect(rule).toContain('(فِرَقٌ خالفت السلفَ في صفات الله)');
+  const item = page.locator('.rules li', { hasText: 'لا يُسمّى في الشرح' });
+  const rule = (await item.textContent())!.replaceAll(/\s+/g, ' ');
+  expect(rule).toContain('وهي فِرَقٌ خالفت السلفَ في صفات الله');
   expect(rule).toContain('لا يُستعمل في الشرح');
+  // the sects named with their refutation, and a book's author's own words kept: what the content does
+  expect(rule).toContain('فمع ردّ علماء أهل السنة عليه');
+  expect(rule).toContain('إلا ما قاله مؤلف الكتاب نفسه بكلامه');
+  // Ibn 'Uthaymin's words on the three sects, each with its book and page
+  await expect(item.locator('figure.standing blockquote')).toHaveText(sectsProof.map((s) => `«${s.quote}»`));
+  await expect(item.locator('figure.standing .src')).toHaveText([
+    'ابن عثيمين، «شرح العقيدة الواسطية»، المجلد ١، الصفحة ٥٣',
+    'ابن عثيمين، «شرح العقيدة الواسطية»، المجلد ٢، الصفحة ٦٥',
+  ]);
   const text = (await page.locator('main').textContent())!;
   for (const name of ['ابن عاشور', 'أبي حيان', 'الجرجاني', 'الزركشي', 'السيوطي', 'الآلوسي']) expect(text).not.toContain(name);
 });
