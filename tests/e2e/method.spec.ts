@@ -1,7 +1,7 @@
 // «كيف كُتب الشرح» (D18a): the books from books.ts, al-Samarra'i's as one entry with what is left out of them (D72),
 // and the creed rule naming the excluded authors of rhetoric and tafsir (D74).
 import { expect, test } from '@playwright/test';
-import { AI_DIFFERENCE } from '../../src/lib/content/ai-line.ts';
+import { AI_DIFFERENCE } from '../../src/lib/content/ai-difference.ts';
 import { books } from '../../src/lib/content/books.ts';
 import { repoUrl } from '../../src/lib/config.ts';
 

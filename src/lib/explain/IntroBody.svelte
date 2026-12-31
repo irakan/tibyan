@@ -4,6 +4,7 @@
   import Icon from '../components/Icon.svelte';
   import { jump } from './fold.ts';
   import Points from './Points.svelte';
+  import { settled } from '../settled.svelte.ts';
   import { provideExplain, type Explain } from './state.svelte.ts';
 
   let { ex, label }: { ex: Explain; label: string } = $props();
@@ -27,6 +28,12 @@
     else document.getElementById('in-title')?.focus({ preventScroll: true });
     contentReady();
   });
+  /** the sheet's code, asked for when the first card opens, and the return note's, when it is first shown: on a
+   *  yes or no, so a second card or a new note does not draw them again */
+  const sheetOpen = $derived(ex.cards.length > 0);
+  const floatShown = $derived(!!(ex.returnTo || ex.toast));
+  const sheetCode = settled(() => (sheetOpen ? import('./ExSheet.svelte') : null));
+  const floatCode = settled(() => (floatShown ? import('./Float.svelte') : null));
 </script>
 
 {#if ex.content}
@@ -44,11 +51,11 @@
   </div>
 {/if}
 
-{#if ex.cards.length}
-  {#await import('./ExSheet.svelte') then { default: ExSheet }}<ExSheet />{/await}
+{#if ex.cards.length && sheetCode.current.done}
+  {const ExSheet = $derived(sheetCode.current.value.default)}<ExSheet />
 {/if}
-{#if ex.returnTo || ex.toast}
-  {#await import('./Float.svelte') then { default: Float }}<Float />{/await}
+{#if (ex.returnTo || ex.toast) && floatCode.current.done}
+  {const Float = $derived(floatCode.current.value.default)}<Float />
 {/if}
 
 {#if ex.segments.length}

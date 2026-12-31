@@ -5,19 +5,19 @@
   import { parseTokens } from '../content/tokens.ts';
   import { loadSurah } from '../quran/data.ts';
   import type { Device } from '../content/devices.ts';
+  import { settled } from '../settled.svelte.ts';
 
   let { device }: { device: Device } = $props();
   const surahs = $derived([...new Set(parseTokens(device.plain).flatMap((t) => (t.kind === 'quran' ? [t.s] : [])))]);
   const ready = $derived(Promise.all(surahs.map((s) => loadSurah(s))));
+  const got = settled(() => ready);
 </script>
 
-{#await ready}
+{#if got.current.done || got.current.failed}
+  <p class="plain"><Rich text={device.plain} plain /></p>
+{:else}
   <p class="plain" aria-busy="true"></p>
-{:then}
-  <p class="plain"><Rich text={device.plain} plain /></p>
-{:catch}
-  <p class="plain"><Rich text={device.plain} plain /></p>
-{/await}
+{/if}
 
 <style>
   .plain {

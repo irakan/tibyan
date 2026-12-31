@@ -14,6 +14,7 @@
   import type { Surah, Verse } from '../quran/types.ts';
   import { ar, versesCount } from '../text/arabic.ts';
   import Icon from '../components/Icon.svelte';
+  import { settled } from '../settled.svelte.ts';
 
   let {
     s,
@@ -47,6 +48,9 @@
   }
   let attempt = $state(0);
   const job = $derived((void attempt, load(s)));
+  const got = settled(() => job);
+  /** the error message's code, fetched only when it is needed: no screen pays for it up front */
+  const errorCode = settled(() => (got.current.failed ? import('../components/LoadError.svelte') : null));
 
   // Page sections are filled when needed (the first screen, a verse brought into view, a scroll nearby) and
   // otherwise when the browser is idle: al-Baqara's 6,000 words are never parsed in one go.
@@ -166,11 +170,8 @@
 </script>
 
 <div class="flow-root" bind:this={root}>
-  {#await job}
-    <div class="loading" aria-busy="true" aria-label="جارٍ تحميل السورة">
-      {#each [92, 100, 96, 100, 70] as w, i (i)}<div class="bar" style="inline-size: {w}%"></div>{/each}
-    </div>
-  {:then { pages: list, basmala }}
+  {#if got.current.done}
+    {const { pages: list, basmala } = $derived(got.current.value)}
     <header class="surah-head">
       <h1>سورة {info.name}</h1>
       <p class="surah-meta">{info.type}<span class="sep">{' · '}</span>{versesCount(info.verses)}</p>
@@ -193,12 +194,21 @@
       {/if}
       <p class="eyebrow">نهاية سورة {info.name}</p>
     </footer>
-  {:catch err}
-    <!-- loaded only when needed: no screen pays for its error message up front -->
-    {#await import('../components/LoadError.svelte') then { default: LoadError }}
-      <LoadError {err} offline="هذه السورة غير محفوظة على الجهاز، وتحتاج إلى اتصال." failed="تعذّرت قراءة بيانات السورة." onretry={() => attempt++} />
-    {/await}
-  {/await}
+  {:else if got.current.failed}
+    {#if errorCode.current.done}
+      {const LoadError = $derived(errorCode.current.value.default)}
+      <LoadError
+        err={got.current.error}
+        offline="هذه السورة غير محفوظة على الجهاز، وتحتاج إلى اتصال."
+        failed="تعذّرت قراءة بيانات السورة."
+        onretry={() => attempt++}
+      />
+    {/if}
+  {:else}
+    <div class="loading" aria-busy="true" aria-label="جارٍ تحميل السورة">
+      {#each [92, 100, 96, 100, 70] as w, i (i)}<div class="bar" style="inline-size: {w}%"></div>{/each}
+    </div>
+  {/if}
 </div>
 
 <style>

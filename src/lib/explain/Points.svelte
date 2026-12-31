@@ -25,6 +25,7 @@
   import Prose from './Prose.svelte';
   import Rich from './Rich.svelte';
   import SrcLine from './SrcLine.svelte';
+  import { settled } from '../settled.svelte.ts';
   import { useExplain } from './state.svelte.ts';
 
   let {
@@ -41,6 +42,8 @@
   } = $props();
   const ex = useExplain();
   const shown = $derived(order(list));
+  /** the devices' code, asked for when one of these points names a device */
+  const devicesCode = settled(() => (list.some((p) => p.device?.length) ? import('./Devices.svelte') : null));
 
   /** what a closed question says under it: a reason's tag follows al-Muharrar's verdict (glance.ts reasonTag) */
   function tag(p: Point): string {
@@ -275,7 +278,7 @@
   {/if}
   {#if p.device?.length}
     {const ids = $derived(p.device)}
-    {#await import('./Devices.svelte') then { default: Devices }}<Devices {ids} />{/await}
+    {#if devicesCode.current.done}{const Devices = $derived(devicesCode.current.value.default)}<Devices {ids} />{/if}
   {/if}
   {#if xp && xp !== 'unnamed'}{@render explainer(xp)}{/if}
   {#if pointSentences(p).length}

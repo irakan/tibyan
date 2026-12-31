@@ -1,7 +1,7 @@
 // A first visit goes straight to home, which shows a one-line note until it is closed or «كيف يعمل تبيان» is opened.
 // «كيف يعمل تبيان» is two short screens, opened only when asked for, from home and settings.
 import { expect, test } from '@playwright/test';
-import { AI_DIFFERENCE } from '../../src/lib/content/ai-line.ts';
+import { AI_DIFFERENCE } from '../../src/lib/content/ai-difference.ts';
 import { builtVerse } from './helpers.ts';
 
 const NOTE = 'يجمع تبيان كلام العلماء في الآية من كتبهم في شرح واحد، بعبارة الذكاء الاصطناعي، ولكل جملة فيه مصدرها: نصّ الكتاب بحروفه.';

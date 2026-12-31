@@ -6,6 +6,7 @@
   import { page } from '$app/state';
   import { onMount, untrack } from 'svelte';
   import { afterContent, quranFontSwap } from '#lib/ready.ts';
+  import { settled } from '#lib/settled.svelte.ts';
 
   let { children } = $props();
   const s = $derived(Number(page.params.s));
@@ -18,6 +19,7 @@
   // is up (when idle), so they never compete with it.
   let reader = $state<Promise<typeof import('#lib/reader/Reader.svelte')> | null>(null);
   const loadReader = () => (reader ??= import('#lib/reader/Reader.svelte'));
+  const readerCode = settled(() => reader);
   if (untrack(() => !panelOpen)) loadReader();
   $effect(() => {
     if (!panelOpen) loadReader();
@@ -42,8 +44,8 @@
   <!-- the open explanation covers the reader: hidden, so out of reach for keys and screen readers too (a
        recitation's controls excepted, from 1100 px) -->
   <div class="main-col">
-    {#if reader}
-      {#await reader then { default: Reader }}<Reader {s} {a} {panelOpen} {wide} />{/await}
+    {#if readerCode.current.done}
+      {const Reader = $derived(readerCode.current.value.default)}<Reader {s} {a} {panelOpen} {wide} />
     {/if}
   </div>
   {#if panelOpen}

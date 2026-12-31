@@ -6,7 +6,7 @@
   // Nothing already drawn moves: all of it comes below, or is fixed to the screen.
   // Phones: one column, with the bottom bar. From 820 px: the explanation at 560 and the contents at 220. From
   // 1100 px: the verse in its own column (sticky, 24 px), the explanation, the contents following the scroll.
-  import { onMount, tick } from 'svelte';
+  import { onMount } from 'svelte';
   import Icon from '../components/Icon.svelte';
   import { AI_LINE } from '../content/ai-line.ts';
   import { releasedSurahs } from '../config.ts';
@@ -18,6 +18,7 @@
   import { ar } from '../text/arabic.ts';
   import Prose from './Prose.svelte';
   import SentenceView from './Sentence.svelte';
+  import { settled } from '../settled.svelte.ts';
   import { highlighter, provideExplain, type Explain } from './state.svelte.ts';
   import { hardWordRuns } from './text.ts';
 
@@ -65,6 +66,9 @@
   let later = $state<typeof import('./later.ts') | null>(null);
   /** from 820 px, the contents beside the explanation */
   let wide = $state(false);
+  /** the sheet's code, and what its cards quote, asked for when the first card opens; kept while it is closed */
+  const sheetOpen = $derived(ex.cards.length > 0);
+  const sheetCode = settled(() => (sheetOpen ? Promise.all([import('./ExSheet.svelte'), ex.more()]) : null));
   /** the bookmark, read once the user's data is in (IndexedDB is not first-load) */
   let user = $state<typeof import('../user/progress.svelte.ts') | null>(null);
   const saved = $derived(!!user?.bookmarks.has(key));
@@ -137,21 +141,10 @@
     e.preventDefault();
     onclose();
   }
-  /** «إلى آخر الشرح»: to «فهمتُها», which comes with the sections after the first frame */
+  /** «إلى آخر الشرح»: its work comes with the sections' code (later.ts → to-end.ts) */
   async function toEnd(e: MouseEvent) {
     e.preventDefault();
-    await ex.restCode;
-    await tick();
-    // «فهمتُها» comes a moment after the sections: wait for it (a second at most)
-    const found = (n: number): Promise<HTMLElement | null> => {
-      const at = document.getElementById('done');
-      return at || !n ? Promise.resolve(at) : new Promise((r) => setTimeout(() => r(found(n - 1)), 50));
-    };
-    const el = await found(20);
-    if (!el) return;
-    el.focus({ preventScroll: true });
-    const { bringIntoView } = await import('./view.ts');
-    await bringIntoView(el, 'start');
+    (await import('./later.ts')).toEnd(ex);
   }
   function word(run: [number, number], from: Element) {
     ex.show({ kind: 'word', run }, from);
@@ -306,8 +299,8 @@
   <p class="sr-only" role="status">{ex.toast?.text ?? ''}</p>
 </div>
 
-{#if ex.cards.length}
-  {#await Promise.all([import('./ExSheet.svelte'), ex.more()]) then [{ default: ExSheet }]}<ExSheet />{/await}
+{#if ex.cards.length && sheetCode.current.done}
+  {const ExSheet = $derived(sheetCode.current.value[0].default)}<ExSheet />
 {/if}
 
 <style>

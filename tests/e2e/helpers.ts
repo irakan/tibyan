@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page, type Route } from '@playwright/test';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { gzipSync } from 'node:zlib';
 
 /** The content the tests' build serves (the fixtures laid over content/). */
 export const builtContent = path.resolve(import.meta.dirname, '..', '..', 'build-test', 'content');
@@ -246,4 +247,64 @@ export function bookHolderView(): { s: number; a: number; point: string } {
     if (i >= 0) return { s, a, point: `p${i}` };
   }
   throw new Error('no view held by «التفسير الميسر» in the build');
+}
+
+/**
+ * The main screens whose first load is held under 60 KB of JavaScript and 20 KB of CSS (ADR 0021), each with what
+ * shows its main content: checked on every push (first-load.spec.ts) and timed locally (budgets.spec.ts).
+ */
+export function mainScreens(): { name: string; url: string; ready: string; quranFont: boolean }[] {
+  const long = longVerse();
+  return [
+    { name: 'home', url: '/', ready: '.list .srow', quranFont: false },
+    { name: 'reader (al-Baqara)', url: '/2', ready: '.flow-root .text .w', quranFont: true },
+    { name: 'explanation (2:255)', url: '/2/255', ready: '.panel .verse', quranFont: true },
+    // a long verse, folded to its questions (D68): its layout must hold as the folded sections arrive
+    { name: `long explanation (${long.s}:${long.a})`, url: `/${long.s}/${long.a}`, ready: '.panel .verse', quranFont: true },
+    { name: 'index', url: '/fihris', ready: '.fihris .f-row', quranFont: false },
+  ];
+}
+
+/** Records, in the page, the first frame in which each selector is present (`window.tibyanReady`). */
+export async function watchReady(page: Page, selectors: string[]): Promise<void> {
+  await page.addInitScript((list: string[]) => {
+    const ready: Record<string, number> = {};
+    (window as unknown as { tibyanReady: Record<string, number> }).tibyanReady = ready;
+    const poll = () => {
+      for (const sel of list) if (!(sel in ready) && document.querySelector(sel)) ready[sel] = performance.now();
+      if (Object.keys(ready).length < list.length && performance.now() < 15_000) requestAnimationFrame(poll);
+    };
+    requestAnimationFrame(poll);
+  }, selectors);
+}
+
+/** When `selector` first appeared (ms since navigation), as watchReady saw it; now if it was not watched. */
+export function readyAt(page: Page, selector: string): Promise<number> {
+  return page.evaluate((sel) => (window as unknown as { tibyanReady?: Record<string, number> }).tibyanReady?.[sel] ?? performance.now(), selector);
+}
+
+/**
+ * The gzip bytes of the JavaScript and CSS a page fetched before `until` (ms since navigation): what it needed to
+ * show its main content. Read from the build's own files, so it does not depend on the network: the same files are
+ * fetched before the content on a fast machine and a throttled phone.
+ */
+export async function firstLoadBytes(page: Page, until: number): Promise<{ js: number; css: number }> {
+  const buildDir = path.resolve(import.meta.dirname, '..', '..', 'build-test');
+  const urls = await page.evaluate(
+    (t) =>
+      performance
+        .getEntriesByType('resource')
+        .filter((e) => e.startTime <= t)
+        .map((e) => new URL(e.name).pathname),
+    until,
+  );
+  let js = 0;
+  let css = 0;
+  for (const u of new Set(urls)) {
+    if (!/\.(js|css)$/.test(u) || u === '/service-worker.js') continue;
+    const size = gzipSync(readFileSync(path.join(buildDir, u)), { level: 9 }).length;
+    if (u.endsWith('.js')) js += size;
+    else css += size;
+  }
+  return { js, css };
 }

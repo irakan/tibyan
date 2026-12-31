@@ -29,6 +29,7 @@
   import { surahInfo } from '#lib/quran/surahs.ts';
   import { ar, counted, versesCount } from '#lib/text/arabic.ts';
   import { normaliseLoose } from '#lib/text/normalise.ts';
+  import { settled } from '#lib/settled.svelte.ts';
 
   type By = 'q' | 'device' | 'list' | 'cards';
   type Sec = 'all' | 'p' | 'l' | 'e';
@@ -266,6 +267,12 @@
         ? { href: listAddress(null), label: 'الفهرس' }
         : { href: '/', label: 'الرئيسية' },
   );
+  /** the devices' and the lists' code, asked for when their tab is first shown: on a yes or no, so moving between
+   *  the lists and the cards keeps the lists drawn */
+  const devicesShown = $derived(by === 'device' && !!counts);
+  const listsShown = $derived(by === 'list' || by === 'cards');
+  const devicesCode = settled(() => (devicesShown ? import('#lib/fihris/Devices.svelte') : null));
+  const listsCode = settled(() => (listsShown ? import('#lib/fihris/Lists.svelte') : null));
 </script>
 
 <svelte:head><title>الفهرس · {appName}</title></svelte:head>
@@ -308,25 +315,27 @@
     </div>
   {:else if by === 'device'}
     {#if counts}
-      {#await import('#lib/fihris/Devices.svelte') then { default: Devices }}
+      {#if devicesCode.current.done}
+        {const Devices = $derived(devicesCode.current.value.default)}
         <Devices counts={counts.devices} open={group} onopen={opened} />
-      {/await}
+      {/if}
     {:else}
       {@render waiting()}
     {/if}
   {:else if by === 'list' || by === 'cards'}
-    {#await import('#lib/fihris/Lists.svelte')}
-      {@render waiting()}
-    {:then { default: Lists }}
+    {#if listsCode.current.done}
+      {const Lists = $derived(listsCode.current.value.default)}
       <Lists cards={by === 'cards'} open={group} group={lgroup} href={listAddress} onopen={(g) => ((lgroup = g), keep())} />
-    {/await}
+    {:else}
+      {@render waiting()}
+    {/if}
   {:else}
     <label class="field f-filter">
       <Icon name="search" />
       <input
         type="search"
-        bind:value={query}
-        oninput={typed}
+        value={query}
+        oninput={(e) => ((query = e.currentTarget.value), typed())}
         placeholder={s ? `ابحث في أسئلة سورة ${name(s)}` : 'ابحث في الأسئلة'}
         aria-label={s ? `ابحث في أسئلة سورة ${name(s)}` : 'ابحث في الأسئلة'}
         enterkeyhint="search"

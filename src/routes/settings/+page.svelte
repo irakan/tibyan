@@ -218,7 +218,7 @@
     <h2 id="s-open">الشرح</h2>
     <label class="check">
       <span class="grow">افتح الكل دائمًا<small>تُعرض أجوبة الأسئلة في الآيات الطويلة مفتوحةً كلها، لا الأسئلة وحدها</small></span>
-      <input type="checkbox" bind:checked={settings.openAll} />
+      <input type="checkbox" checked={settings.openAll} onchange={(e) => (settings.openAll = e.currentTarget.checked)} />
     </label>
   </section>
 
@@ -226,8 +226,8 @@
     <h2 id="s-recite">التلاوة</h2>
     <label class="field select">
       <span class="lbl">القارئ</span>
-      <select value={settings.reciter} onchange={(e) => void player.setReciter(Number(e.currentTarget.value))}>
-        {#each player.reciters as r (r.id)}<option value={r.id}>{r.name}</option>{/each}
+      <select onchange={(e) => void player.setReciter(Number(e.currentTarget.value))}>
+        {#each player.reciters as r (r.id)}<option value={String(r.id)} selected={r.id === settings.reciter}>{r.name}</option>{/each}
       </select>
       <Icon name="down" />
     </label>
@@ -237,7 +237,7 @@
     </div>
     <label class="check">
       <span class="grow">متابعة التلاوة<small>يتحرك النص وتُقلَّب الصفحات مع التلاوة</small></span>
-      <input type="checkbox" bind:checked={settings.follow} />
+      <input type="checkbox" checked={settings.follow} onchange={(e) => (settings.follow = e.currentTarget.checked)} />
     </label>
   </section>
 

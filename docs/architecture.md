@@ -132,8 +132,8 @@ flowchart LR
 ```
 
 - No accounts and no analytics: what the reader saves never leaves the device.
-- The first load of each main screen stays under 60 KB of compressed JavaScript; the browser tests hold it there
-  (`tests/e2e/budgets.spec.ts`).
+- The first load of each main screen stays under 60 KB of compressed JavaScript; a browser test counts it on every
+  push (`tests/e2e/first-load.spec.ts`), and [ADR 0021](adr/0021-under-60-kb-of-javascript.md) says how it is kept.
 - The hosting rules (which paths get the app, which get a real 404, the headers) are in [hosting.md](hosting.md).
 
 ## What must never happen

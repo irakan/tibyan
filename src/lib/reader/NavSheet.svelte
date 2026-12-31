@@ -41,7 +41,14 @@
 </div>
 
 {#if tab === 'surah'}
-  <input class="filter" type="search" placeholder="ابحث باسم السورة أو رقمها" bind:value={filter} aria-label="ابحث عن سورة" />
+  <input
+    class="filter"
+    type="search"
+    placeholder="ابحث باسم السورة أو رقمها"
+    value={filter}
+    oninput={(e) => (filter = e.currentTarget.value)}
+    aria-label="ابحث عن سورة"
+  />
   <ul class="list">
     {#each shown as x (x.s)}
       <li>
@@ -71,7 +78,7 @@
   >
     <label for="page-no">رقم الصفحة (١–٦٠٤)</label>
     <div class="page-row">
-      <input id="page-no" inputmode="numeric" bind:value={pageNo} autocomplete="off" />
+      <input id="page-no" inputmode="numeric" value={pageNo} oninput={(e) => (pageNo = e.currentTarget.value)} autocomplete="off" />
       <button type="submit" class="btn primary">انتقل</button>
     </div>
   </form>

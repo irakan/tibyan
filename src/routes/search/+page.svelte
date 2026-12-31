@@ -179,8 +179,8 @@
       <Icon name="search" />
       <input
         bind:this={input}
-        bind:value={query}
-        {oninput}
+        value={query}
+        oninput={(e) => ((query = e.currentTarget.value), oninput())}
         type="search"
         enterkeyhint="search"
         placeholder="كلمة من آية أو من الشرح، أو «البقرة ٥»"

@@ -1,18 +1,15 @@
 // Performance budgets (docs/spec.md «Quality bar», ADR 0021) on a throttled mid-range
 // phone: Lighthouse's mobile profile, 4× CPU slowdown, 150 ms round trip, 1.6 Mbps down. Chromium only (CDP).
 //
-// - First visit (no service worker, empty cache): first-load JS ≤ 60 KB gzip and CSS ≤ 20 KB gzip, counted as
-//   what the page fetched before its main content was on screen (what is fetched later, when idle, is not
-//   first-load); CLS ≤ 0.02; LCP is printed, and must be ≤ 2.5 s where the page needs no Quran font.
+// - First visit (no service worker, empty cache): CLS ≤ 0.02; LCP is printed, and must be ≤ 2.5 s where the page
+//   needs no Quran font. Its bytes (first-load JS ≤ 60 KB gzip, CSS ≤ 20 KB) are printed here too, and checked on
+//   every push by first-load.spec.ts, as they do not depend on the machine.
 // - Repeat visit (the installed app: service worker and precache): LCP ≤ 1.8 s, CLS ≤ 0.02.
 // - Interactions: the worst tap → next paint ≤ 100 ms; recitation highlighting: no long animation frames.
 //   Measured without a Playwright trace, which runs in the page and would be counted as the app's work.
 // The numbers are printed ("[budget] …") for the report.
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
-import { gzipSync } from 'node:zlib';
-import { fulfillAudio, longVerse, silentWav } from './helpers.ts';
+import { firstLoadBytes, fulfillAudio, mainScreens, silentWav } from './helpers.ts';
 
 test.skip(({ browserName }) => browserName !== 'chromium', 'CDP throttling is Chromium-only');
 // One retry: on a busy machine a single frame can stall for reasons that are not the app's (no script, no
@@ -22,7 +19,6 @@ test.describe.configure({ timeout: 180_000, retries: 1 });
 // own long frames (they were: 8–13 frames of 50–500 ms during recitation, none without the trace).
 test.use({ trace: 'off' });
 
-const buildDir = path.resolve(import.meta.dirname, '..', '..', 'build-test');
 const phone = { viewport: { width: 412, height: 823 }, deviceScaleFactor: 2.625, isMobile: true, hasTouch: true };
 
 async function throttle(page: Page) {
@@ -96,37 +92,9 @@ async function phoneContext(browser: Browser, serviceWorkers: 'allow' | 'block')
 }
 const perf = (page: Page) => page.evaluate(() => (window as unknown as { tibyanPerf: Perf }).tibyanPerf);
 
-/** gzip bytes of the JS and CSS fetched before `until` (ms since navigation), read from the build. */
-async function firstLoad(page: Page, until: number) {
-  const urls = await page.evaluate(
-    (t) =>
-      performance
-        .getEntriesByType('resource')
-        .filter((e) => e.startTime <= t)
-        .map((e) => new URL(e.name).pathname),
-    until,
-  );
-  let js = 0;
-  let css = 0;
-  for (const u of new Set(urls)) {
-    if (!/\.(js|css)$/.test(u) || u === '/service-worker.js') continue;
-    const size = gzipSync(readFileSync(path.join(buildDir, u)), { level: 9 }).length;
-    if (u.endsWith('.js')) js += size;
-    else css += size;
-  }
-  return { js, css };
-}
 const kb = (n: number) => (n / 1024).toFixed(1);
 
-const long = longVerse();
-const pages = [
-  { name: 'home', url: '/', ready: '.list .srow', quranFont: false },
-  { name: 'reader (al-Baqara)', url: '/2', ready: '.flow-root .text .w', quranFont: true },
-  { name: 'explanation (2:255)', url: '/2/255', ready: '.panel .verse', quranFont: true },
-  // a long verse, folded to its questions (D68): its layout must hold as the folded sections arrive
-  { name: `long explanation (${long.s}:${long.a})`, url: `/${long.s}/${long.a}`, ready: '.panel .verse', quranFont: true },
-  { name: 'index', url: '/fihris', ready: '.fihris .f-row', quranFont: false },
-];
+const pages = mainScreens();
 
 for (const p of pages) {
   test(`budget: ${p.name}`, async ({ browser }) => {
@@ -143,7 +111,7 @@ for (const p of pages) {
     }, p.ready);
     await page.waitForTimeout(1000);
     const first = await perf(page);
-    const bytes = await firstLoad(page, readyAt);
+    const bytes = await firstLoadBytes(page, readyAt);
     await cold.close();
 
     // repeat visit, as the installed app: service worker active, precache filled
@@ -165,8 +133,6 @@ for (const p of pages) {
       `[budget] ${p.name}: LCP first visit ${Math.round(first.lcp)} ms, repeat ${Math.round(repeat.lcp)} ms; ` +
         `CLS ${first.cls.toFixed(3)} / ${repeat.cls.toFixed(3)}; first-load JS ${kb(bytes.js)} KB gz, CSS ${kb(bytes.css)} KB gz`,
     );
-    expect.soft(bytes.js, 'first-load JS (gzip)').toBeLessThanOrEqual(60 * 1024);
-    expect.soft(bytes.css, 'first-load CSS (gzip)').toBeLessThanOrEqual(20 * 1024);
     expect.soft(first.cls, 'CLS, first visit').toBeLessThanOrEqual(0.02);
     expect.soft(repeat.cls, 'CLS, repeat visit').toBeLessThanOrEqual(0.02);
     expect.soft(repeat.lcp, 'LCP, repeat visit').toBeLessThanOrEqual(1800);

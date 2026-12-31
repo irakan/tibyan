@@ -19,6 +19,7 @@
   import FlowView from './FlowView.svelte';
   import { moveExplanation, moveReader, openExplanation } from './nav.ts';
   import { afterContent, afterPaint } from '../ready.ts';
+  import { settled } from '../settled.svelte.ts';
 
   // Kept off the first load (JS budget), fetched when the browser is idle and drawn on first use.
   const later = {
@@ -35,6 +36,11 @@
   /** the verse at the top of the screen (flowing) or the first verse of the page (page view) */
   let topA = $state(1);
   let navOpen = $state(false);
+  // each lazy part's code, asked for when its part is first shown (settled.svelte.ts)
+  const pageCode = settled(() => (settings.view === 'page' ? later.page() : null));
+  const sideCode = settled(() => (wide && settings.view === 'flow' ? later.side() : null));
+  const playerCode = settled(() => (player.active ? later.player() : null));
+  const navCode = settled(() => (navOpen ? later.nav() : null));
   let meta = $state<Meta | null>(null);
   // The flowing view stays mounted, hidden, in page view, so switching back is instant (re-rendering a long
   // surah is the slowest thing the reader can do); a page turn into another surah drops it instead of
@@ -231,23 +237,24 @@
       {/if}
       {#if settings.view === 'page'}
         <div class="page-hint">{@render hintBox()}</div>
-        {#await later.page() then { default: PageView }}
+        {#if pageCode.current.done}
+          {const PageView = $derived(pageCode.current.value.default)}
           <PageView bind:page={pageNo} {s} {wide} onverse={openVerse} onplay={(vs, va) => player.playFrom(vs, va)} {onturn} />
-        {/await}
+        {/if}
       {/if}
     </main>
     {#if wide && settings.view === 'flow'}
-      {#await later.side() then { default: ReaderSide }}<ReaderSide {s} />{/await}
+      {#if sideCode.current.done}{const ReaderSide = $derived(sideCode.current.value.default)}<ReaderSide {s} />{/if}
     {/if}
   </div>
 
   {#if player.active}
-    {#await later.player() then { default: PlayerBar }}<PlayerBar fallback={() => ({ s, a: topA })} />{/await}
+    {#if playerCode.current.done}{const PlayerBar = $derived(playerCode.current.value.default)}<PlayerBar fallback={() => ({ s, a: topA })} />{/if}
   {/if}
 </div>
 
 <Sheet bind:open={navOpen} title="انتقل إلى">
-  {#await later.nav() then { default: NavSheet }}<NavSheet current={s} ongo={navTo} />{/await}
+  {#if navCode.current.done}{const NavSheet = $derived(navCode.current.value.default)}<NavSheet current={s} ongo={navTo} />{/if}
 </Sheet>
 
 <style>

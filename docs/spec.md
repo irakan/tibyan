@@ -87,7 +87,7 @@ Content is served from `/content/…` and cached by the service worker.
 
 ## Quality bar (D40)
 
-**Budgets**, checked by the browser tests (`tests/e2e/budgets.spec.ts`) on a throttled mid-range phone profile. CI skips the timing budgets, because shared machines are too noisy to time:
+**Budgets**, checked by the browser tests (`tests/e2e/budgets.spec.ts`) on a throttled mid-range phone profile. CI skips the timing budgets, because shared machines are too noisy to time; the bytes do not depend on the machine, so CI checks them on every push (`tests/e2e/first-load.spec.ts`):
 - LCP ≤ 1.8 s on a repeat visit (the installed app)
 - INP ≤ 100 ms
 - CLS ≤ 0.02

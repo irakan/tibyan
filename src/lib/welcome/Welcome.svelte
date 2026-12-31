@@ -9,7 +9,8 @@
   import Icon from '../components/Icon.svelte';
   import Logo from '../components/Logo.svelte';
   import QText from '../components/QText.svelte';
-  import { AI_DIFFERENCE, AI_LINE } from '../content/ai-line.ts';
+  import { AI_DIFFERENCE } from '../content/ai-difference.ts';
+  import { AI_LINE } from '../content/ai-line.ts';
   import { locate, quotedText } from '../content/cites.ts';
   import { pagesAt } from '../content/printed.ts';
   import { bookName } from '../content/titles.ts';

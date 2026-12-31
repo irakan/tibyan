@@ -13,6 +13,7 @@
   import { loadSegments } from './sources.ts';
   import { loadSurah } from '../quran/data.ts';
   import { quranFont } from '../ready.ts';
+  import { settled } from '../settled.svelte.ts';
   import IntroBody from './IntroBody.svelte';
   import { Explain } from './state.svelte.ts';
 
@@ -38,6 +39,9 @@
   }
   let attempt = $state(0);
   const job = $derived((void attempt, load(s)));
+  const got = settled(() => job);
+  /** the error message's code, fetched only when it is needed: no screen pays for it up front */
+  const errorCode = settled(() => (got.current.failed ? import('../components/LoadError.svelte') : null));
 </script>
 
 <article class="intro" aria-labelledby="in-title">
@@ -62,19 +66,20 @@
         <dd>{info.pages[0] === info.pages[1] ? ar(info.pages[0]) : `${ar(info.pages[0])}–${ar(info.pages[1])}`}</dd>
       </div>
     </dl>
-    {#await job}
+    {#if got.current.done}
+      {const ex = $derived(got.current.value)}
+      {#key ex}<IntroBody {ex} label={ex.content ? AI_LINE : ''} />{/key}
+      <div class="step"><a class="btn primary" href="/{s}" onclick={back}>اقرأ السورة<Icon name="next" /></a></div>
+    {:else if got.current.failed}
+      {#if errorCode.current.done}
+        {const LoadError = $derived(errorCode.current.value.default)}
+        <LoadError err={got.current.error} offline="هذه الصفحة غير محفوظة على الجهاز، وتحتاج إلى اتصال." failed="تعذّر عرض الصفحة." onretry={() => attempt++} />
+      {/if}
+    {:else}
       <div class="wait" aria-busy="true">
         {#each [94, 100, 72] as w, i (i)}<div class="sk" style:inline-size="{w}%"></div>{/each}
       </div>
-    {:then ex}
-      {#key ex}<IntroBody {ex} label={ex.content ? AI_LINE : ''} />{/key}
-      <div class="step"><a class="btn primary" href="/{s}" onclick={back}>اقرأ السورة<Icon name="next" /></a></div>
-    {:catch err}
-      <!-- loaded only when needed: no screen pays for its error message up front -->
-      {#await import('../components/LoadError.svelte') then { default: LoadError }}
-        <LoadError {err} offline="هذه الصفحة غير محفوظة على الجهاز، وتحتاج إلى اتصال." failed="تعذّر عرض الصفحة." onretry={() => attempt++} />
-      {/await}
-    {/await}
+    {/if}
   </div>
 </article>
 

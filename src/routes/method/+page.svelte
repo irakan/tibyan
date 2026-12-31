@@ -4,7 +4,7 @@
   // deliberate omissions are listed, no human review is claimed, and the majaz position is stated with its dissent.
   import { appName, appNamePlain, repoUrl } from '#lib/config.ts';
   import AppBar from '#lib/components/AppBar.svelte';
-  import { AI_DIFFERENCE } from '#lib/content/ai-line.ts';
+  import { AI_DIFFERENCE } from '#lib/content/ai-difference.ts';
   import { bookById, books, type Book } from '#lib/content/books.ts';
   import { rolesText } from '#lib/content/roles.ts';
   import { ibnHazmProof, standings, standingWho, type Standing } from '#lib/content/standings.ts';
