@@ -447,8 +447,9 @@ export const Place = v.object({
   id: CardId,
   name: v.pipe(v.string(), v.minLength(2)),
   aliases: v.pipe(v.array(v.string()), v.minLength(1)),
-  /** where the Quran names it (`Named`) */
-  named: v.pipe(v.array(Named), v.minLength(1)),
+  /** where the Quran names it (`Named`), in the finished verses; none for a place only the explanations name
+   *  («المدينة», «الشام»), whose card is then reached from its marks alone */
+  named: v.optional(v.pipe(v.array(Named), v.minLength(1))),
   card: v.pipe(v.array(Sentence), v.minLength(1), v.maxLength(3)),
   /** where the books disagree on its location: the point that gives the views */
   disputed: v.optional(v.object({ key: VerseKey, point: PointRef })),

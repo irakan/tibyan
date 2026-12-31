@@ -278,7 +278,7 @@ export async function checkCards(input: CardsInput, ctx: CardsContext): Promise<
     const where = `places:${pl.id}`;
     await cited(`${where}.card`, pl.card);
     const names = [pl.name, ...pl.aliases].map((x) => own(x).trim()).filter(Boolean);
-    for (const [k, nm] of pl.named.entries()) {
+    for (const [k, nm] of (pl.named ?? []).entries()) {
       const c = input.verses.get(nm.key);
       const n = await ctx.verseWords(nm.key);
       if (!c) add('place-file', `${where}.named[${k}]`, `named at ${nm.key}, which is not a finished verse`, pl.name);

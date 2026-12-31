@@ -129,6 +129,13 @@
     const b = bookById.get(d.book);
     return `${b?.by ?? b?.author ?? ''}، «${b?.title ?? d.book}»، ${volPage(d.vol, d.page)}`;
   }
+  /** the surahs some verses are in, for a heading over them: «سورة البقرة», «سورتي الفاتحة والبقرة», «سور الفاتحة
+   *  والبقرة وآل عمران»; read from the verses themselves, so a new surah needs no change here */
+  function surahsOf(keys: readonly string[]): string {
+    const names = [...new Set(keys.map((k) => parseKey(k).s))].toSorted((a, b) => a - b).map((s) => surahInfo(s).name);
+    const list = names.join(' و');
+    return names.length === 1 ? `سورة ${list}` : names.length === 2 ? `سورتي ${list}` : `سور ${list}`;
+  }
   /** «البقرة ٦٧–٧٣» */
   function storyRange(from: string, to: string): string {
     const [f, t] = [parseKey(from), parseKey(to)];
@@ -248,7 +255,7 @@
 
   /** a place the Quran names in these words of the verse (places.json `named`), for «عن هذا المكان» */
   function placeIn(run: [number, number]) {
-    for (const pl of ex.people?.places.values() ?? []) if (pl.named.some((n) => n.key === ex.key && n.words[0] <= run[1] && n.words[1] >= run[0])) return pl;
+    for (const pl of ex.people?.places.values() ?? []) if (pl.named?.some((n) => n.key === ex.key && n.words[0] <= run[1] && n.words[1] >= run[0])) return pl;
     return null;
   }
 
@@ -597,7 +604,7 @@
         {@render cited(community.card)}
         {const at = $derived(groupOf('community', community.id))}
         {#if at}
-          <h3 class="cx-h2">آيات تتحدث عنهم في سورة البقرة ({ar(at.rows.length)})</h3>
+          <h3 class="cx-h2">آيات تتحدث عنهم في {surahsOf(at.rows.map((r) => r.key))} ({ar(at.rows.length)})</h3>
           <ul class="cx-verses">
             {#each at.rows as r, i (i)}
               {const v = $derived(parseKey(r.key))}
@@ -623,19 +630,21 @@
           </p>
         {/if}
         <!-- each verse that names it, with the words it is named by there -->
-        {const keys = $derived([...new Set(place.named.map((n) => n.key))])}
-        <h3 class="cx-h2">آيات سورة البقرة التي فيها اسم هذا المكان ({ar(keys.length)})</h3>
-        <ul class="cx-named">
-          {#each keys as key (key)}
-            {const v = $derived(parseKey(key))}
-            <li>
-              <a href="/{v.s}/{v.a}" aria-current={key === ex.key ? 'page' : undefined}>{verseRef(v.s, v.a)}</a><span class="quiet">:</span>
-              {#each place.named.filter((n) => n.key === key) as n, j (j)}{j ? '، ' : ' '}<span class="qr" lang="ar">
-                  <span class="orn">﴿</span>{namedWords(n.key, n.words)}<span class="orn">﴾</span>
-                </span>{/each}
-            </li>
-          {/each}
-        </ul>
+        {const keys = $derived([...new Set((place.named ?? []).map((n) => n.key))])}
+        {#if keys.length}
+          <h3 class="cx-h2">آيات {surahsOf(keys)} التي فيها اسم هذا المكان ({ar(keys.length)})</h3>
+          <ul class="cx-named">
+            {#each keys as key (key)}
+              {const v = $derived(parseKey(key))}
+              <li>
+                <a href="/{v.s}/{v.a}" aria-current={key === ex.key ? 'page' : undefined}>{verseRef(v.s, v.a)}</a><span class="quiet">:</span>
+                {#each (place.named ?? []).filter((n) => n.key === key) as n, j (j)}{j ? '، ' : ' '}<span class="qr" lang="ar">
+                    <span class="orn">﴿</span>{namedWords(n.key, n.words)}<span class="orn">﴾</span>
+                  </span>{/each}
+              </li>
+            {/each}
+          </ul>
+        {/if}
       {:else}
         <p class="sh-note">لم يُكتب التعريف بهذا المكان بعد.</p>
       {/if}
