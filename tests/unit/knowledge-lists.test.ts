@@ -504,7 +504,7 @@ describe('the real content', () => {
   it('45 of those verses open a point on why the verse ends so; A9 added 2:32, 2:115, 2:128, 2:207, 2:226, 2:231, 2:237', () => {
     const open = list(lists, 'names')!.groups.flatMap((g) => g.rows.filter((r) => r.point).map((r) => `${r.key}#${r.point}`));
     expect(open).toHaveLength(45);
-    expect(open).toEqual(expect.arrayContaining(['2:32#e2', '2:115#e3', '2:128#e4', '2:207#e2', '2:226#e1', '2:231#e5', '2:237#e2']));
+    expect(open).toEqual(expect.arrayContaining(['2:32#e0', '2:115#e3', '2:128#e4', '2:207#e2', '2:226#e0', '2:231#e5', '2:237#e2']));
   });
 
   it('reasons: 30 points in 29 verses, by al-Muharrar’s verdict (A2, and A1 for 2:219): 28 established, 2 not', () => {
@@ -525,34 +525,27 @@ describe('the real content', () => {
     expect(groups.map((g) => g.title)).toEqual(RULING_TOPICS.map((t) => topicLabels[t]));
   });
 
-  it('seeming conflicts: 46 in 41 verses (A6), 38 against another verse, 6 within one, 2 against a hadith', () => {
+  it('seeming conflicts: 44 in 39 verses (A6), 38 against another verse, 4 within one, 2 against a hadith', () => {
     const conflict = list(lists, 'conflict')!.groups[0]!.rows;
-    expect([conflict.length, new Set(conflict.map((r) => r.key)).size]).toEqual([46, 41]);
+    expect([conflict.length, new Set(conflict.map((r) => r.key)).size]).toEqual([44, 39]);
     // every row says what its verse is set against, from the point's `against` (D92: the writer's field, which the gate
     // requires on every reconciling point; the pins move with each surah, this does not)
     expect(conflict.filter((r) => !r.note).map((r) => `${r.key}#${r.point}`)).toEqual([]);
     expect(conflict.filter((r) => r.note === CONFLICT_NOTES.verse)).toHaveLength(38);
     expect(conflict.filter((r) => r.note === CONFLICT_NOTES.hadith).map((r) => `${r.key}#${r.point}`)).toEqual(['2:253#p2', '2:260#l10']);
     expect(conflict.filter((r) => r.point?.startsWith('l')).map((r) => `${r.key}#${r.point}`)).toEqual(['2:186#l0', '2:194#l4', '2:210#l4', '2:260#l10']);
-    expect(conflict.filter((r) => r.note === CONFLICT_NOTES.within).map((r) => `${r.key}#${r.point}`)).toEqual([
-      '2:17#p1',
-      '2:29#p6',
-      '2:35#p6',
-      '2:41#p3',
-      '2:116#p5',
-      '2:178#p1',
-    ]);
+    expect(conflict.filter((r) => r.note === CONFLICT_NOTES.within).map((r) => `${r.key}#${r.point}`)).toEqual(['2:29#p6', '2:35#p6', '2:116#p5', '2:178#p1']);
   });
 
-  it('similar wording: 117 verses compare 205 pairs; 87 inside v1, 30 both ways, so 57 reverse pairs', () => {
+  it('similar wording: 116 verses compare 202 pairs; 86 inside v1, 30 both ways, so 56 reverse pairs', () => {
     const pairs = similarPairs(verses);
     const ready = new Set(verses.map((c) => c.key));
     const uniq = new Set(pairs.map((x) => `${x.key}>${x.pair}`));
     const inside = [...uniq].filter((x) => ready.has(x.split('>')[1]!));
     const both = inside.filter((x) => uniq.has(x.split('>').toReversed().join('>')));
-    expect([new Set(pairs.map((x) => x.key)).size, uniq.size, inside.length, both.length]).toEqual([117, 205, 87, 30]);
+    expect([new Set(pairs.map((x) => x.key)).size, uniq.size, inside.length, both.length]).toEqual([116, 202, 86, 30]);
     const back = new Set([...similarBack(verses)].flatMap(([k, items]) => items.map((x) => `${x.from}>${k}`)));
-    expect(back.size).toBe(57);
+    expect(back.size).toBe(56);
     expect(rows('similar')).toBe(pairs.length);
   });
 
