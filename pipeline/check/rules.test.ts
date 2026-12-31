@@ -1206,12 +1206,17 @@ describe('hadith-uncollected', () => {
     expect(uncollectedReport('وقد ثبت في الصحيح أن ابن عمر كان ينام في المسجد.')).toBe('ثبت في الصحيح');
     expect(uncollectedReport('وذكر ابن كثير أنه يُستدل له بما ثبت في الصحيح من قول النبي ﷺ: «…».')).toBe('ثبت في الصحيح');
     expect(uncollectedReport('وفي الصحيح أيضًا: «إن الله ليُملي للظالم».')).toBe('وفي الصحيح');
+    expect(uncollectedReport('وتُسمّى «الرقية»؛ لحديث أبي سعيد في الصحيح حين رقى بها رجلًا.')).toBe('في الصحيح');
+    expect(uncollectedReport('ومعناها القراءة، كما في الصحيح عن ابن عباس.')).toBe('في الصحيح');
+    expect(uncollectedReport('وهذا ثابت في الصحيح.')).toBe('في الصحيح');
   });
   it('passes «في صحيحي البخاري ومسلم», «في صحيحه» after a collection, and «الصحيح» meaning the correct view', () => {
     expect(uncollectedReport('وفي صحيحي البخاري ومسلم عن أنس أن رسول الله ﷺ قال: «تسحّروا».')).toBeNull();
     expect(uncollectedReport('وفي الصحيحين عن أبي هريرة أن النبي ﷺ قال: «…».')).toBeNull();
     expect(uncollectedReport('وهذا هو الصحيح عند ابن عثيمين.')).toBeNull();
     expect(uncollectedReport('والقول الصحيح في الصحيح من الأقوال أنه عام.')).toBeNull();
+    expect(uncollectedReport('يسلّم بعد كل ركعتين، في الصحيح عند ابن كثير.')).toBeNull();
+    expect(uncollectedReport('وهو في الصحيح من القولين واجب.')).toBeNull();
   });
   it('passes a named collection, a condition and a denial', () => {
     expect(uncollectedReport('وثبت عن النبي ﷺ أنه قال: «ما نقصت صدقة من مال»، رواه مسلم.')).toBeNull();
