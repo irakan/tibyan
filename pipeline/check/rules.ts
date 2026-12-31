@@ -81,6 +81,7 @@ export type RuleId =
   | 'book-logic'
   | 'vague-label'
   | 'count-said-twice'
+  | 'refutes-unmarked'
   | 'attribute-tawil'
   | 'eloquence-too-long'
   | 'bare-term'
@@ -127,6 +128,7 @@ export const RULES: RuleId[] = [
   'book-logic',
   'vague-label',
   'count-said-twice',
+  'refutes-unmarked',
   'attribute-tawil',
   'eloquence-too-long',
   'bare-term',
@@ -160,6 +162,7 @@ const WARN_ONLY = new Set<RuleId>([
   'book-logic',
   'vague-label',
   'count-said-twice',
+  'refutes-unmarked',
   'eloquence-too-long',
   'unnamed-fold',
   'isr-holder',
@@ -994,6 +997,11 @@ export function attributeTawil(text: string, key?: string): string | null {
  *                    قولان» (Points.svelte), so the count is said twice, and wrong once views are merged. writer.md: the
  *                    framing names the preference, never a count. Not a person the Quran leaves unnamed: its fold
  *                    gives the count its own way.
+ *   refutes-unmarked a sentence that names a refuted party or its claim («الجبرية», «من زعم أن», «الذين يقولون إن»)
+ *                    and says, in Tibyan's own words, that it is wrong («ردّ على», «باطل», «لا حجة», «أخطأ»), with no
+ *                    `refutes` mark: writer.md marks every sentence that reports a view in order to refute it, and the
+ *                    quote check reads the mark (quote-drops-attribution). Not a view's own sentence: there the claim
+ *                    is the view's, not one the app refutes.
  */
 const GAMBLING_NEAR = /خمر|قمار|يقامر|مقامر|ازلام|انصاب|رهان|يلعب|شطرنج|نرد/;
 // gambling, not the book: «من الميسر», «إثم الميسر», «منافع الميسر», «تحريم الميسر»; Allah as the One who makes a thing
@@ -1013,6 +1021,21 @@ const VIEW_COUNT = re(
 export function viewCount(text: string): string | null {
   const m = VIEW_COUNT.exec(tibyanWords(text));
   return m ? m[0] : null;
+}
+/** A refuted party, or a claim framed as theirs («من زعم أن», «الذين يقولون: إن», «وزعموا»). */
+const REFUTED_PARTY = re(
+  `‹(?:${SECT})›|‹[وفل]?(?:من|لمن|الذين|القايلين|قوما|قوم) (?:زعم|زعموا|يزعم|يزعمون|قال|قالوا|يقول|يقولون|يري|يرون)›(?=(?: \\S+){0,3}? ?:? (?:ان|بان|انه|انها)›)|‹[وف]?(?:زعموا|يزعمون|زعمت|تزعم)›`,
+);
+/** Tibyan's own words saying a view is wrong. */
+const SAYS_WRONG = re(
+  '‹(?:[وف]?(?:رد|الرد|ردا) (?:علي|عليهم|عليه|عليها)|[وف]?(?:باطل|باطله|باطلا)|لا حجه|[وف]?(?:اخطا|اخطاوا|اخطووا|اخطوا|خطا)|[وف]?(?:ال)?ضلال)›',
+);
+/** A sentence that names a refuted party or its claim and says, in Tibyan's own words, that it is wrong, or null. */
+export function reportedToRefute(text: string): string | null {
+  const own = tibyanWords(text);
+  const party = REFUTED_PARTY.exec(own);
+  const wrong = party && SAYS_WRONG.exec(own);
+  return party && wrong ? `${party[0].trim()} … ${wrong[0].trim()}` : null;
 }
 /** Tibyan's own words: quotes and Quran tokens out (a book's name in «…» is kept: «في «الميسر»»). */
 const tibyanWords = (text: string) =>
@@ -2738,6 +2761,18 @@ export async function checkRules(c: RulesContent, ctx: RulesContext): Promise<Is
           );
       }
     }
+  // refutes-unmarked: a sentence that reports a view to say it is wrong carries the mark the quote check reads
+  for (const { where, s, view } of sentences) {
+    if (s.refutes || view) continue;
+    const hit = reportedToRefute(s.text);
+    if (hit)
+      add(
+        'refutes-unmarked',
+        where,
+        `this sentence reports a view to say it is wrong («${hit}»): mark it \`refutes\` (writer.md), so the quote check reads it as one`,
+        s.text,
+      );
+  }
   layerRules(c, ctx, add);
   return out;
 }

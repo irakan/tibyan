@@ -14,6 +14,7 @@ import {
   shortBookName,
   vagueLabel,
   viewCount,
+  reportedToRefute,
   quotedSpans,
   quotesVerbatim,
   secondPerson,
@@ -1046,6 +1047,37 @@ describe('count-said-twice: a disagreement\u2019s framing never restates the cou
     expect((await counted(unit(2))).map((x) => [x.where, x.level])).toEqual([['points[0].sentences[0]', 'warning']]);
     expect(await counted(unit(0))).toEqual([]);
     expect(await counted(unit(2, 'm'))).toEqual([]);
+  });
+});
+
+describe('refutes-unmarked: a sentence that reports a view to say it is wrong carries the mark', () => {
+  it('finds a refuted party or its claim, and Tibyan\u2019s words saying it is wrong', () => {
+    expect(reportedToRefute('وفي هذا ردّ على ⟦t:jabriyya⟧الجبرية⟦/t⟧، وهم الذين يقولون: إن الله مجبر العبد على عمله.')).toBe('الجبريه … رد علي');
+    expect(reportedToRefute('لا حجة في الآية لمن زعم أن العبد مجبر على عمله.')).toBe('لمن زعم … لا حجه');
+    expect(reportedToRefute('ونقل ابن كثير أن من زعم من الجهلة أن في القرآن ما لا معنى له فقد أخطأ.')).toBe('من زعم … اخطا');
+    expect(reportedToRefute('وأخطؤوا حين قالوا ذلك، وزعموا أنه حق لهم على الله.')).toBe('وزعموا … واخطووا');
+  });
+  it('passes the verse\u2019s own story, a verdict on no party, a party with no verdict, and a quote', () => {
+    expect(reportedToRefute('أي: ثم يزعمون أن ما كتبوه من عند الله، كذبًا على الله وافتراءً عليه.')).toBeNull();
+    expect(reportedToRefute('من قال قولًا باطلًا ثم تبيّن له أنه باطل، وجب عليه أن يبيّن ذلك للناس.')).toBeNull();
+    expect(reportedToRefute('و⟦t:ahl-al-sunna-wal-jamaa⟧أهل السنة⟦/t⟧ يثبتون للإنسان إرادة وقدرة.')).toBeNull();
+    expect(reportedToRefute('وقال الطبري: «وزعمت القدرية أن ذلك باطل».')).toBeNull();
+  });
+  const one = (refutes: boolean, inView: boolean) => {
+    const s = { text: 'وفي هذا ردّ على الجبرية الذين يقولون إن العبد مجبر.', cites: [], ...(refutes ? { refutes: true } : {}) };
+    return {
+      points: [
+        inView
+          ? { q: 'ما معنى ⟦1:1:1⟧؟', kind: 'disagreement', sentences: [], views: [{ label: 'قول', holders: [], sentences: [s] }] }
+          : { q: 'ما معنى ⟦1:1:1⟧؟', kind: 'meaning', sentences: [s] },
+      ],
+    } as unknown as RulesContent;
+  };
+  const unmarked = async (c: RulesContent) => (await run(c)).filter((x) => x.rule === 'refutes-unmarked');
+  it('warns on an unmarked sentence, never on a marked one or a view\u2019s own', async () => {
+    expect((await unmarked(one(false, false))).map((x) => [x.where, x.level])).toEqual([['points[0].sentences[0]', 'warning']]);
+    expect(await unmarked(one(true, false))).toEqual([]);
+    expect(await unmarked(one(false, true))).toEqual([]);
   });
 });
 
