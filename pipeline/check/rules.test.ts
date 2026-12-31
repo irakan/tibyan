@@ -1201,6 +1201,18 @@ describe('hadith-uncollected', () => {
     expect(uncollectedReport('لكن صحّ عن النبي ﷺ أنه قال: «إذا مات الإنسان انقطع عمله إلا من ثلاثة».')).toBe('صح عن النبي');
     expect(uncollectedReport('وجاءت أخبار كثيرة عن النبي ﷺ بذلك.')).toBe('وجاءت اخبار كثيره');
   });
+  it('warns on the book\u2019s bare «في الصحيح», which names no book the reader knows', () => {
+    expect(uncollectedReport('وفي الصحيح عن عائشة رضي الله عنها أنها كانت تشرب وهي حائض.')).toBe('وفي الصحيح');
+    expect(uncollectedReport('وقد ثبت في الصحيح أن ابن عمر كان ينام في المسجد.')).toBe('ثبت في الصحيح');
+    expect(uncollectedReport('وذكر ابن كثير أنه يُستدل له بما ثبت في الصحيح من قول النبي ﷺ: «…».')).toBe('ثبت في الصحيح');
+    expect(uncollectedReport('وفي الصحيح أيضًا: «إن الله ليُملي للظالم».')).toBe('وفي الصحيح');
+  });
+  it('passes «في صحيحي البخاري ومسلم», «في صحيحه» after a collection, and «الصحيح» meaning the correct view', () => {
+    expect(uncollectedReport('وفي صحيحي البخاري ومسلم عن أنس أن رسول الله ﷺ قال: «تسحّروا».')).toBeNull();
+    expect(uncollectedReport('وفي الصحيحين عن أبي هريرة أن النبي ﷺ قال: «…».')).toBeNull();
+    expect(uncollectedReport('وهذا هو الصحيح عند ابن عثيمين.')).toBeNull();
+    expect(uncollectedReport('والقول الصحيح في الصحيح من الأقوال أنه عام.')).toBeNull();
+  });
   it('passes a named collection, a condition and a denial', () => {
     expect(uncollectedReport('وثبت عن النبي ﷺ أنه قال: «ما نقصت صدقة من مال»، رواه مسلم.')).toBeNull();
     expect(uncollectedReport('وفي حديث صحيح رواه البخاري أن النبي ﷺ شرب في السفر.')).toBeNull();
