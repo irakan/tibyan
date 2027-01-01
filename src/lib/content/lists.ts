@@ -13,7 +13,7 @@
 // (listFiles): the lists' names and counts, one list, and for each verse the lists it is in, with its place there.
 import { books } from './books.ts';
 import { placed, writeOut, type Words } from './fihris.ts';
-import { READING_TAG, REASON_TAG, REASON_TAG_LEGACY, REASON_UNPROVEN_GROUP } from './labels.ts';
+import { READING_TAG, REASON_LIST_SUB, REASON_TAG, REASON_TAG_LEGACY, REASON_UNPROVEN_GROUP } from './labels.ts';
 import type { Community, ConflictWith, Person, Place, Point, Story, SurahIntro, VerseContent } from './schema.ts';
 import { RULING_TOPICS, topicLabels } from './topics.ts';
 import { unmarked } from './tokens.ts';
@@ -60,22 +60,25 @@ export type ListId = (typeof LIST_IDS)[number];
 /** `name`: how «فهرس» lists it; `title` (and `sub`): its heading once opened. */
 export type List = { id: ListId; name: string; title: string; sub?: string; groups: ListGroup[] };
 
-/** The lists' reader-facing names (spec §3, §4; read-once tested there). The reason list's comes from labels.ts. */
+/** The lists' reader-facing names (spec §3, §4; read-once tested there). The reason list's comes from labels.ts. Each
+ *  reads on its own, in «فهرس» and after «هذه الآية في قوائم الفهرس:»: no «ها» that points at nothing (D99 audit). */
 const NAMES: Record<Exclude<ListId, 'reason'>, { name: string; title?: string; sub?: string }> = {
   reading: { name: READING_TAG },
   rulings: { name: 'أحكام' },
-  virtue: { name: 'حديث في فضلها' },
+  virtue: { name: 'أحاديث في فضل آيات وسور' },
   prayer: { name: 'دعاء' },
   // the vowel mark keeps «مثَل» from reading as مِثْل, "like"
   parable: { name: 'مثَل ضربه الله' },
   call: { name: 'نداء' },
   asked: { name: 'سؤال للنبي ﷺ وجوابه' },
-  abrogation: { name: 'هل بقي حكمها أم رُفع؟' },
-  names: { name: 'اسم من أسماء الله في ختامها' },
-  conflict: { name: 'ما قد يبدو مخالفًا لغيرها', title: 'آيات قد يبدو أنها تخالف غيرها', sub: 'وكيف جمع العلماء بينها، فلا اختلاف في القرآن' },
+  abrogation: { name: 'هل بقي حكم الآية أم رفعه الله؟' },
+  names: { name: 'آيات خُتمت باسم من أسماء الله' },
+  // a verse with another verse, with itself, or with a hadith (CONFLICT_NOTES): «غيرها» left the last two out
+  conflict: { name: 'ما قد يبدو اختلافًا في القرآن', sub: 'وكيف جمع العلماء بين النصوص، فلا اختلاف في القرآن' },
   similar: { name: 'لفظ قريب من آية أخرى' },
   story: { name: 'القصص' },
-  person: { name: 'أشخاص سمّاهم القرآن' },
+  // «مَن», not «أشخاص»: the angels and Iblis are in it
+  person: { name: 'مَن سمّاهم القرآن' },
   // the groups the Quran speaks to or about (communities.json): «community» in code only, never to the reader; not
   // «الجماعات», which today reads as movements and parties
   community: { name: 'فئات يذكرها القرآن' },
@@ -98,7 +101,7 @@ export type ListsInput = {
   stories?: Story[];
   places?: Place[];
   communities?: Community[];
-  /** the person cards; those of people the Quran names (kinds «quran» and «story») make the list of people */
+  /** the person cards; those of people the Quran names (kind «quran») make the list of people */
   people?: Person[];
 };
 
@@ -239,7 +242,7 @@ const nameForms2 = (f: string) =>
 const isName = (f: string) => nameForms2(f).some((x) => DIVINE_NAMES.has(x));
 /** The name as an ending's key: without the «ل» of emphasis («لغفور» is «غفور»; «لطيف» stays). */
 const keyWord = (f: string) => (/^ل[^ل]/.test(f) && !DIVINE_NAMES.has(f) && !DIVINE_NAMES.has(f.replace(/ا$/, '')) && isName(f.slice(1)) ? f.slice(1) : f);
-const ANCHOR = /^[وف]?(?:الله|بالله|لله|انه|انك|هو|ربك|ربنا|ربي|ربكم|ربه|ربهم)$/;
+const ANCHOR = /^[وف]?(?:الله|بالله|لله|انه|انك|انا|هو|ربك|ربنا|ربي|ربكم|ربه|ربهم)$/;
 /** Words between the anchor and the ending that belong to neither: «أنت» («إنك أنت»), «كان» («إن الله كان»),
  *  «لهو» («وإن الله لهو»). */
 const BETWEEN = /^(?:انت|كان|لهو)$/;
@@ -255,12 +258,14 @@ const anchorGen = (w: W) => (/^[وف]?رب(?:ك|كم|ه|هم|نا)$/.test(w.f) ?
 const NOT_HIS = new Set(['44:49', '100:7']);
 /**
  * A verse that ends with one of Allah's names: one of its last four words is a name, and an anchor (الله، إنه، إنك،
- * هو، ربك، ربنا…) is in its last six. The ending is the words after the last anchor that a name follows, past
+ * أنا، هو، ربك، ربنا…) is in its last six; or the verse is His names and nothing else («ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ», 1:3;
+ * «ٱلرَّحۡمَٰنُ», 55:1). The ending is the words after the last anchor that a name follows, past
  * BETWEEN («إنك أنت السميع العليم» ends «السميع العليم»), which groups the verses by ending. So that a creature
  * described after the same words is never taken for Him («إِنَّهُۥ كَانَ عَبۡدࣰا شَكُورࣰا», Nuh, 17:3), the ending:
  *   - starts with the name, or with a preposition (LEADS) and then the name is a predicate: without «ال», not
  *     genitive («عَلَىٰ كُلِّ شَيۡءࣲ قَدِيرࣱ»; not «عَلَىٰ كُلِّ قَلۡبِ مُتَكَبِّرࣲ جَبَّارࣲ», 40:35; not «بِٱلۡأُفُقِ ٱلۡأَعۡلَىٰ», Jibril, 53:7);
- *   - after «هو» alone starts with a name with «ال» («وَهُوَ ٱلۡعَلِيمُ»; not «وَهُوَ شَهِيدࣱ», the listener, 50:37);
+ *   - after «هو» or «أنا» alone starts with a name with «ال» («وَهُوَ ٱلۡعَلِيمُ», «وَأَنَا ٱلتَّوَّابُ ٱلرَّحِيمُ»; not «وَهُوَ
+ *     شَهِيدࣱ», the listener, 50:37, nor «وَأَنَا۠ أَوَّلُ ٱلۡمُسۡلِمِينَ», the Prophet ﷺ, 6:163);
  *   - joins no other noun or clause with «و» or «ف» («لَهُم مَّغۡفِرَةࣱ وَأَجۡرࣱ كَبِيرࣱ», 67:12);
  *   - does not start with «ذو», which describes something else, «ذُو ٱلۡفَضۡلِ ٱلۡعَظِيمِ» (the bounty is great, 2:105);
  *   - after a genitive anchor is genitive too: «إِنَّ نَصۡرَ ٱللَّهِ قَرِيبٞ» (His help is near, 2:214) is not an ending
@@ -270,6 +275,7 @@ export function nameEnding(ws: readonly W[], key?: string): { span: [number, num
   if (key && NOT_HIS.has(key)) return null;
   const last6 = ws.slice(-6);
   if (!ws.slice(-4).some((w) => isName(w.f))) return null;
+  if (ws.every((w) => isName(w.f))) return { span: [ws[0]!.p, ws.at(-1)!.p], key: ws.map((w) => keyWord(w.f)).join(' ') };
   const anchors = last6.flatMap((w, i) => (ANCHOR.test(w.f) ? [i] : []));
   for (const a of anchors.toReversed()) {
     let from = a + 1;
@@ -281,7 +287,7 @@ export function nameEnding(ws: readonly W[], key?: string): { span: [number, num
     const first = ending[0]!;
     if (/^[وفل]?(?:ذو|ذي|ذا)$/.test(first.f)) return null;
     if (at > 0 && (!LEADS.test(first.f) || /^[وفل]?ال/.test(name.f) || name.gen)) return null;
-    if (at === 0 && /^[وف]?هو$/.test(last6[from - 1]!.f) && !/^[وفل]?ال/.test(name.f)) return null;
+    if (at === 0 && /^[وف]?(?:هو|انا)$/.test(last6[from - 1]!.f) && !/^[وفل]?ال/.test(name.f)) return null;
     if (ending.some((w, i) => i > 0 && /^[وف]/.test(w.f) && !isName(w.f))) return null;
     if (anchorGen(last6[a]!) && !name.gen) return null;
     return { span: [first.p, ending.at(-1)!.p], key: ending.map((w) => keyWord(w.f)).join(' ') };
@@ -352,8 +358,13 @@ export function buildLists(input: ListsInput, quran: QuranData): List[] {
   const marked = (mark: NonNullable<Point['lists']>[number]) => verses.flatMap((c) => placed(c).filter((x) => x.p.lists?.includes(mark)).map((x) => pointRow(c.key, x)));
   const ready = new Set(verses.map((c) => c.key));
   /** where a card says the Quran names it (`named`), finished verses only, with the words written in */
+  // one row per verse, at the first words the card lists there (the Kaaba is «البيت» and «بيتي» in 2:125)
   const namedRows = (named: readonly { key: string; words: [number, number] }[] = []): Row[] =>
-    byVerse(named.filter((n) => ready.has(n.key)).map((n) => ({ key: n.key, words: n.words, label: words(quran, n.key, n.words) })));
+    byVerse(
+      named
+        .filter((n, i) => ready.has(n.key) && named.findIndex((m) => m.key === n.key) === i)
+        .map((n) => ({ key: n.key, words: n.words, label: words(quran, n.key, n.words) })),
+    );
   const lists: List[] = [];
   const add = (id: Exclude<ListId, 'reason'>, groups: ListGroup[]) => {
     const kept = groups.filter((g) => g.rows.length);
@@ -370,14 +381,16 @@ export function buildLists(input: ListsInput, quran: QuranData): List[] {
       { title: REASON_UNPROVEN_GROUP, rows: rows.filter((r) => r.verdict === 'not-established').map((r) => r.row) },
     ].filter((g) => g.rows.length);
     const name = legacy.length ? REASON_TAG_LEGACY : REASON_TAG;
-    if (groups.length) lists.push({ id: 'reason', name, title: name, groups });
+    if (groups.length) lists.push({ id: 'reason', name, title: name, sub: REASON_LIST_SUB, groups });
   }
 
   add('reading', [{ rows: verses.flatMap((c) => placed(c).filter((x) => x.p.kind === 'reading').map((x) => pointRow(c.key, x))) }]);
 
-  // rulings: the ruling lessons, by topic in topics.ts order; those not yet given one, last
+  // rulings: the ruling lessons, and any other lesson or point the writer filed under a topic (a disagreement on a ruling;
+  // a point on a ruling no lesson gives), by topic in topics.ts order; ruling lessons not yet given one, last
   {
-    const rows = verses.flatMap((c) => placed(c).flatMap((x) => (x.p.kind === 'ruling' && x.id.startsWith('l') ? [{ row: pointRow(c.key, x), topic: x.p.topic }] : [])));
+    const ruling = (x: { id: string; p: Point }) => (x.id.startsWith('l') && x.p.kind === 'ruling') || (!x.id.startsWith('e') && !!x.p.topic);
+    const rows = verses.flatMap((c) => placed(c).flatMap((x) => (ruling(x) ? [{ row: pointRow(c.key, x), topic: x.p.topic }] : [])));
     add('rulings', [
       ...RULING_TOPICS.map((t) => ({ title: topicLabels[t], rows: rows.filter((r) => r.topic === t).map((r) => r.row) })),
       { rows: rows.filter((r) => !r.topic).map((r) => r.row) },
@@ -464,12 +477,13 @@ export function buildLists(input: ListsInput, quran: QuranData): List[] {
       })),
   );
 
-  // people: a group per person the Quran names (person cards of kinds «quran» and «story»), a row per finished verse
+  // people: a group per person the Quran names (person cards of kind «quran»; a «story» card is someone the Quran
+  // leaves unnamed), a row per finished verse
   // the card says names them (`named`), in mushaf order; people with no such verse are left out
   add(
     'person',
     (input.people ?? [])
-      .filter((x) => x.kind === 'quran' || x.kind === 'story')
+      .filter((x) => x.kind === 'quran')
       .map((x) => ({ x, rows: namedRows(x.named) }))
       .filter((g) => g.rows.length)
       .toSorted((a, b) => order(a.rows[0]!.key) - order(b.rows[0]!.key))
@@ -503,16 +517,17 @@ export function buildLists(input: ListsInput, quran: QuranData): List[] {
 }
 
 /**
- * al-Samarra'i's similar-wording points (spec §4.7): eloquence points citing a samarrai-* segment whose heading or
- * sentences quote another verse. One entry per verse pair a point compares, at the verse whose point it is.
+ * The similar-wording points (spec §4.7): wording points that compare their verse's words with other verses', by the
+ * verses they list in `compares` (D92: the writer's mark, never a verse a sentence quotes as evidence or context;
+ * reading every quoted verse paired 100 of 228 rows wrongly, D99 audit). One entry per verse pair, at the verse whose
+ * point it is.
  */
 export function similarPairs(verses: VerseContent[]): { key: string; point: string; pair: string; p: Point }[] {
   const out: { key: string; point: string; pair: string; p: Point }[] = [];
   for (const c of verses.filter((x) => x.status === 'ready').toSorted((x, y) => order(x.key) - order(y.key)))
     for (const x of placed(c)) {
-      if (!x.id.startsWith('e') || !allSentences(x.p).some((s) => s.cites.some((ct) => ct.seg.startsWith('samarrai-')))) continue;
-      const others = new Set([x.p.q, ...allSentences(x.p).map((s) => s.text)].flatMap((t) => tokens(t).map((k) => k.key)).filter((k) => k !== c.key));
-      for (const pair of [...others].toSorted((a, b) => order(a) - order(b))) out.push({ key: c.key, point: x.id, pair, p: x.p });
+      if (!x.id.startsWith('e') || !x.p.compares) continue;
+      for (const pair of x.p.compares.toSorted((a, b) => order(a) - order(b))) out.push({ key: c.key, point: x.id, pair, p: x.p });
     }
   return out;
 }
@@ -540,7 +555,7 @@ export type VersePlace = ListPlace & Pick<ListGroup, 'title' | 'card' | 'range'>
  *  points of other verses that compare it with them, where it has no point of its own on the pair (spec §4.7, C9). */
 export type VerseLists = { lists: VersePlace[]; back?: { from: string; point: string }[] };
 /** A list's entry in fihris/lists.json: its name, its rows and its distinct verses. */
-export type ListCount = { id: ListId; name: string; rows: number; verses: number };
+export type ListCount = { id: ListId; name: string; rows: number; verses: number; surahs?: number };
 
 /**
  * The lists as the files the app fetches, by path under /content/ (the small-file pattern of fihris.ts):
@@ -578,7 +593,9 @@ export function listFiles(lists: List[], verses: VerseContent[]): Map<string, Li
         });
       });
     });
-    counts.push({ id: list.id, name: list.name, rows: list.groups.reduce((n, g) => n + g.rows.length, 0), verses: all.size });
+    // a surah's introduction is a row too (the virtue list): counted apart, as surahs
+    const surahs = new Set(list.groups.flatMap((g) => g.rows.filter((r) => r.key.endsWith(':0')).map((r) => r.key))).size;
+    counts.push({ id: list.id, name: list.name, rows: list.groups.reduce((n, g) => n + g.rows.length, 0), verses: all.size, ...(surahs ? { surahs } : {}) });
   }
   files.set('fihris/lists.json', counts);
   const back = similarBack(verses);

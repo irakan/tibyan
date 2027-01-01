@@ -801,6 +801,9 @@
    ],
    "device": [
     "tawkid"
+   ],
+   "compares": [
+    "1:7"
    ]
   },
   {
@@ -876,6 +879,9 @@
    "device": [
     "taqdim",
     "hasr"
+   ],
+   "compares": [
+    "3:73"
    ]
   },
   {
@@ -995,6 +1001,9 @@
    ],
    "device": [
     "ikhtiyar"
+   ],
+   "compares": [
+    "13:37"
    ]
   },
   {
@@ -1038,6 +1047,9 @@
    ],
    "device": [
     "khatm"
+   ],
+   "compares": [
+    "13:37"
    ]
   }
  ],

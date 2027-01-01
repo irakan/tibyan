@@ -89,3 +89,4 @@ Comments and briefs cite decisions as `D` numbers (`D82`, `D47`). They come from
 | D92 | Rules are general: links are marked by the writer, never guessed; a check's fixed list is never the only guard. | [0023](0023-links-are-marked-never-guessed.md) |
 | D93 | No word on al-Samarra'i's creed, either way. | [0006](0006-al-samarrai-for-word-choice-only.md) |
 | D98 | The logo's red vowel dots at every size, the app icons and the browser tab included; one ink (al-Khalil's strokes) only where colour is impossible. | `docs/design.md`, «The name and the logo» |
+| D99 | The groups list holds every group the verses name or speak to by religion or people (the believers and disbelievers included), plus the angels; a quality is not a group. Each surah gets an index audit by an outside AI before release. | `docs/knowledge-layer.md` §4.4, `docs/new-surah.md` step 6 |

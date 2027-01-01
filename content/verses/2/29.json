@@ -1003,7 +1003,7 @@
      ]
     },
     {
-     "text": "والكلام عنده موجّه إلى ⟦n:community:munafiqun⟧المنافقين⟦/n⟧، وإلى الكافرين بالله من ⟦n:community:ahl-kitab⟧أهل الكتاب⟦/n⟧، وهم ⟦n:community:yahud⟧اليهود⟦/n⟧.",
+     "text": "والكلام عنده موجّه إلى ⟦n:community:munafiqun⟧المنافقين⟦/n⟧، وإلى ⟦n:community:kuffar⟧الكافرين⟦/n⟧ بالله من ⟦n:community:ahl-kitab⟧أهل الكتاب⟦/n⟧، وهم ⟦n:community:yahud⟧اليهود⟦/n⟧.",
      "words": [
       16,
       19
@@ -1453,6 +1453,9 @@
    ],
    "device": [
     "ikhtiyar"
+   ],
+   "compares": [
+    "7:10"
    ]
   },
   {

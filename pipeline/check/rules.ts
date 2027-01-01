@@ -44,6 +44,7 @@
 //   topic-required       a ruling without its topic («أحكام أخرى» warns)
 //   conflict-mark, conflict-heading  the conflict mark off a lesson that compares two texts; an al-Shinqiti point whose
 //                        heading does not say «يُجمع بين» (warning)
+//   compares-mark        `compares` off a wording point, or naming a verse the point does not quote, or its own
 //   prayer-span          a prayer's words outside the verse, or a prayer no quote at its verse calls one («دعاء», «سأل»)
 //   heading-judgment     a heading or view label that states a ruling or verdict its own quotes never say
 //   device-named         a style label no quote of its point names (devices.ts NAMED), or «مناسبة ختام الآية» off the verse's end
@@ -104,6 +105,7 @@ export type RuleId =
   | 'topic-required'
   | 'conflict-mark'
   | 'conflict-heading'
+  | 'compares-mark'
   | 'prayer-span';
 export const RULES: RuleId[] = [
   'excluded-author',
@@ -153,6 +155,7 @@ export const RULES: RuleId[] = [
   'topic-required',
   'conflict-mark',
   'conflict-heading',
+  'compares-mark',
   'prayer-span',
 ];
 /** Rules that only warn: too noisy to block a verse, but each hit is worth a look. */
@@ -244,6 +247,7 @@ type Point = {
   topic?: string;
   device?: string[];
   against?: string;
+  compares?: string[];
 };
 type Span = readonly [number, number];
 export type RulesContent = {
@@ -1588,6 +1592,8 @@ const OWN_GRADE = re(
  * is this list. Every other person is read from the writer's marks (D92, `RulesContext.names`), never from a list of words.
  */
 export const FIVE_AUTHORS = ['ابن كثير', 'الطبري', 'ابن جرير', 'السعدي', 'ابن سعدي', 'ابن عثيمين', 'العثيمين', 'التفسير الميسر'];
+/** The cards of the five tafsir authors, by their names (FIVE_AUTHORS): the name marks that are refused. */
+export const fiveAuthorIds = (people: Card[]): ReadonlySet<string> => new Set(FIVE_AUTHORS.flatMap((n) => holderCards(n, people).map((c) => c.id)));
 let fiveAuthorsRe: RegExp | undefined;
 const fiveAuthors = { test: (f: string) => (fiveAuthorsRe ??= re(`‹[وفل]?(?:${FIVE_AUTHORS.map((n) => escapeRe(fold(n))).join('|')})›`)).test(f) };
 /** A pronoun back to a grader named before («صحّ عنده»). */
@@ -2118,7 +2124,8 @@ const UNSPECIFIED = re('‹(?:[وف]?لم|[وف]?الا|[وف]?لا) (?:يحدد
 const NOT_SPECIFIED = re('(?:لا يحدد|لم يحدد|لا يعلم|غير معلوم|لم يسم|لا يسمي|لم يعين|لا يعين|لا دليل|لا يعرف|ليس في تعيين)');
 
 // lists (K3, K10; spec §3.2–3.6, §3.11)
-const CONFLICT_LESSON = re('(?:ينافي|تنافي|تعارض)');
+// a lesson that compares two texts says so in its heading: «ينافي», «تعارض», «تخالف», or asks «كيف… وقد قال…؟»
+const CONFLICT_LESSON = re('(?:ينافي|تنافي|تعارض|تخالف|يخالف|كيف .*وقد قال)');
 /**
  * The scholars' own words for a prayer: a row of the list «دعاء» is one because a quote at its verse calls it one
  * («فهذا الدعاء من أجمع الأدعية», «سألوا ربهم»), never because of the word it opens with. Opening words are not a
@@ -2328,6 +2335,19 @@ function layerRules(c: RulesContent, ctx: RulesContext, add: Add) {
           '`against` is only for a point that reconciles two texts («كيف يُجمع بين…؟», al-Shinqiti, a lesson marked `conflict`)',
           p.q,
         );
+      // compares-mark (D92): the verses a wording point compares its verse with, each quoted in the point itself
+      if (p.compares) {
+        if (prefix !== 'e') add('compares-mark', `${where}.compares`, '`compares` is for a wording point (the eloquence section)', p.q);
+        const quoted = new Set([p.q, ...allSentences(p).map((s) => s.text)].flatMap((t) => [...t.matchAll(/⟦(\d+):(\d+)/g)].map((m) => `${m[1]}:${m[2]}`)));
+        for (const k of p.compares)
+          if (k === c.key || !quoted.has(k))
+            add(
+              'compares-mark',
+              `${where}.compares`,
+              k === c.key ? 'a point compares its verse with other verses, never with itself' : `${k} is not quoted in the point`,
+              p.q,
+            );
+      }
       if (cites.some((ct) => ct.seg.startsWith('daf-iham:')) && !reconciles(p.q))
         add('conflict-heading', `${where}.q`, 'an al-Shinqiti point whose heading does not ask «كيف يُجمع بين…؟»', p.q);
       if (p.lists?.includes('conflict') && (prefix !== 'l' || !CONFLICT_LESSON.test(q)))
@@ -2335,7 +2355,7 @@ function layerRules(c: RulesContent, ctx: RulesContext, add: Add) {
           'conflict-mark',
           `${where}.lists`,
           prefix === 'l'
-            ? 'a conflict mark on a lesson whose heading compares nothing («ينافي», «تعارض»)'
+            ? 'a conflict mark on a lesson whose heading compares nothing («ينافي», «تعارض», «تخالف», «كيف… وقد قال…؟»)'
             : "the conflict mark is for lessons: points are found by their heading and al-Shinqiti's cite",
           p.q,
         );

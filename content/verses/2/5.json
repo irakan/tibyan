@@ -45,7 +45,7 @@
    ]
   },
   {
-   "text": "واختار الطبري أن كلمة ⟦2:5:1⟧ تشير إلى المؤمنين من العرب والمؤمنين من ⟦n:community:yahud⟧اليهود⟦/n⟧ و⟦n:community:nasara⟧النصارى⟦/n⟧ معًا.",
+   "text": "واختار الطبري أن كلمة ⟦2:5:1⟧ تشير إلى ⟦n:community:muminun⟧المؤمنين⟦/n⟧ من العرب و⟦n:community:muminun⟧المؤمنين⟦/n⟧ من ⟦n:community:yahud⟧اليهود⟦/n⟧ و⟦n:community:nasara⟧النصارى⟦/n⟧ معًا.",
    "cites": [
     {
      "seg": "tabari:2:5",
@@ -62,7 +62,7 @@
    ]
   },
   {
-   "text": "وقيل: تشير إلى المتقين، وهم صنف واحد، وقيل: إلى المؤمنين من ⟦n:community:yahud⟧اليهود⟦/n⟧ و⟦n:community:nasara⟧النصارى⟦/n⟧ وحدهم.",
+   "text": "وقيل: تشير إلى المتقين، وهم صنف واحد، وقيل: إلى ⟦n:community:muminun⟧المؤمنين⟦/n⟧ من ⟦n:community:yahud⟧اليهود⟦/n⟧ و⟦n:community:nasara⟧النصارى⟦/n⟧ وحدهم.",
    "cites": [
     {
      "seg": "tabari:2:5",
@@ -89,7 +89,7 @@
    "kind": "disagreement",
    "sentences": [
     {
-     "text": "اختار الطبري أنهم المؤمنون من العرب والمؤمنون من ⟦n:community:yahud⟧اليهود⟦/n⟧ و⟦n:community:nasara⟧النصارى⟦/n⟧ معًا.",
+     "text": "اختار الطبري أنهم ⟦n:community:muminun⟧المؤمنون⟦/n⟧ من العرب و⟦n:community:muminun⟧المؤمنون⟦/n⟧ من ⟦n:community:yahud⟧اليهود⟦/n⟧ و⟦n:community:nasara⟧النصارى⟦/n⟧ معًا.",
      "cites": [
       {
        "seg": "tabari:2:5",
@@ -145,7 +145,7 @@
      ],
      "sentences": [
       {
-       "text": "فـ⟦2:3:1-3⟧ عندهم المؤمنون من العرب، و⟦2:4:1-5⟧ المؤمنون من ⟦n:community:yahud⟧اليهود⟦/n⟧ و⟦n:community:nasara⟧النصارى⟦/n⟧، ثم جمع الله الفريقين في هذه الآية.",
+       "text": "فـ⟦2:3:1-3⟧ عندهم ⟦n:community:muminun⟧المؤمنون⟦/n⟧ من العرب، و⟦2:4:1-5⟧ ⟦n:community:muminun⟧المؤمنون⟦/n⟧ من ⟦n:community:yahud⟧اليهود⟦/n⟧ و⟦n:community:nasara⟧النصارى⟦/n⟧، ثم جمع الله الفريقين في هذه الآية.",
        "cites": [
         {
          "seg": "tabari:2:5",
@@ -221,7 +221,7 @@
      "holders": [],
      "sentences": [
       {
-       "text": "ويرى آخرون أنهم المؤمنون من ⟦n:community:yahud⟧اليهود⟦/n⟧ و⟦n:community:nasara⟧النصارى⟦/n⟧، الذين صدّقوا ب⟦n:muhammad⟧محمد⟦/n⟧ ﷺ وبما جاء به، وكانوا مؤمنين من قبل بسائر الأنبياء والكتب.",
+       "text": "ويرى آخرون أنهم ⟦n:community:muminun⟧المؤمنون⟦/n⟧ من ⟦n:community:yahud⟧اليهود⟦/n⟧ و⟦n:community:nasara⟧النصارى⟦/n⟧، الذين صدّقوا ب⟦n:muhammad⟧محمد⟦/n⟧ ﷺ وبما جاء به، وكانوا مؤمنين من قبل بسائر الأنبياء والكتب.",
        "cites": [
         {
          "seg": "tabari:2:5",
@@ -524,6 +524,9 @@
    ],
    "device": [
     "ikhtiyar"
+   ],
+   "compares": [
+    "34:24"
    ]
   },
   {
@@ -613,7 +616,7 @@
  "connections": {
   "previous": [
    {
-    "text": "ذكر الطبري أن الله بعد أن وصف المؤمنين من العرب ومن ⟦n:community:yahud⟧اليهود⟦/n⟧ و⟦n:community:nasara⟧النصارى⟦/n⟧، أخبر في هذه الآية أنهم وحدهم أهل الهدى والفلاح.",
+    "text": "ذكر الطبري أن الله بعد أن وصف ⟦n:community:muminun⟧المؤمنين⟦/n⟧ من العرب ومن ⟦n:community:yahud⟧اليهود⟦/n⟧ و⟦n:community:nasara⟧النصارى⟦/n⟧، أخبر في هذه الآية أنهم وحدهم أهل الهدى والفلاح.",
     "cites": [
      {
       "seg": "tabari:2:4",

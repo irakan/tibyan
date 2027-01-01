@@ -310,16 +310,16 @@ export const Place = v.object({
 | `reason` | `kind === 'reason'` and `reason.verdict === 'established'` (while verdicts are missing: any reason point, under the legacy title) | 27 verses |
 | `reason-unproven` | `reason.verdict === 'not-established'` (a group inside the `reason` list) | 2 (2:115, 2:219) |
 | `reading` | existing | as now |
-| `rulings` | lessons with `kind === 'ruling'`, grouped by `topic` | 655 items / 164 verses |
+| `rulings` | lessons with `kind === 'ruling'`, and any other lesson or point the writer gave a `topic` (D99 audit), grouped by `topic` | 767 rows / 191 verses |
 | `virtue` | `lists` includes `virtue`; the intros' marked points («ما ورد في فضلها؟», which the gate requires to carry it) at the top | ~8 |
 | `prayer` | `VerseContent.prayers` | ~13 verses |
 | `parable` | `lists` includes `parable` | ~10 rows |
 | `call` | Quran text: the vocative and its addressee, at word level, by a closed pattern list; groups below | 21 verses |
-| `asked` | Quran text «يسألونك» or «سألك» (word match); a row opens the point of the verse's `asked` who line whose `words` lie on that question | 7 verses |
+| `asked` | Quran text «يسألونك» or «سألك» (word match); a row opens the point of the verse's `asked` who line whose `words` lie on that question. 2:186 has none: «وإذا سألك» is a condition, and al-Tabari reports differing occasions, so a «سأل…» line would state one report as fact; its row opens the verse | 7 verses |
 | `abrogation` | `lists` includes `abrogation` | ~15 |
 | `names` | Quran text: one of the last four words is a divine name from a closed list, and an anchor (الله، إنه، إنك، هو، ربك، ربنا) is in the last six; a row opens the point marked as on the ending: an eloquence point with device `khatm`, else a point with `lists: ['names']` | 67 |
 | `conflict` | points with `against`, its note from the value. The gate requires `against` on exactly the points-section points that cite a `conflicts`-role book or whose heading contains «يُجمع بين» / «يُجمع بينهما» / «يُجمع بينها», and the lessons with `lists: ['conflict']` | 47 points (2026-12-31) |
-| `similar` | eloquence points citing a `samarrai-*` segment whose heading or sentences carry a token of another verse; built both ways | 117 verses |
+| `similar` | wording points by the verses they list in `compares` (D92; every quoted verse was read until the D99 audit found 100 of 228 rows wrong); built both ways | 111 verses |
 | `story` | `stories.json` ranges; points with `lists: ['story']` are the row targets | ~14 stories |
 | `place` / `community` / `person` | the cards' `named` (where the Quran names it, verse and words), and a group's who-line marks | — |
 
@@ -412,8 +412,8 @@ Each item gives: what the reader sees, the data, the source route, the measureme
 ### 3.2 Virtues
 
 **What the reader sees:**
-- «فهرس» → «آيات فيها…» → «حديث في فضلها».
-- Read-once red team: «فضائل الآيات» was rejected because it suggests a complete collection. «حديث في فضلها» says what the row holds.
+- «فهرس» → «آيات فيها…» → «أحاديث في فضل آيات وسور».
+- Read-once red team: «فضائل الآيات» was rejected because it suggests a complete collection. «أحاديث في فضل آيات وسور» says what the row holds.
 - **Rows:**
   - «فضل سورة الفاتحة» and «فضل سورة البقرة» first, linking to the intros' points;
   - then each verse, in mushaf order, with its point heading. The heading is made uniform in the plain pass: «ما ورد في فضل هذه الآية؟» for a verse, «ما ورد في فضل هذا الدعاء؟» for a prayer.
@@ -485,7 +485,7 @@ WP A6 confirms each against D46: a Prophetic hadith only via al-Yasir's kept tex
 ### 3.5 Allah's names at verse ends, and why they fit
 
 **What the reader sees:**
-- «فهرس» → «آيات فيها…» → «اسم من أسماء الله في ختامها».
+- «فهرس» → «آيات فيها…» → «آيات خُتمت باسم من أسماء الله».
 - **Groups by ending,** each titled with the Quran's words for that ending (tokens from the first verse) and a count:
   - «على كل شيء قدير» (6);
   - «سميع عليم» (5);
@@ -509,7 +509,7 @@ WP A6 confirms each against D46: a Prophetic hadith only via al-Yasir's kept tex
 ### 3.6 Abrogation
 
 **What the reader sees:**
-- **«فهرس» → «آيات فيها…» → «هل بقي حكمها أم رُفع؟»**
+- **«فهرس» → «آيات فيها…» → «هل بقي حكم الآية أم رفعه الله؟»**
   - Read-once red team: a question title is neutral, which matters because some answers are "it was not abrogated". «منسوخة» and «النسخ» as a list title are bare terms the owner refuses.
 - **Under the title,** one cited line from the `naskh` explainer: «النسخ: أن يرفع الله حكم آية، ويجعل مكانه حكمًا آخر أو يُسقطه.» It cites `saadi:2:106`: «فحقيقة النسخ نقل المكلفين من حكم مشروع إلى حكم آخر أو إلى إسقاطه».
 - **Rows:** the point headings, e.g. «هل رُفع حكم ⟦…⟧؟».
@@ -555,7 +555,7 @@ WP A6 confirms each against D46: a Prophetic hadith only via al-Yasir's kept tex
 
 **Gate:**
 - `topic-required` (error once A4 lands): every `kind: 'ruling'` lesson has a topic.
-- `topic-only-ruling`: no topic on other kinds.
+- `topic-only-ruling`: a topic only on a ruling lesson, a `disagreement` lesson on a ruling, or a point in `points` on a ruling none of the verse's lessons gives. The D99 audit found nine `disagreement` lessons on rulings (the tenth, «متى كان قتل أبناء بني إسرائيل؟», is history) («هل تدل الآية على وجوب صلاة الجماعة؟») and points on rulings no lesson gave (the wine at 2:219, fighting in the sacred months at 2:217), all missing from «أحكام».
 - The checker confirms the topic against the lesson's text.
 
 ### 3.8 Stories
@@ -642,7 +642,7 @@ WP A6 confirms each against D46: a Prophetic hadith only via al-Yasir's kept tex
 - On long verses they may sit behind the fold (points + lessons > 14).
 
 **What the reader will see:**
-- **«فهرس» → «آيات فيها…» → «ما قد يبدو مخالفًا لغيرها».** The list title when opened: **«آيات قد يبدو أنها تخالف غيرها»**, with the subtitle **«وكيف جمع العلماء بينها، فلا اختلاف في القرآن»**.
+- **«فهرس» → «آيات فيها…» → «ما قد يبدو اختلافًا في القرآن».** The list title when opened: **«آيات قد يبدو أنها تخالف غيرها»**, with the subtitle **«وكيف جمع العلماء بينها، فلا اختلاف في القرآن»**.
 - **Rows** are in mushaf order: the verse reference, then the heading, for example «كيف يُجمع بين ﴿إِلَّا لِنَعۡلَمَ﴾ و…؟» (2:143), or «كيف يُجمع بين ﴿وَإِن تُبۡدُواْ مَا فِيٓ أَنفُسِكُمۡ﴾ و﴿لَا يُكَلِّفُ ٱللَّهُ نَفۡسًا إِلَّا وُسۡعَهَا﴾؟» (2:284).
 - **A small label on each row** says what the verse is compared with, from the point's `against`: «مع آية أخرى» (`verse`, 38 on 2026-12-31), «داخل الآية نفسها» (`within`, 6), «مع حديث» (`hadith`, 3).
 - **Above the list,** a link to the explainer card: **«هل يمكن أن تختلف آيات القرآن؟ ←»**.
@@ -740,17 +740,26 @@ WP A6 confirms each against D46: a Prophetic hadith only via al-Yasir's kept tex
 
 ### 4.4 Group profiles
 
-**Cards** (`communities.json`):
+**Which groups have a card (D99, 2027-01-01).** Every group the surah's verses name, speak to or speak about **by its religion or its people**: the believers, the disbelievers, the hypocrites, the People of the Book, the Jews, the Christians, the Sabians, the idolaters, the Children of Israel; and the angels, the one kind of unseen being the surah speaks of at length. A quality the Quran praises or blames («المتقون», «الصابرون», «الظالمون») is not a group: it is a description, and a verse about it is not a row. Prophets and devils have person cards, not group cards.
 
-| id | Name | Card sentence sources (examples, to be confirmed in WP A7) |
-|---|---|---|
-| `munafiqun` | «المنافقون» | 2:8 (term «النفاق»: al-Sa'di, Ibn Kathir) |
-| `ahl-kitab` | «أهل الكتاب» | gloss «اليهود والنصارى» from a meaning book at 2:105 or 2:109 |
-| `bani-israil` | «بنو إسرائيل» | 2:40 «ذرية يعقوب عليه السلام» (al-Muyassar, al-Tabari) |
-| `yahud` | «اليهود» | 2:62 / 1:7 |
-| `nasara` | «النصارى» | 2:62 / 1:7 |
-| `mushrikun` | «المشركون» | 2:105 / 2:221 |
-| `malaika` | «الملائكة» | 2:30 (the existing term definition, al-Tabari) |
+How the rule was missed: the first set was a hand table here ("examples, to be confirmed"), never confirmed, and no check can see a card that does not exist. al-Baqara opens with four verses on the believers, two on the disbelievers and thirteen on the hypocrites (Mujahid, quoted by al-Tabari and Ibn Kathir at 2:3–2:7), and only the hypocrites had a card. Each surah's index audit (`docs/new-surah.md`, step 6) now asks for every group the verses speak of by these two marks.
+
+**Cards** (`communities.json`), in the order al-Baqara introduces them:
+
+| id | Name | `named` | `passages` |
+|---|---|---|---|
+| `muminun` | «المؤمنون» | 33 verses («الذين آمنوا», «المؤمنين», …) | 2:2–2:5 (Ibn Kathir: «وصف المؤمنين في صدر السورة بأربع آيات») |
+| `kuffar` | «الكفار» | 25 verses | 2:6–2:7 (Ibn Kathir: «عرف حال الكافرين بهاتين الآيتين») |
+| `munafiqun` | «المنافقون» | | 2:8–2:20 |
+| `ahl-kitab` | «أهل الكتاب» | | |
+| `bani-israil` | «بنو إسرائيل» | | |
+| `yahud` | «اليهود» | | |
+| `nasara` | «النصارى» | | |
+| `sabiun` | «الصابئون» | 2:62 | |
+| `mushrikun` | «المشركون» | | |
+| `malaika` | «الملائكة» | | |
+
+`named` lists a verse only where its own words name the group, «الذين آمنوا» or «الذين كفروا» included. It leaves out a word about one act of belief or disbelief («آمنوا بما أنزلت», «كفروا بآيات الله» said of the Children of Israel) and a word that names someone else's view of them («أنؤمن كما آمن السفهاء»). A verse the books say is about the group, though its words do not name it, comes in through a who line's mark or a `passages` run with its cite.
 
 **The card shows:**
 - 1–3 cited sentences;
@@ -792,9 +801,9 @@ WP A6 confirms each against D46: a Prophetic hadith only via al-Yasir's kept tex
 - **«فهرس» → «آيات فيها…» → «لفظ قريب من آية أخرى»:** rows are pairs of verse references with the point heading.
 - **Read-once red team:** never «المتشابه اللفظي» (owner rule; a bare term). «آيات قريبة في لفظها» is plain.
 
-**Data:** derived. 87 links point inside v1 and only 30 are reciprocated, so the build adds about 57 reverse items.
+**Data:** `compares` on each wording point that compares its verse's words with another verse's, by any book: the writer's mark (D92). Until 2027-01-01 the list read every verse a point quoted, and 100 of its 228 rows paired a verse with one the point quoted only as evidence or context (D99 audit). Now 139 pairs, 48 inside v1, 22 of them both ways, so the build adds 26 reverse items.
 
-**Gate:** none new. al-Samarra'i stays wording-only (D72).
+**Gate:** `compares-mark`: `compares` only on a wording point, each verse quoted in the point, never its own. al-Samarra'i stays wording-only (D72).
 
 ### 4.8 One explainer card on «المحكم والمتشابه»
 

@@ -203,6 +203,8 @@ export class PageIndex {
   private text = '';
   private marks: { at: number; vol?: string; page: number }[] = [];
   private cursor = 0;
+  /** The pages' text with no spaces, and where each of its letters is in `text` (built on first need). */
+  private bare: { text: string; at: Int32Array } | null = null;
 
   static fromPages(pages: Iterable<PrintPage>): PageIndex {
     const idx = new PageIndex();
@@ -247,6 +249,7 @@ export class PageIndex {
         break;
       }
     }
+    if (at < 0) at = this.locateBare(norm);
     if (at < 0) return null;
     this.cursor = at;
     let lo = 0;
@@ -258,6 +261,42 @@ export class PageIndex {
     }
     const m = this.marks[lo]!;
     return { vol: m.vol, page: m.page };
+  }
+
+  /**
+   * A digital copy sometimes runs two words together (al-Muharrar's «أبوهثم» for the two halves of a verse of
+   * poetry, which the print sets apart), and then no probe above matches. The same probes, with every space taken
+   * out of both sides; the start found, in `text`, or -1.
+   */
+  private locateBare(norm: string): number {
+    if (!this.bare) {
+      const at = new Int32Array(this.text.length);
+      let t = '';
+      for (let i = 0; i < this.text.length; i++)
+        if (this.text[i] !== ' ') {
+          at[t.length] = i;
+          t += this.text[i];
+        }
+      this.bare = { text: t, at: at.subarray(0, t.length) };
+    }
+    const { text, at } = this.bare;
+    const b = norm.replaceAll(' ', '');
+    // the first letter at or after the cursor's search window, as in locate()
+    let from = 0;
+    let hi = at.length;
+    while (from < hi) {
+      const mid = (from + hi) >> 1;
+      if (at[mid]! < this.cursor - 2000) from = mid + 1;
+      else hi = mid;
+    }
+    for (const off of [0, 32, 72, 128, 208]) {
+      const probe = b.slice(off, off + 32);
+      if (probe.length < 16) break;
+      let hit = text.indexOf(probe, from);
+      if (hit < 0) hit = text.indexOf(probe);
+      if (hit >= 0) return at[Math.max(0, hit - off)]!;
+    }
+    return -1;
   }
 }
 

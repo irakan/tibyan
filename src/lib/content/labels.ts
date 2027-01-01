@@ -11,6 +11,10 @@ export const REASON_TAG_LEGACY = 'ما رُوي في سبب نزولها';
 export const SCHOLARS_HOLD = (views: string) => `للعلماء فيها ${views}`;
 /** the tag of a point that gives another sound reading of the verse (not the one most mushafs print today) */
 export const READING_TAG = 'قراءة أخرى';
+/** under the reason list's name in «فهرس»: whose verdict sorts it, so a reader does not take a verse missing from it for
+ *  a verse with no reported reason at all (al-Muharrar studies the reports in nine books of hadith; D99 audit) */
+export const REASON_LIST_SUB =
+  'ما رُوي في تسعة من كتب الحديث من الحوادث التي نزلت الآيات بسببها، وهل ثبت كل منها أم لا، كما حكم خالد المزيني في كتابه «المحرر في أسباب نزول القرآن من خلال الكتب التسعة»';
 /** the group, in «فهرس», of the verses whose reported reason al-Muharrar does not establish */
 export const REASON_UNPROVEN_GROUP = 'رُوي فيها سبب نزول، ولم يثبت';
 /** agrees with the thing left unnamed: الجزء (m), الشجرة (f) */

@@ -79,7 +79,7 @@
     return f.a === t.a ? verseRef(f.s, f.a) : `${surahInfo(f.s).name} ${ar(f.a)}–${ar(t.a)}`;
   }
   /** a row's verse, opening at its point, with the list and group it came from; a surah's introduction (verse 0, as
-   *  «حديث في فضلها» lists it) opens at its question, whose ids there are «a…» */
+   *  «أحاديث في فضل آيات وسور» lists it) opens at its question, whose ids there are «a…» */
   function rowHref(r: Row, gi: number): string {
     const { s, a } = parseKey(r.key);
     if (a === 0) return `/${s}/intro${r.point ? `#${r.point.replace(/^p/, 'a')}` : ''}`;
@@ -87,8 +87,10 @@
   }
   /** «البقرة ٤٨», or «عن سورة البقرة» for its introduction */
   const where = (k: { s: number; a: number }) => (k.a === 0 ? `عن سورة ${surahInfo(k.s).name}` : verseRef(k.s, k.a));
-  /** a list's size in the index: its verses, or its surahs when it holds only introductions */
-  const size = (c: ListCount) => (c.verses ? versesCount(c.verses) : counted(c.rows, { one: 'سورة واحدة', two: 'سورتان', few: 'سور', many: 'سورة' }));
+  /** a list's size in the index: its verses, and its surahs where it holds introductions («٦ آيات وسورتان») */
+  const surahsCount = (n: number) => counted(n, { one: 'سورة واحدة', two: 'سورتان', few: 'سور', many: 'سورة' });
+  const size = (c: ListCount) =>
+    [c.verses ? versesCount(c.verses) : '', c.surahs ? surahsCount(c.surahs) : ''].filter(Boolean).join(' و') || surahsCount(c.rows);
   const rest = (n: number) => (n > STEP ? `اعرض ${ar(STEP)} أخرى` : `اعرض الـ${ar(n)} الباقية`);
   const verses = (g: ListGroup) => new Set(g.rows.flatMap((r) => [r.key, ...(r.pair ? [r.pair] : [])])).size;
 </script>

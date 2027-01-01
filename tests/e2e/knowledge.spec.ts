@@ -93,8 +93,8 @@ test.describe('C4: the lists in «الفهرس», and the bar that walks one', (
     await page.locator('a.f-row', { hasText: 'أماكن سمّاها القرآن' }).click();
     const kaaba = page.locator('details.f-group', { hasText: 'الكعبة' });
     await kaaba.locator('summary').click();
-    // a verse that names it twice has a row for each name
-    await expect(kaaba.locator('a.f-q', { hasText: 'البقرة ١٢٥' })).toHaveCount(2);
+    // one row per verse, even where the verse names it twice (2:125: «البيت» and «بيتي»)
+    await expect(kaaba.locator('a.f-q', { hasText: 'البقرة ١٢٥' })).toHaveCount(1);
     await expect(kaaba.locator('a.f-q', { hasText: 'البقرة ١٥٨' })).toBeVisible();
   });
 
@@ -266,9 +266,10 @@ test.describe('C7: the cards of a group of people, a place, a story', () => {
 });
 
 test('C9: another verse’s comparison of this one shows in «ما قاله العلماء في ألفاظ الآية» and goes to that point', async ({ page }) => {
-  const { from, point } = verseLists(2, 6).back![0]!;
+  // 2:38's wording point compares its verse with 2:36 (its `compares`, D92)
+  const { from, point } = verseLists(2, 36).back![0]!;
   const a = Number(from.split(':')[1]);
-  await verse(page, 2, 6);
+  await verse(page, 2, 36);
   const item = page.locator('.panel ul.back a').first();
   await expect(item).toContainText(`بين لفظ هذه الآية ولفظ الآية ${String(a).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]!)} من سورة البقرة`);
   await item.click();

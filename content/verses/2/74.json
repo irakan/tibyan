@@ -1210,7 +1210,7 @@
    "kind": "ruling",
    "sentences": [
     {
-     "text": "نهى الله المؤمنين عن مثل حال ⟦n:community:bani-israil⟧بني إسرائيل⟦/n⟧ في قسوة القلوب، فقال: ⟦57:16⟧.",
+     "text": "نهى الله ⟦n:community:muminun⟧المؤمنين⟦/n⟧ عن مثل حال ⟦n:community:bani-israil⟧بني إسرائيل⟦/n⟧ في قسوة القلوب، فقال: ⟦57:16⟧.",
      "cites": [
       {
        "seg": "ibn-kathir:2:74",
@@ -1594,7 +1594,7 @@
    {
     "key": "57:16",
     "note": {
-     "text": "نهى الله فيها المؤمنين عن مثل حال ⟦n:community:bani-israil⟧بني إسرائيل⟦/n⟧ في قسوة القلوب.",
+     "text": "نهى الله فيها ⟦n:community:muminun⟧المؤمنين⟦/n⟧ عن مثل حال ⟦n:community:bani-israil⟧بني إسرائيل⟦/n⟧ في قسوة القلوب.",
      "cites": [
       {
        "seg": "ibn-kathir:2:74",

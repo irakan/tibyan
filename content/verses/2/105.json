@@ -3,7 +3,7 @@
  "status": "ready",
  "summary": [
   {
-   "text": "يخبر الله أن الكافرين من ⟦n:community:yahud⟧اليهود⟦/n⟧ و⟦n:community:nasara⟧النصارى⟦/n⟧ ومن ⟦n:community:mushrikun⟧المشركين⟦/n⟧ لا يحبّون أن ينزل على المؤمنين من ربهم أيُّ خير، قليلًا كان أو كثيرًا.",
+   "text": "يخبر الله أن ⟦n:community:kuffar⟧الكافرين⟦/n⟧ من ⟦n:community:yahud⟧اليهود⟦/n⟧ و⟦n:community:nasara⟧النصارى⟦/n⟧ ومن ⟦n:community:mushrikun⟧المشركين⟦/n⟧ لا يحبّون أن ينزل على ⟦n:community:muminun⟧المؤمنين⟦/n⟧ من ربهم أيُّ خير، قليلًا كان أو كثيرًا.",
    "cites": [
     {
      "seg": "tabari:2:105",
@@ -96,7 +96,7 @@
    "kind": "meaning",
    "sentences": [
     {
-     "text": "هم الكافرون من ⟦n:community:ahl-kitab⟧أهل الكتاب⟦/n⟧، أي ⟦n:community:yahud⟧اليهود⟦/n⟧ و⟦n:community:nasara⟧النصارى⟦/n⟧، و⟦n:community:mushrikun⟧المشركون⟦/n⟧ بالله الذين يعبدون الأصنام.",
+     "text": "هم ⟦n:community:kuffar⟧الكافرون⟦/n⟧ من ⟦n:community:ahl-kitab⟧أهل الكتاب⟦/n⟧، أي ⟦n:community:yahud⟧اليهود⟦/n⟧ و⟦n:community:nasara⟧النصارى⟦/n⟧، و⟦n:community:mushrikun⟧المشركون⟦/n⟧ بالله الذين يعبدون الأصنام.",
      "cites": [
       {
        "seg": "tabari:2:105",
@@ -117,7 +117,7 @@
      ]
     },
     {
-     "text": "وذكر الطبري أن الذين تمنّوا ألا ينزل الخير على المؤمنين هم ⟦n:community:yahud⟧اليهود⟦/n⟧ وأتباعهم من ⟦n:community:mushrikun⟧المشركين⟦/n⟧.",
+     "text": "وذكر الطبري أن الذين تمنّوا ألا ينزل الخير على ⟦n:community:muminun⟧المؤمنين⟦/n⟧ هم ⟦n:community:yahud⟧اليهود⟦/n⟧ وأتباعهم من ⟦n:community:mushrikun⟧المشركين⟦/n⟧.",
      "cites": [
       {
        "seg": "tabari:2:105",
@@ -134,7 +134,7 @@
      ]
     },
     {
-     "text": "ورأى السعدي أن الآية تخبر عن عداوة ⟦n:community:yahud⟧اليهود⟦/n⟧ و⟦n:community:mushrikun⟧المشركين⟦/n⟧ للمؤمنين.",
+     "text": "ورأى السعدي أن الآية تخبر عن عداوة ⟦n:community:yahud⟧اليهود⟦/n⟧ و⟦n:community:mushrikun⟧المشركين⟦/n⟧ ⟦n:community:muminun⟧للمؤمنين⟦/n⟧.",
      "cites": [
       {
        "seg": "saadi:2:105",
@@ -153,7 +153,7 @@
    "kind": "meaning",
    "sentences": [
     {
-     "text": "هو ما أنزله الله على المؤمنين من الفرقان، وهو القرآن، وما أوحاه إلى ⟦n:muhammad⟧محمد⟦/n⟧ ﷺ من حكمه وآياته.",
+     "text": "هو ما أنزله الله على ⟦n:community:muminun⟧المؤمنين⟦/n⟧ من الفرقان، وهو القرآن، وما أوحاه إلى ⟦n:muhammad⟧محمد⟦/n⟧ ﷺ من حكمه وآياته.",
      "cites": [
       {
        "seg": "tabari:2:105",
@@ -193,7 +193,7 @@
    "kind": "meaning",
    "sentences": [
     {
-     "text": "ذكر الطبري والسعدي أنهم لا يودّونه حسدًا منهم وظلمًا وعدوانًا، وبغضًا للمؤمنين أن يخصّهم الله بفضله.",
+     "text": "ذكر الطبري والسعدي أنهم لا يودّونه حسدًا منهم وظلمًا وعدوانًا، وبغضًا ⟦n:community:muminun⟧للمؤمنين⟦/n⟧ أن يخصّهم الله بفضله.",
      "cites": [
       {
        "seg": "tabari:2:105",
@@ -289,7 +289,7 @@
      ]
     },
     {
-     "text": "وفي هذه الجملة من الآية تنبيه على ما أنعم الله به على المؤمنين من الشريعة التامة الكاملة التي شرعها لنبيهم ⟦n:muhammad⟧محمد⟦/n⟧ ﷺ.",
+     "text": "وفي هذه الجملة من الآية تنبيه على ما أنعم الله به على ⟦n:community:muminun⟧المؤمنين⟦/n⟧ من الشريعة التامة الكاملة التي شرعها لنبيهم ⟦n:muhammad⟧محمد⟦/n⟧ ﷺ.",
      "cites": [
       {
        "seg": "ibn-kathir:2:104",
@@ -338,7 +338,7 @@
      ]
     },
     {
-     "text": "ومن فضله على المؤمنين أن أنزل الكتاب على رسولهم ﷺ ليزكّيهم ويعلّمهم.",
+     "text": "ومن فضله على ⟦n:community:muminun⟧المؤمنين⟦/n⟧ أن أنزل الكتاب على رسولهم ﷺ ليزكّيهم ويعلّمهم.",
      "cites": [
       {
        "seg": "saadi:2:105",
@@ -359,7 +359,7 @@
    "kind": "ruling",
    "sentences": [
     {
-     "text": "نهى الله المؤمنين عن الركون إلى أعدائهم من ⟦n:community:ahl-kitab⟧أهل الكتاب⟦/n⟧ و⟦n:community:mushrikun⟧المشركين⟦/n⟧، أي: الاطمئنان إليهم والاعتماد عليهم.",
+     "text": "نهى الله ⟦n:community:muminun⟧المؤمنين⟦/n⟧ عن الركون إلى أعدائهم من ⟦n:community:ahl-kitab⟧أهل الكتاب⟦/n⟧ و⟦n:community:mushrikun⟧المشركين⟦/n⟧، أي: الاطمئنان إليهم والاعتماد عليهم.",
      "cites": [
       {
        "seg": "tabari:2:105",
@@ -508,7 +508,7 @@
    "kind": "ruling",
    "sentences": [
     {
-     "text": "يحرم على المسلمين أن يولّوا الكفار أيّ قيادة، أو يجعلوا لهم سلطة عليهم في تخطيط أو نظام أو غيره.",
+     "text": "يحرم على المسلمين أن يولّوا ⟦n:community:kuffar⟧الكفار⟦/n⟧ أيّ قيادة، أو يجعلوا لهم سلطة عليهم في تخطيط أو نظام أو غيره.",
      "cites": [
       {
        "seg": "ibn-uthaymin:2:105",
@@ -787,7 +787,11 @@
       }
      ]
     }
-   ]
+   ],
+   "lists": [
+    "conflict"
+   ],
+   "against": "verse"
   }
  ],
  "eloquence": [
@@ -819,7 +823,7 @@
    "kind": "eloquence",
    "sentences": [
     {
-     "text": "يرى ⟦n:samarrai⟧السامرائي⟦/n⟧ أن ⟦2:105:10-11⟧ تدل صراحة على أنهم لا يودّون نزول الخير على المؤمنين أصلًا.",
+     "text": "يرى ⟦n:samarrai⟧السامرائي⟦/n⟧ أن ⟦2:105:10-11⟧ تدل صراحة على أنهم لا يودّون نزول الخير على ⟦n:community:muminun⟧المؤمنين⟦/n⟧ أصلًا.",
      "cites": [
       {
        "seg": "samarrai-nahw:2:105",
@@ -854,7 +858,7 @@
    "kind": "eloquence",
    "sentences": [
     {
-     "text": "ذكر الطبري أن فيه تلميحًا إلى ⟦n:community:ahl-kitab⟧أهل الكتاب⟦/n⟧: أن ما أعطاه الله نبيه ⟦n:muhammad⟧محمدًا⟦/n⟧ ﷺ والمؤمنين به من الهداية فضلٌ منه.",
+     "text": "ذكر الطبري أن فيه تلميحًا إلى ⟦n:community:ahl-kitab⟧أهل الكتاب⟦/n⟧: أن ما أعطاه الله نبيه ⟦n:muhammad⟧محمدًا⟦/n⟧ ﷺ و⟦n:community:muminun⟧المؤمنين⟦/n⟧ به من الهداية فضلٌ منه.",
      "cites": [
       {
        "seg": "tabari:2:105",
@@ -888,7 +892,7 @@
  "connections": {
   "previous": [
    {
-    "text": "لما حذّر الله في الآية التي قبلها من تشبّه المؤمنين بالكافرين من ⟦n:community:ahl-kitab⟧أهل الكتاب⟦/n⟧ و⟦n:community:mushrikun⟧المشركين⟦/n⟧، بيّن هنا شدة عداوتهم للمؤمنين، ليقطع المودة بين المؤمنين وبينهم.",
+    "text": "لما حذّر الله في الآية التي قبلها من تشبّه ⟦n:community:muminun⟧المؤمنين⟦/n⟧ ب⟦n:community:kuffar⟧الكافرين⟦/n⟧ من ⟦n:community:ahl-kitab⟧أهل الكتاب⟦/n⟧ و⟦n:community:mushrikun⟧المشركين⟦/n⟧، بيّن هنا شدة عداوتهم ⟦n:community:muminun⟧للمؤمنين⟦/n⟧، ليقطع المودة بين ⟦n:community:muminun⟧المؤمنين⟦/n⟧ وبينهم.",
     "cites": [
      {
       "seg": "ibn-kathir:2:104",
@@ -897,7 +901,7 @@
     ]
    },
    {
-    "text": "ونهى الله المؤمنين في الآية قبلها أن يخاطبوا النبي ﷺ بكلام يشبه كلام ⟦n:community:yahud⟧اليهود⟦/n⟧ له.",
+    "text": "ونهى الله ⟦n:community:muminun⟧المؤمنين⟦/n⟧ في الآية قبلها أن يخاطبوا النبي ﷺ بكلام يشبه كلام ⟦n:community:yahud⟧اليهود⟦/n⟧ له.",
     "cites": [
      {
       "seg": "tabari:2:104",

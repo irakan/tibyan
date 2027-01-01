@@ -30,10 +30,11 @@ export function withoutNameMarks<T>(x: T): T {
 
 /**
  * What is wrong with the marks in content (D92): a name mark outside a sentence's text (headings, labels and the rest
- * are never linked), a name no card has (`ids`: a person's id, «community:…», «place:…»), and marks that nest, are
- * left open or close what is not open. `where` names the content in each problem.
+ * are never linked), a name no card has (`ids`: a person's id, «community:…», «place:…»), a name that is never marked
+ * (`never`: the authors of the five tafsir books, whose card the source line under nearly every point opens), and marks
+ * that nest, are left open or close what is not open. `where` names the content in each problem.
  */
-export function nameMarkErrors(x: unknown, ids: ReadonlySet<string>, where = ''): string[] {
+export function nameMarkErrors(x: unknown, ids: ReadonlySet<string>, where = '', never: ReadonlySet<string> = new Set()): string[] {
   if (typeof x === 'string') {
     if (!x.includes('⟦n:') && !x.includes('⟦/n⟧') && !x.includes('⟦t:')) return [];
     const out: string[] = [];
@@ -43,6 +44,7 @@ export function nameMarkErrors(x: unknown, ids: ReadonlySet<string>, where = '')
       const [, kind, id, close] = m;
       if (kind === 'n' && !sentence) out.push(`${where}: a name is marked outside a sentence's text («${id}»); headings and labels are not linked`);
       if (kind === 'n' && !ids.has(id!)) out.push(`${where}: the name mark «${id}» names no card (people.json, communities.json, places.json)`);
+      if (kind === 'n' && never.has(id!)) out.push(`${where}: «${id}» wrote one of the five tafsir books, whose authors are never marked (writer.md, Names)`);
       if (kind && open) out.push(`${where}: a ${kind === 'n' ? 'name' : 'term'} mark inside another mark`);
       if (kind) open = kind;
       else if (open !== close) out.push(`${where}: «⟦/${close}⟧» closes no open mark`);
@@ -51,8 +53,8 @@ export function nameMarkErrors(x: unknown, ids: ReadonlySet<string>, where = '')
     if (open === 'n') out.push(`${where}: a name mark is left open`);
     return out;
   }
-  if (Array.isArray(x)) return x.flatMap((v, i) => nameMarkErrors(v, ids, `${where}[${i}]`));
-  if (x && typeof x === 'object') return Object.entries(x).flatMap(([k, v]) => nameMarkErrors(v, ids, where ? `${where}.${k}` : k));
+  if (Array.isArray(x)) return x.flatMap((v, i) => nameMarkErrors(v, ids, `${where}[${i}]`, never));
+  if (x && typeof x === 'object') return Object.entries(x).flatMap(([k, v]) => nameMarkErrors(v, ids, where ? `${where}.${k}` : k, never));
   return [];
 }
 

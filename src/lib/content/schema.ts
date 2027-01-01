@@ -73,13 +73,13 @@ export const ReasonVerdict = v.object({
 
 /** The «فهرس» lists a point belongs to that the text cannot show by itself (the app's classification, D64's device
  *  precedent; spec §2.3). What the point is, is in its own cited sentences. `names`: the point outside the wording
- *  section that the list «اسم من أسماء الله في ختامها» opens for its verse, on what the ending with Allah's name means
+ *  section that the list «آيات خُتمت باسم من أسماء الله» opens for its verse, on what the ending with Allah's name means
  *  («ما معنى ختم الآية بـ…؟»); a wording point on the ending says so by its device, `khatm` (D92: read from the marks,
  *  never from the heading's words). */
 export const ListMark = v.picklist(['virtue', 'parable', 'abrogation', 'conflict', 'story', 'names']);
 
 /** What a point that reconciles two texts sets its verse against (spec §3.11), the note on its row of the list «ما قد
- *  يبدو مخالفًا لغيرها» (lists.ts CONFLICT_NOTES): another verse, two parts of this verse, or a hadith. */
+ *  يبدو اختلافًا في القرآن» (lists.ts CONFLICT_NOTES): another verse, two parts of this verse, or a hadith. */
 export const ConflictWith = v.picklist(['verse', 'within', 'hadith']);
 
 /** A ruling lesson's topic in «فهرس» → «أحكام», from the app's controlled list (topics.ts). */
@@ -115,7 +115,8 @@ export const Point = v.object({
       v.check((ids) => new Set(ids).size === ids.length, 'a list is named once'),
     ),
   ),
-  /** kind 'ruling' only: the topic it is filed under */
+  /** the topic a ruling is filed under in «فهرس» → «أحكام»: every ruling lesson; a lesson where the scholars disagree on
+   *  a ruling; a points-section point on a ruling its verse's lessons do not give (the wine of 2:219, D99 audit) */
   topic: v.optional(RulingTopic),
   /** an explainer card the point opens that its shape does not already give (explainers.ts; the others follow from
    *  `unnamed`, `lists` and `against`): «هل في القرآن آيات لا يُفهم معناها؟» under the creed anchors of spec §4.8 */
@@ -124,6 +125,16 @@ export const Point = v.object({
    *  carries it and no other does (gate rule conflict-mark: a points-section point citing a «conflicts» book or headed
    *  «كيف يُجمع بين…؟», a lesson marked `conflict`); the list and the point's explainer link read it alone (D92) */
   against: v.optional(ConflictWith),
+  /** a wording point that compares its verse's words with other verses' (D99 audit): those verses, each quoted in the
+   *  point (gate rule compares-mark). The list «لفظ قريب من آية أخرى» and each compared verse's back-link read it
+   *  alone (D92), never a verse a sentence quotes as evidence or context. */
+  compares: v.optional(
+    v.pipe(
+      v.array(VerseKey),
+      v.minLength(1),
+      v.check((ks) => new Set(ks).size === ks.length, 'a verse is listed once'),
+    ),
+  ),
 });
 
 /** A point outside the eloquence section, where device labels are refused (not silently dropped). */
@@ -360,7 +371,8 @@ export const Person = v.object({
   full: v.pipe(v.string(), v.minLength(2)),
   /** every spelling the content uses for this person */
   aliases: v.pipe(v.array(v.string()), v.minLength(1)),
-  /** kinds 'quran' and 'story': where the Quran names them (`Named`), the rows of «أشخاص سمّاهم القرآن» */
+  /** kind 'quran' only: where the Quran names them (`Named`), the rows of «مَن سمّاهم القرآن». A 'story' card is
+   *  someone the Quran leaves unnamed, and never has it (cards.ts, card-named). */
   named: v.optional(v.pipe(v.array(Named), v.minLength(1))),
   kind: PersonKind,
   /** year of death, hijri */

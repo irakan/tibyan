@@ -270,7 +270,7 @@
    "kind": "lesson",
    "sentences": [
     {
-     "text": "الكافرون لا تنفعهم ⟦t:shafaa⟧الشفاعة⟦/t⟧؛ لقوله: ⟦74:48⟧.",
+     "text": "⟦n:community:kuffar⟧الكافرون⟦/n⟧ لا تنفعهم ⟦t:shafaa⟧الشفاعة⟦/t⟧؛ لقوله: ⟦74:48⟧.",
      "cites": [
       {
        "seg": "ibn-uthaymin:2:123",
@@ -446,7 +446,7 @@
    {
     "key": "74:48",
     "note": {
-     "text": "استشهد به ابن عثيمين على أن الكافرين لا تنفعهم ⟦t:shafaa⟧الشفاعة⟦/t⟧.",
+     "text": "استشهد به ابن عثيمين على أن ⟦n:community:kuffar⟧الكافرين⟦/n⟧ لا تنفعهم ⟦t:shafaa⟧الشفاعة⟦/t⟧.",
      "cites": [
       {
        "seg": "ibn-uthaymin:2:123",

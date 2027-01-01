@@ -982,6 +982,9 @@
    ],
    "device": [
     "ifrad"
+   ],
+   "compares": [
+    "3:24"
    ]
   },
   {

@@ -1216,5 +1216,11 @@
   "find": "﴿وإذ قيل لهم اسكنوا هذه القرية فكلوا منها حيث شئتم﴾",
   "replace": "﴿وإذ قيل لهم اسكنوا هذه القرية وكلوا منها حيث شئتم﴾",
   "why": "al-A'raf 7:161 has «وكلوا» (al-Baqara 2:58, quoted just before, has «فكلوا»)"
+ },
+ {
+  "book": "mukhtasar",
+  "find": "لاشتمالها على موضوعاته، من توحيد لله، وعبادة، وغير ذلك،",
+  "replace": "لاشتمالها على موضوعاته؛ من توحيد لله، وعبادة، وإشارة إلى قصص وغير ذلك،",
+  "why": "not a verse: the digital copy leaves out «وإشارة إلى قصص», which the edition the app cites prints (3rd ed. 1436, Shamela 18102, page 1)"
  }
 ]

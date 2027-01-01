@@ -457,6 +457,9 @@
    ],
    "device": [
     "tawkid"
+   ],
+   "compares": [
+    "2:262"
    ]
   },
   {

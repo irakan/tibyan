@@ -116,9 +116,9 @@ describe('the lists drawn from the Quran text, over the whole Quran (D92: a clos
       '2:186 2:189 2:215 2:217 2:219 2:219 2:220 2:222 4:127 4:153 4:176 5:4 7:187 7:187 8:1 10:53 17:85 18:83 20:105 33:63 79:42'.split(' '),
     );
   });
-  it('ends 507 verses with Allah’s names, in 149 endings, every one of them read', () => {
+  it('ends 511 verses with Allah’s names, in 150 endings, every one of them read', () => {
     const found = all.flatMap((k) => nameEnding(W(k), k) ?? []);
-    expect([found.length, new Set(found.map((x) => x.key)).size]).toEqual([507, 149]);
+    expect([found.length, new Set(found.map((x) => x.key)).size]).toEqual([511, 150]);
   });
   it('takes no creature described after the same words for Him', () => {
     // Nuh; «لقول رسول كريم»; a heart; Jibril; the listener; «مغفرة وأجر»; Pharaoh; Musa; mockery; man; Yusuf of
@@ -306,12 +306,19 @@ describe('buildLists on fixtures', () => {
     expect(list(r, 'asked')!.groups[0]!.rows.map((x) => `${x.words?.join('-')}:${x.point ?? '-'}`)).toEqual(['1-4:-', '15-17:p2']);
   });
 
-  it('pairs al-Samarra’i’s points with the verse they quote, and gives the compared verse its reverse item', () => {
-    const sam = (q: string) => point('eloquence', { q, sentences: [cited('samarrai-tabir:2:48')] });
+  it('pairs a wording point with the verses it lists in `compares`, never a verse it only quotes, and gives the compared verse its reverse item', () => {
+    const sam = (q: string) =>
+      point('eloquence', {
+        q,
+        sentences: [{ text: 'وقبلها ⟦2:47:1-3⟧ سياقًا.', cites: [{ seg: 'samarrai-tabir:2:48', quote: 'نص مقتبس من الكتاب' }] }],
+        compares: ['2:123'],
+      });
     const verses = [
       verse('2:48', { eloquence: [sam('لماذا قال هنا كذا، وفي ⟦2:123:4-6⟧ كذا؟')] }),
       verse('2:123', {}),
-      verse('2:50', { eloquence: [point('eloquence', { q: 'لماذا ⟦2:51:1⟧؟' })] }),
+      verse('2:47', {}),
+      // quotes another verse, lists none: no pair
+      verse('2:50', { eloquence: [point('eloquence', { q: 'لماذا قال هنا كذا، وفي ⟦2:51:1⟧ كذا؟', sentences: [cited('samarrai-tabir:2:50')] })] }),
     ];
     expect(similarPairs(verses).map((x) => `${x.key}#${x.point}>${x.pair}`)).toEqual(['2:48#e0>2:123']);
     expect([...similarBack(verses)]).toEqual([['2:123', [{ from: '2:48', point: 'e0' }]]]);
@@ -372,7 +379,7 @@ const person = (
 
 describe('the lists of people, and of the groups of people', () => {
   const verses = ['2:8', '2:34', '2:40', '2:51', '2:102'].map((k) => verse(k, {}));
-  it('gives each person the Quran names a group of the verses their card says name them (`named`), in mushaf order; others are left out', () => {
+  it('gives each person the Quran names (kind quran) a group of the verses their card says name them (`named`), in mushaf order; others are left out', () => {
     const r = buildLists(
       {
         verses,
@@ -381,7 +388,9 @@ describe('the lists of people, and of the groups of people', () => {
             { key: '2:92', words: [3, 3] }, // not a finished verse here: left out
             { key: '2:51', words: [3, 3] },
           ]),
-          person('iblis', 'إبليس', ['إبليس'], 'story', [{ key: '2:34', words: [8, 8] }]),
+          person('iblis', 'إبليس', ['إبليس'], 'quran', [{ key: '2:34', words: [8, 8] }]),
+          // a «story» card is someone the Quran leaves unnamed: never a row, whatever its card lists
+          person('nimrod', 'نمروذ', ['نمروذ'], 'story', [{ key: '2:258', words: [5, 5] }]),
           // «يَٰبَنِيٓ إِسۡرَٰٓءِيلَ» (2:40) holds one of his names, but the card does not list it: the list reads the card
           person('yaqub', 'يعقوب', ['يعقوب', 'إسرائيل']),
           person('tabari', 'الطبري', ['الطبري'], 'scholar', [{ key: '2:102', words: [1, 1] }]),
@@ -452,7 +461,7 @@ describe('listFiles', () => {
     ]);
   });
   it('gives a verse the similar-wording points that compare it with another verse, where it has none of its own', () => {
-    const sam = point('eloquence', { q: 'لماذا قال هنا كذا، وفي ⟦2:123:4-6⟧ كذا؟', sentences: [cited('samarrai-tabir:2:48')] });
+    const sam = point('eloquence', { q: 'لماذا قال هنا كذا، وفي ⟦2:123:4-6⟧ كذا؟', sentences: [cited('samarrai-tabir:2:48')], compares: ['2:123'] });
     const vs = [verse('2:48', { eloquence: [sam] }), verse('2:123', {})];
     const f = listFiles(buildLists({ verses: vs }, quran), vs);
     expect((f.get('fihris/verse-lists/2-123.json') as VerseLists).back).toEqual([{ from: '2:48', point: 'e0' }]);
@@ -485,12 +494,12 @@ describe('the real content', () => {
     expect(keys(list(lists, 'asked'))).toEqual(['2:186', '2:189', '2:215', '2:217', '2:219', '2:219', '2:220', '2:222']);
   });
 
-  it('Allah’s names at verse ends: 59 verses', () => {
+  it('Allah’s names at verse ends: 61 verses (1:3 and 2:160 since «أنا» and a verse of names alone, D99 audit)', () => {
     expect(keys(list(lists, 'names')).toSorted(byVerse)).toEqual(
-      ['1:1'].concat(
+      ['1:1', '1:3'].concat(
         [
-          19, 20, 29, 32, 37, 54, 95, 96, 106, 109, 110, 115, 127, 128, 129, 137, 143, 148, 158, 163, 173, 181, 182, 192, 199, 207, 209, 215, 218, 220, 224,
-          225, 226, 227, 228, 231, 233, 234, 235, 237, 240, 244, 246, 247, 255, 256, 259, 260, 261, 263, 265, 267, 268, 271, 273, 282, 283, 284,
+          19, 20, 29, 32, 37, 54, 95, 96, 106, 109, 110, 115, 127, 128, 129, 137, 143, 148, 158, 160, 163, 173, 181, 182, 192, 199, 207, 209, 215, 218, 220,
+          224, 225, 226, 227, 228, 231, 233, 234, 235, 237, 240, 244, 246, 247, 255, 256, 259, 260, 261, 263, 265, 267, 268, 271, 273, 282, 283, 284,
         ].map((a) => `2:${a}`),
       ),
     );
@@ -501,10 +510,10 @@ describe('the real content', () => {
     ).toEqual([6, 6]);
   });
 
-  it('45 of those verses open a point on why the verse ends so; A9 added 2:32, 2:115, 2:128, 2:207, 2:226, 2:231, 2:237', () => {
+  it('46 of those verses open a point on why the verse ends so; A9 added 2:32, 2:115, 2:128, 2:207, 2:226, 2:231, 2:237', () => {
     const open = list(lists, 'names')!.groups.flatMap((g) => g.rows.filter((r) => r.point).map((r) => `${r.key}#${r.point}`));
-    expect(open).toHaveLength(45);
-    expect(open).toEqual(expect.arrayContaining(['2:32#e0', '2:115#e3', '2:128#e4', '2:207#e2', '2:226#e0', '2:231#e5', '2:237#e2']));
+    expect(open).toHaveLength(46);
+    expect(open).toEqual(expect.arrayContaining(['2:160#e2', '2:32#e0', '2:115#e3', '2:128#e4', '2:207#e2', '2:226#e0', '2:231#e5', '2:237#e2']));
   });
 
   it('reasons: 30 points in 29 verses, by al-Muharrar’s verdict (A2, and A1 for 2:219): 28 established, 2 not', () => {
@@ -518,23 +527,30 @@ describe('the real content', () => {
     expect(reason.groups[0]!.rows).toHaveLength(28);
   });
 
-  it('rulings: 754 lessons in 185 verses, each filed under its topic (A4; four lessons that give no ruling re-kinded in the cleanup; re-sorted by the ruling-or-lesson criterion in writer.md), in the topics.ts order', () => {
-    expect([rows('rulings'), verseCount('rulings')]).toEqual([754, 185]);
+  it('rulings: 767 rows in 191 verses, each filed under its topic (A4; re-sorted by the ruling-or-lesson criterion in writer.md; the D99 audit filed 9 disagreement lessons and 4 points on rulings no lesson gave), in the topics.ts order', () => {
+    expect([rows('rulings'), verseCount('rulings')]).toEqual([767, 191]);
     const groups = list(lists, 'rulings')!.groups;
-    expect(groups.map((g) => g.rows.length)).toEqual([99, 39, 3, 57, 42, 33, 68, 25, 32, 34, 53, 72, 22, 26, 10, 28, 81, 30]);
+    expect(groups.map((g) => g.rows.length)).toEqual([100, 39, 3, 59, 43, 33, 68, 26, 34, 35, 53, 73, 23, 26, 10, 29, 83, 30]);
     // «أحكام أخرى» holds none now: the lightning and plague lessons are manners (2:20, 2:243), so its empty shelf is not shown
     expect(groups.map((g) => g.title)).toEqual(RULING_TOPICS.filter((t) => t !== 'other').map((t) => topicLabels[t]));
   });
 
-  it('seeming conflicts: 45 in 40 verses (A6), 38 against another verse, 5 within one, 2 against a hadith', () => {
+  it('seeming conflicts: 47 in 42 verses (A6, and 2:105, 2:113 in the D99 audit), 40 against another verse, 5 within one, 2 against a hadith', () => {
     const conflict = list(lists, 'conflict')!.groups[0]!.rows;
-    expect([conflict.length, new Set(conflict.map((r) => r.key)).size]).toEqual([45, 40]);
+    expect([conflict.length, new Set(conflict.map((r) => r.key)).size]).toEqual([47, 42]);
     // every row says what its verse is set against, from the point's `against` (D92: the writer's field, which the gate
     // requires on every reconciling point; the pins move with each surah, this does not)
     expect(conflict.filter((r) => !r.note).map((r) => `${r.key}#${r.point}`)).toEqual([]);
-    expect(conflict.filter((r) => r.note === CONFLICT_NOTES.verse)).toHaveLength(38);
+    expect(conflict.filter((r) => r.note === CONFLICT_NOTES.verse)).toHaveLength(40);
     expect(conflict.filter((r) => r.note === CONFLICT_NOTES.hadith).map((r) => `${r.key}#${r.point}`)).toEqual(['2:253#p2', '2:260#l10']);
-    expect(conflict.filter((r) => r.point?.startsWith('l')).map((r) => `${r.key}#${r.point}`)).toEqual(['2:186#l0', '2:194#l4', '2:210#l4', '2:260#l10']);
+    expect(conflict.filter((r) => r.point?.startsWith('l')).map((r) => `${r.key}#${r.point}`)).toEqual([
+      '2:105#l10',
+      '2:113#l6',
+      '2:186#l0',
+      '2:194#l4',
+      '2:210#l4',
+      '2:260#l10',
+    ]);
     expect(conflict.filter((r) => r.note === CONFLICT_NOTES.within).map((r) => `${r.key}#${r.point}`)).toEqual([
       '2:17#p2',
       '2:29#p6',
@@ -544,15 +560,15 @@ describe('the real content', () => {
     ]);
   });
 
-  it('similar wording: 116 verses compare 203 pairs; 86 inside v1, 30 both ways, so 56 reverse pairs', () => {
+  it('similar wording: 111 verses compare 139 pairs, by `compares` (D99 audit); 48 inside v1, 22 both ways, so 26 reverse pairs', () => {
     const pairs = similarPairs(verses);
     const ready = new Set(verses.map((c) => c.key));
     const uniq = new Set(pairs.map((x) => `${x.key}>${x.pair}`));
     const inside = [...uniq].filter((x) => ready.has(x.split('>')[1]!));
     const both = inside.filter((x) => uniq.has(x.split('>').toReversed().join('>')));
-    expect([new Set(pairs.map((x) => x.key)).size, uniq.size, inside.length, both.length]).toEqual([116, 203, 86, 30]);
+    expect([new Set(pairs.map((x) => x.key)).size, uniq.size, inside.length, both.length]).toEqual([111, 139, 48, 22]);
     const back = new Set([...similarBack(verses)].flatMap(([k, items]) => items.map((x) => `${x.from}>${k}`)));
-    expect(back.size).toBe(56);
+    expect(back.size).toBe(26);
     expect(rows('similar')).toBe(pairs.length);
   });
 
@@ -573,7 +589,8 @@ describe('the real content', () => {
       '2:286#p3',
     ]);
     expect(ids('parable')).toEqual(['2:17#p0', '2:19#p0', '2:26#p1', '2:171#p0', '2:261#p0', '2:264#p4', '2:265#p5', '2:266#p5']);
-    expect([rows('abrogation'), verseCount('abrogation')]).toEqual([20, 19]);
+    // the D99 audit marked twelve more points that say a verse's ruling was lifted, or what it lifted
+    expect([rows('abrogation'), verseCount('abrogation')]).toEqual([32, 30]);
     expect(ids('abrogation')).toEqual(
       expect.arrayContaining([
         '2:106#p1',
@@ -587,26 +604,36 @@ describe('the real content', () => {
         '2:240#p4',
         '2:284#p3',
         '2:283#l3',
+        '2:3#p5',
+        '2:62#p5',
+        '2:144#p4',
+        '2:178#p2',
+        '2:185#p5',
+        '2:216#p1',
+        '2:228#p2',
+        '2:229#p9',
+        '2:236#p8',
+        '2:237#p1',
+        '2:282#p2',
+        '2:282#p5',
       ]),
     );
   });
 
-  it('places (A7): the 11 places the Quran names in al-Baqara, a row for each time it names one', () => {
+  it('places (A7): the 9 places the Quran names in al-Baqara, one row per verse (not «مصرًا», any town, nor «هذا البلد»)', () => {
     const place = list(lists, 'place')!;
     expect(place.groups.map((g) => [g.title, g.rows.map((r) => r.key)])).toEqual([
       ['بابل', ['2:102']],
-      ['مصر', ['2:61']],
       ['الطور', ['2:63', '2:93']],
-      ['الكعبة', ['2:125', '2:125', '2:127', '2:158']],
+      ['الكعبة', ['2:125', '2:127', '2:158']],
       ['مقام إبراهيم', ['2:125']],
-      ['مكة', ['2:126']],
       ['المسجد الحرام', ['2:144', '2:149', '2:150', '2:191', '2:196', '2:217']],
       ['الصفا', ['2:158']],
       ['المروة', ['2:158']],
       ['عرفات', ['2:198']],
       ['المشعر الحرام', ['2:198']],
     ]);
-    expect(rows('place')).toBe(20);
+    expect(rows('place')).toBe(17);
   });
 
   it('stories: 15 from stories.json (A6), a row for each verse of a story’s range, 50 in all', () => {
@@ -617,6 +644,30 @@ describe('the real content', () => {
     const cow = story.groups.find((g) => g.title === 'قصة البقرة')!;
     expect(cow.rows.map((r) => r.key)).toEqual(['2:67', '2:68', '2:69', '2:70', '2:71', '2:72', '2:73']);
     expect(cow.rows.every((r) => r.point)).toBe(true);
+  });
+
+  it('groups (D99): every group al-Baqara speaks of by its religion or people, in the order it introduces them', () => {
+    const card = (name: string) => JSON.parse(readFileSync(path.join(dir, `${name}.json`), 'utf8'));
+    const all = buildLists({ verses, intros: releasedIntros(dir), communities: card('communities') }, quran);
+    const groups = list(all, 'community')!.groups;
+    expect(groups.map((g) => g.title)).toEqual([
+      'المؤمنون',
+      'الكفار',
+      'المنافقون',
+      'أهل الكتاب',
+      'بنو إسرائيل',
+      'اليهود',
+      'النصارى',
+      'الصابئون',
+      'المشركون',
+      'الملائكة',
+    ]);
+    // Mujahid's division at the head of al-Baqara: four verses on the believers, two on the disbelievers, then the hypocrites
+    const at = (title: string) => new Set(groups.find((g) => g.title === title)!.rows.map((r) => r.key));
+    expect(['2:2', '2:3', '2:4', '2:5'].every((k) => at('المؤمنون').has(k))).toBe(true);
+    expect(['2:6', '2:7'].every((k) => at('الكفار').has(k))).toBe(true);
+    expect(['2:8', '2:9', '2:10'].every((k) => at('المنافقون').has(k))).toBe(true);
+    expect(at('الصابئون')).toEqual(new Set(['2:62']));
   });
 
   it('writes the same lists as files through the build’s own route', () => {

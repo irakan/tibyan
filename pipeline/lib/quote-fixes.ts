@@ -3,7 +3,8 @@
 // pipeline/check/quotes.ts finds the quotations that differ from the mushaf; each slip it finds is listed in
 // pipeline/build/quote-fixes.json: in which book, the exact text as the digital copy or the page reading has it, the
 // text it becomes, and why. A difference the author meant (a reading he names, a verse quoted in part) is not a slip: it
-// is listed with its reason in pipeline/check/quotes-allow.json instead.
+// is listed with its reason in pipeline/check/quotes-allow.json instead. A few fixes are not in a Quran quotation: a
+// place where the digital copy differs from the printed edition the app cites (each says so in its reason).
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

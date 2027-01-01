@@ -10,7 +10,8 @@
 //   card-cites       a story intro, group or place sentence, or a glossary definition, whose cite does not quote its
 //                    segment exactly (K8, D92)
 //   holder-card      a view's holder or preferredBy name that opens no card, a person's or a glossary group's (D92)
-//   card-marks       a glossary definition whose name mark names no card, or is left open (D92)
+//   card-marks       a name mark in a card (glossary, group, place, story, person) that names no card, is left open,
+//                    or names one of the five tafsir authors, who are never marked (D92)
 //   story-file       a story whose range runs outside the finished verses, names a person with no card, or whose title
 //                    or intro breaks a verse rule (isr-phrase and the rest of rules.ts)
 //   place-file       a place named at a verse that is not finished or at words outside it, or disputed at a point that
@@ -21,7 +22,8 @@
 //   card-quran       Quran words typed by hand in a card's own text (a person card, its source outside the books' «…»,
 //                    a group, place or story sentence, a glossary definition), or a token pointing to no such words: the
 //                    app draws the Quran from the mushaf data, never from text anyone typed (D37, the method page)
-//   card-named       a person's or a group's `named` row at a verse that is not finished, or at words outside it (D92)
+//   card-named       a person's or a group's `named` row at a verse that is not finished, or at words outside it; or
+//                    on a person the Quran does not name (any kind but quran) (D92)
 //   named-unlisted   a finished verse whose own words hold a person's (kinds quran, story) or a group's alias that the
 //                    card's `named` does not list (warning: an early warning only, named.ts; the lists read `named`)
 // Usage: node pipeline/check/cards.ts  → prints each issue; exit 1 if any is an error.
@@ -29,7 +31,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import * as v from 'valibot';
 import { contentDir } from '../lib/paths.ts';
-import { checkRules, fold, LAYER_ERRORS, levelOf, type LayerRule, type RulesContext } from './rules.ts';
+import { checkRules, fiveAuthorIds, fold, LAYER_ERRORS, levelOf, type LayerRule, type RulesContext } from './rules.ts';
 import { namedIn } from './named.ts';
 import { quoteError } from './verse.ts';
 import { holderLookup } from '../../src/lib/content/holders.ts';
@@ -247,13 +249,22 @@ export async function checkCards(input: CardsInput, ctx: CardsContext): Promise<
     ...(input.communities ?? []).map((c) => `community:${c.id}`),
     ...(input.places ?? []).map((p) => `place:${p.id}`),
   ]);
+  const never = fiveAuthorIds(input.people as never);
+  const marks = (x: unknown, where: string, label: string) => {
+    for (const e of nameMarkErrors(x, cardIds, where, never)) {
+      const at = e.indexOf(': ');
+      add('card-marks', e.slice(0, at), e.slice(at + 2), label);
+    }
+  };
   for (const t of input.glossary ?? []) {
     await cited(`glossary:${t.id}.definition`, t.definition);
-    for (const e of nameMarkErrors(t.definition, cardIds, `glossary:${t.id}.definition`)) {
-      const at = e.indexOf(': ');
-      add('card-marks', e.slice(0, at), e.slice(at + 2), t.label);
-    }
+    marks(t.definition, `glossary:${t.id}.definition`, t.label);
   }
+  // and every other card's sentences: a group's, a place's, a story's introduction, a person's
+  for (const g of input.communities ?? []) marks(g.card, `communities:${g.id}.card`, g.name);
+  for (const pl of input.places ?? []) marks(pl.card, `places:${pl.id}.card`, pl.name);
+  for (const st of input.stories ?? []) marks(st.intro ?? [], `stories:${st.id}.intro`, st.title);
+  for (const p of input.people) marks((p as { card?: unknown }).card ?? [], `people:${p.id}.card`, p.name);
 
   // the holders (D92): every name a view is held or preferred by opens a card, by the app's own lookup: a person's
   // (names.ts holder: «مالك في رواية» is Malik), or for a group («الأئمة الأربعة») the glossary entry whose `holders`
@@ -283,6 +294,9 @@ export async function checkCards(input: CardsInput, ctx: CardsContext): Promise<
 
   // where the Quran names a person or a group (`named`, D92): rows at finished verses, inside them; and, as an early
   // warning only, a finished verse whose words hold one of the card's aliases that the card does not list
+  for (const p of input.people)
+    if (p.kind !== 'quran' && p.named)
+      add('card-named', `people:${p.id}.named`, `a «${p.kind}» card is someone the Quran does not name: only a «quran» card has \`named\``, p.name);
   for (const [kind, cards] of [
     ['people', input.people.filter((p) => p.kind === 'quran' || p.kind === 'story')],
     ['communities', input.communities ?? []],

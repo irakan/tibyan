@@ -26,6 +26,7 @@ import {
   bookAuthors,
   checkRules,
   FIVE_AUTHORS,
+  fiveAuthorIds,
   formatIssue,
   isPerson,
   namesByText,
@@ -82,14 +83,17 @@ export function takhrijErrors(seg: Pick<Segment, 'id' | 'text' | 'takhrij'>): st
 
 /**
  * The knowledge layer's point fields each belong to one kind (spec §2.2): al-Muharrar's verdict to a reason point, a
- * ruling topic to a ruling, the «لم يسمّه القرآن» fold to a disagreement. Structural, like a disagreement without views.
+ * ruling topic to a ruling (a ruling lesson; a lesson where the scholars disagree on a ruling; or a points-section point
+ * on a ruling its verse's lessons do not give, D99 audit), the «لم يسمّه القرآن» fold to a disagreement. Structural, like
+ * a disagreement without views.
  */
 export function kindErrors(sections: (readonly [string, Point[]])[]): string[] {
   const out: string[] = [];
   for (const [name, list] of sections)
     list.forEach((p, i) => {
       if (p.reason && p.kind !== 'reason') out.push(`${name}[${i}]: reason (al-Muharrar's verdict) is only for a point of kind 'reason', not '${p.kind}'`);
-      if (p.topic && p.kind !== 'ruling') out.push(`${name}[${i}]: topic is only for a point of kind 'ruling', not '${p.kind}'`);
+      if (p.topic && p.kind !== 'ruling' && !(name === 'lessons' && p.kind === 'disagreement') && name !== 'points')
+        out.push(`${name}[${i}]: topic is only for a ruling: a lesson of kind 'ruling' or 'disagreement', or a point; not this '${p.kind}'`);
       if (p.unnamed && p.kind !== 'disagreement')
         out.push(`${name}[${i}]: unnamed (the «لم يسمّه القرآن» fold) is only for a point of kind 'disagreement', not '${p.kind}'`);
     });
@@ -174,7 +178,7 @@ const nameIds = () =>
  * written (a name mark is a link, not words).
  */
 async function unmarkedContent(raw: unknown, errors: string[]): Promise<unknown> {
-  errors.push(...nameMarkErrors(raw, await nameIds()));
+  errors.push(...nameMarkErrors(raw, await nameIds(), '', fiveAuthorIds(await people())));
   return withoutNameMarks(raw);
 }
 
