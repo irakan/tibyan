@@ -4,8 +4,8 @@
   // reload, and the next navigation loads the new version anyway (not during a recitation, which it would cut).
   // (The recitation's audio element belongs to the player module, so it survives navigation.)
   import '../app.css';
-  import { beforeNavigate, onNavigate } from '$app/navigation';
-  import { updated } from '$app/state';
+  import { afterNavigate, beforeNavigate, goto, onNavigate } from '$app/navigation';
+  import { page, updated } from '$app/state';
   import { onMount } from 'svelte';
   import { applySettings, settings } from '#lib/settings.svelte.ts';
   import Icon from '#lib/components/Icon.svelte';
@@ -15,8 +15,23 @@
 
   $effect(() => applySettings({ ...settings }));
 
-  beforeNavigate(({ willUnload, to }) => {
-    if (updated.current && !willUnload && to?.url && navigator.mediaSession?.playbackState !== 'playing') location.href = to.url.href;
+  // (not when an address is written in place, such as the index's open group: that is no new screen)
+  beforeNavigate(({ willUnload, to, type, shallow }) => {
+    if (!(shallow && type === 'goto') && updated.current && !willUnload && to?.url && navigator.mediaSession?.playbackState !== 'playing')
+      location.href = to.url.href;
+  });
+
+  // Every history entry the app opens remembers the screen it was opened from, for the bar's way back (lib/nav/back.ts).
+  // A navigation that replaces its entry passes the entry's opener on (`held`), so it is never taken for one. Kept
+  // through a reload (`persistState`), when the browser's history still holds the screen before.
+  // The names are asked for on the first move (no first load pays for them); a move made meanwhile keeps its own.
+  afterNavigate(({ from, to, type, shallow }) => {
+    if (shallow || !from || !to || (type !== 'link' && type !== 'goto') || page.state.opener !== undefined) return;
+    const here = location.href;
+    void import('#lib/nav/names.ts').then(({ openerOf }) => {
+      if (location.href !== here || page.state.opener !== undefined) return;
+      void goto(here, { state: { ...page.state, opener: openerOf(from.url) }, shallow: true, replace: true, persistState: true });
+    });
   });
 
   // Changing screens crossfades in 200 ms, never slides (spec §9). Not within a screen: the reader following a verse

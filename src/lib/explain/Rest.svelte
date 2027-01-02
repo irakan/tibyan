@@ -108,7 +108,7 @@
   function open(e: MouseEvent, s: number, a: number, hash = '') {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
     e.preventDefault();
-    void goto(`/${s}/${a}${hash}`, { reset: false, state: { ...page.state, from: verseRef(ex.s, ex.a) } });
+    void goto(`/${s}/${a}${hash}`, { reset: false, state: { ...page.state, opener: undefined, from: verseRef(ex.s, ex.a) } });
   }
 </script>
 

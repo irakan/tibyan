@@ -15,6 +15,7 @@
   import { stepVerse, surahInfo } from '../quran/surahs.ts';
   import { afterContent, afterPaint, contentReady } from '../ready.ts';
   import { readerHref } from '../reader/nav.ts';
+  import { wayBack } from '../nav/back.ts';
   import { ar } from '../text/arabic.ts';
   import Prose from './Prose.svelte';
   import SentenceView from './Sentence.svelte';
@@ -135,7 +136,8 @@
     const m = await import('./share.ts');
     await m.shareVerse(ex, e.currentTarget as HTMLElement);
   }
-  /** the bar's way back: to the surah, at this verse (history.back when the surah was the screen before) */
+  /** the bar's way back: to the screen this verse was opened from (the reader, the index, search…), else the surah */
+  const way = $derived(wayBack({ href: readerHref(ex.s, ex.a), label: name, aria: `العودة إلى سورة ${name}` }));
   function back(e: MouseEvent) {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
     e.preventDefault();
@@ -160,7 +162,7 @@
   <!-- not a <header>: inside the panel's region it would be a banner inside a landmark -->
   <div class="bar">
     <div class="bar-in">
-      <a class="back" href={readerHref(ex.s, ex.a)} aria-label="العودة إلى سورة {name}" onclick={back}><Icon name="backward" /><span>{name}</span></a>
+      <a class="back" href={way.href} aria-label={way.aria} onclick={back}><Icon name="backward" /><span>{way.label}</span></a>
       <p class="bar-title">الآية {ar(ex.a)}</p>
       {#if c}
         <div class="bar-end">

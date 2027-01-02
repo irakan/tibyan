@@ -1,6 +1,8 @@
 <script lang="ts">
   // A short layer (word card, term card, reciter picker, navigation): a modal <dialog>, so focus is trapped
   // and restored by the browser, Escape and Android Back close it (close watchers), and the page behind is inert.
+  // A sheet with cards on top of one another (`onback`) steps back one card on Escape and Back, as its «رجوع» does.
+  // (Chrome lets a page keep its dialog open on Back only once per tap: a second Back with no tap between closes it.)
   // A bottom sheet on phones, a centred card on wide screens. Tapping outside closes it. A sheet with a foot
   // («رجوع»، «إغلاق» in thumb reach, design A) has no close button at its head; focus starts at its title.
   import type { Snippet } from 'svelte';
@@ -13,6 +15,7 @@
     foot,
     wide = false,
     tall = false,
+    onback,
   }: {
     open: boolean;
     title: string;
@@ -22,6 +25,8 @@
     wide?: boolean;
     /** a long list: up to 90% of the screen's height */
     tall?: boolean;
+    /** Escape or Back: true when the sheet stepped back inside itself, so it stays open */
+    onback?: () => boolean;
   } = $props();
   let dialog: HTMLDialogElement;
 
@@ -30,12 +35,15 @@
     else if (!open && dialog.open) dialog.close();
   });
 
+  function cancel(e: Event) {
+    if (onback?.()) e.preventDefault();
+  }
   function outside(e: MouseEvent) {
     if (e.target === dialog) dialog.close();
   }
 </script>
 
-<dialog bind:this={dialog} class={{ wide, tall }} aria-label={title} onclose={() => (open = false)} onclick={outside}>
+<dialog bind:this={dialog} class={{ wide, tall }} aria-label={title} onclose={() => (open = false)} oncancel={cancel} onclick={outside}>
   {#if open}
     <div class="body">
       <div class={['head', { bare: !!foot }]}>

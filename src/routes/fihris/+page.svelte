@@ -8,7 +8,8 @@
   //   (fihris/Lists.svelte, loaded with the tab).
   // Lists are drawn 50 rows at a time. Each level is its own address (/fihris?s=2&a=102, /fihris?by=list&l=call), so
   // Back climbs it, and the choices (tab, section, filter, open group) are kept in it, so it can be shared.
-  import { afterNavigate, replaceState } from '$app/navigation';
+  import { afterNavigate, goto } from '$app/navigation';
+  import { page } from '$app/state';
   import AppBar from '#lib/components/AppBar.svelte';
   import Icon from '#lib/components/Icon.svelte';
   import { appName } from '#lib/config.ts';
@@ -30,6 +31,7 @@
   import { ar, counted, versesCount } from '#lib/text/arabic.ts';
   import { normaliseLoose } from '#lib/text/normalise.ts';
   import { settled } from '#lib/settled.svelte.ts';
+  import { keepScroll } from '#lib/nav/scroll.ts';
 
   type By = 'q' | 'device' | 'list' | 'cards';
   type Sec = 'all' | 'p' | 'l' | 'e';
@@ -111,10 +113,11 @@
     const q = p.toString();
     return `/fihris${q ? `?${q}` : ''}`;
   }
-  /** the address with the filter, written without a new history entry */
+  /** the address with the filter, written in place (no new history entry; the entry's opener kept) */
   function keep() {
     const url = address();
-    replaceState(filtering ? `${url}${url.includes('?') ? '&' : '?'}q=${encodeURIComponent(query.trim())}` : url, {});
+    const next = filtering ? `${url}${url.includes('?') ? '&' : '?'}q=${encodeURIComponent(query.trim())}` : url;
+    void goto(next, { state: page.state, shallow: true, replace: true, persistState: true });
   }
 
   function read(url: URL) {
@@ -242,8 +245,10 @@
   // On each move between levels, focus goes to the new level's heading (spec §7: jumps move focus to their target);
   // an address that names a group opens it and brings it into view.
   let first = true;
-  afterNavigate(({ from, to }) => {
-    if (!to) return;
+  afterNavigate(({ from, to, type, shallow }) => {
+    // an address written in place (keep, the root layout's opener) says what the page already shows; Back to such an
+    // address is shallow too, but it must be read
+    if (!to || (shallow && type === 'goto')) return;
     read(to.url);
     if (first) {
       first = false;
@@ -273,13 +278,14 @@
   const listsShown = $derived(by === 'list' || by === 'cards');
   const devicesCode = settled(() => (devicesShown ? import('#lib/fihris/Devices.svelte') : null));
   const listsCode = settled(() => (listsShown ? import('#lib/fihris/Lists.svelte') : null));
+
+  // Back to this screen puts it where it was, once its lists are drawn again (lib/nav/scroll.ts)
+  keepScroll();
 </script>
 
 <svelte:head><title>الفهرس · {appName}</title></svelte:head>
 
-<!-- a bar whose way back is «الفهرس» names no title: «‹ الفهرس  الفهرس» said it twice (the crumbs and the heading
-     below say where this is) -->
-<AppBar {back} title={back.label === 'الفهرس' ? undefined : 'الفهرس'} />
+<AppBar {back} title="الفهرس" />
 
 <main id="main" class="fihris">
   {#if (by === 'q' && s) || listing}

@@ -4,20 +4,24 @@
   // icon with its word (spec §8, D75). A hairline appears under it once the page scrolls.
   import type { Snippet } from 'svelte';
   import Icon from './Icon.svelte';
+  import { wayBack, type Way } from '../nav/back.ts';
 
-  type Back = { href: string; label: string; aria?: string; onclick?: (e: MouseEvent) => void };
+  type Back = Way;
   /** middle: in place of the title, a control of the screen's own (the reader's place, which opens «انتقل إلى») */
   let { back, start, title, middle, tools }: { back?: Back; start?: Snippet; title?: string; middle?: Snippet; tools?: Snippet } = $props();
+  /** `back` is the screen's parent; the way shown is Back to the screen it was opened from, when there is one */
+  const way = $derived(back && wayBack(back));
 </script>
 
 <header class="bar">
   <div class="bar-in">
-    {#if back}
-      <a class="back" href={back.href} aria-label={back.aria} onclick={back.onclick}><Icon name="backward" /><span>{back.label}</span></a>
+    {#if way}
+      <a class="back" href={way.href} aria-label={way.aria} onclick={way.onclick}><Icon name="backward" /><span>{way.label}</span></a>
     {:else if start}
       {@render start()}
     {/if}
-    {#if middle}{@render middle()}{:else if title}<p class="bar-title">{title}</p>{/if}
+    <!-- a title the way back already says is left out: «‹ الفهرس  الفهرس» would say it twice -->
+    {#if middle}{@render middle()}{:else if title && title !== way?.label}<p class="bar-title">{title}</p>{/if}
     {#if tools}<div class="bar-end">{@render tools()}</div>{/if}
   </div>
 </header>

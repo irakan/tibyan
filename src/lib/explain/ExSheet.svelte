@@ -50,6 +50,12 @@
   $effect(() => {
     if (!open) ex.closeCards(revealing);
   });
+  /** Escape or Back on a card opened from another: back to that card, as «رجوع» does */
+  function stepBack(): boolean {
+    if (ex.cards.length < 2) return false;
+    ex.cards = ex.cards.slice(0, -1);
+    return true;
+  }
   // a card put on top (or back to) starts at its top, with focus on its title: what had focus is gone
   $effect(() => {
     void ex.cards.length;
@@ -396,6 +402,7 @@
 <Sheet
   bind:open
   {title}
+  onback={stepBack}
   tall={card.kind === 'answer' ||
     card.kind === 'holders' ||
     card.kind === 'sections' ||
@@ -749,7 +756,7 @@
   {#snippet foot()}
     {#if card.kind === 'device'}<a class="btn" href="/fihris?by=device&d={card.id}">مواضعه في الفهرس</a>{/if}
     {#if card.kind === 'book'}<a class="btn" href="/method">كل الكتب</a>{/if}
-    {#if ex.cards.length > 1}<button type="button" class="btn" onclick={() => (ex.cards = ex.cards.slice(0, -1))}>رجوع</button>{/if}
+    {#if ex.cards.length > 1}<button type="button" class="btn" onclick={stepBack}>رجوع</button>{/if}
     <button type="button" class="btn" onclick={() => (open = false)}>إغلاق</button>
   {/snippet}
 </Sheet>

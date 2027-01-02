@@ -7,6 +7,7 @@
   //   search goes, grouped by verse («البقرة ١٠٢ · ٤٥ موضعًا»), the best two shown, the rest one tap away.
   // Matches are drawn in ink: underlined in the Quran's words, bold in the explanation's.
   import { beforeNavigate, goto } from '$app/navigation';
+  import { held } from '#lib/nav/back.ts';
   import { onMount } from 'svelte';
   import AppBar from '#lib/components/AppBar.svelte';
   import Icon from '#lib/components/Icon.svelte';
@@ -20,6 +21,7 @@
   import { ar, counted, verseRef, versesCount } from '#lib/text/arabic.ts';
   import { normaliseLoose } from '#lib/text/normalise.ts';
   import { done, loadUser } from '#lib/user/progress.svelte.ts';
+  import { keepScroll } from '#lib/nav/scroll.ts';
 
   const FIRST = 20;
   const STEP = 50;
@@ -133,7 +135,7 @@
     clearTimeout(timer);
     timer = setTimeout(() => {
       void searchExplained();
-      void goto(query ? `/search?q=${encodeURIComponent(query)}` : '/search', { replace: true, reset: false });
+      void goto(query ? `/search?q=${encodeURIComponent(query)}` : '/search', { replace: true, reset: false, state: held(), persistState: true });
     }, 300);
   }
   function clear() {
@@ -166,6 +168,9 @@
             ? `${versesCount(result.total)} في القرآن، و${placesCount(places)} في الشرح`
             : 'لا نتائج',
   );
+
+  // Back to this screen puts it where it was, once its lists are drawn again (lib/nav/scroll.ts)
+  keepScroll();
 </script>
 
 <svelte:head><title>البحث · {appName}</title></svelte:head>
