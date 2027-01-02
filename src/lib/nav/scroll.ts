@@ -36,20 +36,25 @@ const key = () => `tibyan:y:${location.pathname}${location.search}`;
 const reloaded = () => (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'reload';
 
 /** Called as a screen starts: keeps its place when the reader leaves it, and puts it back on Back, Forward or a reload
- *  (a screen opened afresh starts at its top). */
+ *  (a screen opened afresh starts at its top). The address is the one the screen last arrived at: on Back and Forward
+ *  the browser has already moved to the next address when the leaving is announced. */
 export function keepScroll(): void {
+  // set on arrival, in the browser (the page is also drawn ahead, on the server, where there is no address bar)
+  let at = '';
   beforeNavigate(() => {
+    if (!at) return;
     try {
-      sessionStorage.setItem(key(), String(Math.round(scrollY)));
+      sessionStorage.setItem(at, String(Math.round(scrollY)));
     } catch {
       // storage refused (a private window's quota): the screen comes back at its top, as before
     }
   });
   afterNavigate(({ type }) => {
+    at = key();
     if (type !== 'popstate' && !(type === 'enter' && reloaded())) return;
     let y = 0;
     try {
-      y = Number(sessionStorage.getItem(key()));
+      y = Number(sessionStorage.getItem(at));
     } catch {
       return;
     }

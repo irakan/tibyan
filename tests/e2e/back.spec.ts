@@ -60,6 +60,17 @@ test('the way back holds through a reload, and the phone’s Back brings the sto
   await expect.poll(() => scrolled(page)).toBe(y);
 });
 
+test('Back and Forward within the index: each list comes back open where it was', async ({ page }) => {
+  const { y, url } = await storyList(page);
+  // opening a group rewrites the list's entry (no entry of its own), so Back is the tab
+  await page.goBack();
+  await expect(page).toHaveURL(/\/fihris\?by=cards$/);
+  await page.goForward();
+  await expect(page).toHaveURL(url);
+  await expect(page.locator('details.f-group').last()).toHaveAttribute('open', '');
+  await expect.poll(() => scrolled(page)).toBe(y);
+});
+
 test('a verse opened from search goes back to the results, the words still in the box', async ({ page }) => {
   const word = commonWord();
   await page.goto('/search');
