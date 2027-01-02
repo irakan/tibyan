@@ -52,6 +52,8 @@ test('the way back holds through a reload, and the phone’s Back brings the sto
   const { row, y, url } = await storyList(page);
   await row.click();
   await expect(page).toHaveURL(/\/2\/\d+\?l=story/);
+  // the screen records where it was opened from just after it arrives: reload only once it has
+  await expect(page.locator('.ex .bar a.back')).toHaveText('الفهرس');
   await page.reload();
   await expect(page.locator('.ex .bar a.back')).toHaveText('الفهرس');
   await page.goBack();
