@@ -89,7 +89,9 @@
         {#if additions(seg).length}<p class="note" data-takhrij-note>{ADDITION_NOTE}</p>{/if}
         {#each paragraphs(shown(seg), spansOf(seg)) as para, pi (pi)}
           {#if para.gap}
-            <p class="orig gap" aria-label={book?.gist ? `هنا كلام حذفه «${book.title}»` : 'هنا كلام لم يُنقل'}>…</p>
+            <p class="orig gap">
+              <span aria-hidden="true">…</span><span class="sr-only">{book?.gist ? `هنا كلام حذفه «${book.title}»` : 'هنا كلام لم يُنقل'}</span>
+            </p>
           {:else}
             <p class="orig">
               {#each para.runs as run, ri (ri)}{#if run.mark}<span class="pg-mark" title="هنا تبدأ هذه الصفحة في الكتاب المطبوع">

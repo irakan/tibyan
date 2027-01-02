@@ -125,7 +125,11 @@ test('the original texts show Ibn Kathir as «اليسير في اختصار ت�
   await expect(block.locator('.orig-body > .note')).toHaveText(`${ibnKathir.gist} وفي مكان ما حذفه منه علامة «…».`);
   // its page changes are al-Yasir's or none: never the digital copy's
   await expect(block.locator('.pg-mark')).toHaveCount(0);
-  for (const gap of await block.locator('.gap').all()) await expect(gap).toHaveAttribute('aria-label', `هنا كلام حذفه «${YASIR}»`);
+  // the «…» is hidden from a screen reader, which reads what it stands for instead (a label on a plain paragraph may go unread)
+  for (const gap of await block.locator('.gap').all()) {
+    await expect(gap.locator('[aria-hidden="true"]')).toHaveText('…');
+    await expect(gap.locator('.sr-only')).toHaveText(`هنا كلام حذفه «${YASIR}»`);
+  }
   await noShorthand(page.locator('.originals'), 'original texts');
   await noFullTitle(page, 'original texts');
 });
