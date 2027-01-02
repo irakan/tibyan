@@ -268,7 +268,8 @@ async function checkIntro(key: string): Promise<GateResult> {
     p.views?.forEach((vw, k) => vw.sentences.forEach((x, j) => sentences.push({ where: `points[${i}].views[${k}].sentences[${j}]`, s: x })));
   });
   for (const [where, text] of inline) await checkInline(where, text, errors);
-  await checkSentences(sentences, segById, null, new Set(), errors);
+  // an introduction has no terms of its own: a term mark opens the glossary's entry
+  await checkSentences(sentences, segById, null, await glossary(), errors);
   const warnings: string[] = [];
   const segRaw = new Map(sources.segments.map((x) => [x.id, spanFree(x).text]));
   const issues = await rules({ points: c.points }, (id) => segRaw.get(id) ?? null, errors, warnings, undefined, names);

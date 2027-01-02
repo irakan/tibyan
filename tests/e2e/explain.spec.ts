@@ -112,6 +112,19 @@ test('a term opens its definition, with the books’ words it was taken from', a
   await expect(dialog.locator('.src').first()).toContainText('«تيسير الكريم الرحمن في تفسير كلام المنان» للسعدي');
 });
 
+test('a surah’s introduction opens its names’ cards and its terms’ definitions, as a verse does', async ({ page }) => {
+  await page.goto('/2/intro');
+  await page.locator('.pn', { hasText: 'يعقوب' }).first().click();
+  await expect(page.getByRole('dialog', { name: /يعقوب/ })).toBeVisible();
+  await page.keyboard.press('Escape');
+  // the term sits in a folded question: opened first, as the reader would
+  await page.getByRole('heading', { name: 'ما مقاصدها؟' }).click();
+  await page.locator('button.term', { hasText: 'التقوى' }).click();
+  const dialog = page.getByRole('dialog', { name: 'التقوى' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText('التعريف بعبارة الذكاء الاصطناعي');
+});
+
 test('the row under the verse opens a word’s meaning, and a card opened in the sheet comes back with «رجوع»', async ({ page }) => {
   await page.goto('/2/255');
   const panel = page.locator('.panel');

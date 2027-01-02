@@ -95,5 +95,8 @@ These were built for surahs 1 and 2 only, and need work first:
   assume surahs 1 and 2 in places.
 - **al-Samarra'i:** his passages were found by reading his books' scans; the index for Al Imran is to be made the
   same way. Without it, skip `samarrai.ts`: it stops rather than drop his passages.
+- **The names list's two exceptions** (`NOT_HIS` in `src/lib/content/lists.ts`): 44:49 and 100:7 end in words that
+  are names of Allah but are not said of Him there. They were set aside from the wording alone; before surahs 44 and 100
+  are written, each needs the scholars' words for it, quoted in its verse, and the list's comment pointed at them.
 - **The raw downloads are not in the repository** (they are large, and others own them). Everything in step 1
   downloads again; only the hand-made files above cannot.

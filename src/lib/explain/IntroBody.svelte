@@ -6,6 +6,8 @@
   import Points from './Points.svelte';
   import { settled } from '../settled.svelte.ts';
   import { provideExplain, type Explain } from './state.svelte.ts';
+  import type { GlossaryTerm } from '../content/schema.ts';
+  import { loadFile } from '../quran/data.ts';
 
   let { ex, label }: { ex: Explain; label: string } = $props();
   // One body per introduction (re-created with {#key}).
@@ -19,7 +21,23 @@
     // the first two questions open, the others closed under them (design A)
     // svelte-ignore state_referenced_locally
     ex.opened = Object.fromEntries(ex.content.points.map((_, i) => [`a${i}`, i < 2]));
-    afterContent(() => void ex.showOriginals());
+    afterContent(() => {
+      void ex.showOriginals();
+      // its name marks open the cards, and its term marks the glossary's entries (an introduction has no terms of its
+      // own), as on a verse
+      void import('./names.ts').then(async (m) => {
+        const idx = await m.names();
+        if (!idx || !ex.content) return;
+        ex.sights = m.firstSights(ex.content, ex.ids);
+        ex.people = idx;
+      });
+      void loadFile<GlossaryTerm[]>('glossary').then(
+        (list) => {
+          if (Array.isArray(list)) ex.glossary = new Map(list.map((t) => [t.id, t]));
+        },
+        () => {},
+      );
+    });
   }
   onMount(() => {
     // a link to one of its questions (/2/intro#a3, beside the reader on a desktop): open it and go there

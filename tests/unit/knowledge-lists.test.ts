@@ -527,10 +527,10 @@ describe('the real content', () => {
     expect(reason.groups[0]!.rows).toHaveLength(28);
   });
 
-  it('rulings: 767 rows in 191 verses, each filed under its topic (A4; re-sorted by the ruling-or-lesson criterion in writer.md; the D99 audit filed 9 disagreement lessons and 4 points on rulings no lesson gave), in the topics.ts order', () => {
-    expect([rows('rulings'), verseCount('rulings')]).toEqual([767, 191]);
+  it('rulings: 770 rows in 191 verses, each filed under its topic (A4; re-sorted by the ruling-or-lesson criterion in writer.md; the D99 audit filed 9 disagreement lessons and 4 points on rulings no lesson gave; 2:282 split its witness lesson in three and its writing lesson in two), in the topics.ts order', () => {
+    expect([rows('rulings'), verseCount('rulings')]).toEqual([770, 191]);
     const groups = list(lists, 'rulings')!.groups;
-    expect(groups.map((g) => g.rows.length)).toEqual([100, 39, 3, 59, 43, 33, 68, 26, 34, 35, 53, 73, 23, 26, 10, 29, 83, 30]);
+    expect(groups.map((g) => g.rows.length)).toEqual([100, 39, 3, 59, 43, 33, 68, 26, 34, 35, 53, 73, 23, 26, 10, 32, 83, 30]);
     // «أحكام أخرى» holds none now: the lightning and plague lessons are manners (2:20, 2:243), so its empty shelf is not shown
     expect(groups.map((g) => g.title)).toEqual(RULING_TOPICS.filter((t) => t !== 'other').map((t) => topicLabels[t]));
   });
